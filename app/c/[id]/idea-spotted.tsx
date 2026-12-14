@@ -28,7 +28,9 @@ export function IdeaSpotted({ s, viewer, time, fresh }: { s: SuggestionData; vie
       if (res.error) toast.error(res.error);
     });
   const open = s.status === "open";
-  const names = state.people.map((p) => (p.id === viewer.id ? viewer.name : p.name));
+  // The viewer reads as "you", always last: "Mika, Rafa and you".
+  const viewerIn = state.people.some((p) => p.id === viewer.id);
+  const names = [...state.people.filter((p) => p.id !== viewer.id).map((p) => p.name), ...(viewerIn ? ["you"] : [])];
   const left = Math.max(0, PLAN_QUORUM - state.people.length);
 
   return (
