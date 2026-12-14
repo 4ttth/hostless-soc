@@ -1,8 +1,10 @@
 import "server-only";
 import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
-import { checkins, event_rsvps, events, meetup_feedback, safety_flags } from "@/db/schema";
+import { checkins, event_rsvps, events, meetup_feedback, profiles, safety_flags } from "@/db/schema";
 import { track } from "@/lib/analytics/track";
 import { isMember } from "@/lib/authz";
+import { insertMessage } from "@/lib/data/messages";
+import { setRsvp } from "@/lib/data/rsvp";
 import { getDb } from "@/lib/db";
 import { publishRefresh } from "@/lib/live/publish";
 
@@ -72,7 +74,14 @@ export async function checkIn(userId: string, eventId: string, status: "here" | 
     if (!e.checkin_code) await db.update(events).set({ checkin_code: newCode() }).where(eq(events.id, eventId));
   }
   const db = await getDb();
+  const [before] = await db.select({ status: checkins.status }).from(checkins).where(and(eq(checkins.event_id, eventId), eq(checkins.user_id, userId)));
   await db.insert(checkins).values({ event_id: eventId, user_id: userId, status }).onConflictDoUpdate({ target: [checkins.event_id, checkins.user_id], set: { status, created_at: new Date().toISOString() } });
+  if (status === "late" && before?.status !== "late") {
+    const [p] = await db.select({ name: profiles.display_name }).from(profiles).where(eq(profiles.id, userId));
+    await insertMessage({ community_id: e.community_id, sender_type: "system", sender_id: null, body: `${p?.name ?? "Someone"} is running late to ${e.title}.` });
+  }
+  // "Can't come" frees the spot, so the waitlist moves up.
+  if (status === "cant") await setRsvp(e.community_id, eventId, userId, "not_going");
   await track("checkin", { status }, { userId, communityId: e.community_id });
   await publishRefresh(e.community_id, "checkin");
 }
@@ -112,22 +121,4 @@ export async function giveFeedback(userId: string, eventId: string, rating: numb
     });
   }
   await track("meetup_feedback", { rating, uncomfortable }, { userId, communityId: e.community_id });
-}
-
-/** Showed up to N of M meetups they said Going to (reliability, shown on the roster). */
-export async function reliability(userIds: string[]) {
-  if (!userIds.length) return new Map<string, { here: number; going: number }>();
-  const db = await getDb();
-  const going = await db
-    .select({ user_id: event_rsvps.user_id, n: sql<number>`count(*)` })
-    .from(event_rsvps)
-    .innerJoin(events, eq(events.id, event_rsvps.event_id))
-    .where(and(inArray(event_rsvps.user_id, userIds), eq(event_rsvps.status, "going"), eq(events.status, "done")))
-    .groupBy(event_rsvps.user_id);
-  const here = await db
-    .select({ user_id: checkins.user_id, n: sql<number>`count(*)` })
-    .from(checkins)
-    .where(and(inArray(checkins.user_id, userIds), eq(checkins.status, "here")))
-    .groupBy(checkins.user_id);
-  return new Map(userIds.map((id) => [id, { going: Number(going.find((g) => g.user_id === id)?.n ?? 0), here: Number(here.find((h) => h.user_id === id)?.n ?? 0) }]));
 }

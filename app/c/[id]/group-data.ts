@@ -21,12 +21,13 @@ export const loadGroup = cache(async (id: string) => {
   const userId = await requireOnboardedUserId();
   const page = await loadCommunityPage(userId, id);
   if (!page) notFound();
-  const [demo, role, forming, weekAhead, livingOrb] = await Promise.all([
+  const [demo, role, forming, weekAhead, livingOrb, suggest] = await Promise.all([
     demoModeOn(),
     roleIn(userId, id),
     formingState(id),
     isEnabled("week_ahead", { communityId: id }),
     isEnabled("living_orb", { communityId: id }),
+    isEnabled("anonymous_suggest", { communityId: id }),
   ]);
 
   const members: ChatMember[] = page.members
@@ -44,6 +45,7 @@ export const loadGroup = cache(async (id: string) => {
     demo,
     role,
     forming,
+    canSuggest: suggest,
     tabs: { home: livingOrb, weekAhead },
   };
 });

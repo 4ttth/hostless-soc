@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectIdea, ideaActivity, ideaPromotedNote, ideaPrompt, joinNames, trackerStep, weeklyIdeas } from "./core";
+import { detectIdea, ideaActivity, ideaPromotedNote, ideaPrompt, joinNames, trackerStep, weeklyIdeas, ideaDeclined, publishDelayMs, shouldReplaceIdea } from "./core";
 
 describe("weeklyIdeas", () => {
   it("uses top interests at the most common free slot", () => {
@@ -59,5 +59,26 @@ describe("idea spotted copy", () => {
     expect(ideaPrompt("g tara, plan mo nga this weekend", ["Kyle", "Queson"])).toBe(
       "Sounds like a plan is brewing: \u201cg tara, plan mo nga this weekend\u201d. Kyle and Queson are in. Should I organize it?",
     );
+  });
+});
+
+describe("private suggestions and idea rules", () => {
+  it("waits a random few minutes before posting", () => {
+    expect(publishDelayMs(0)).toBe(3 * 60_000);
+    expect(publishDelayMs(1)).toBe(30 * 60_000);
+  });
+  it("replaces an idea only when most people passed", () => {
+    expect(shouldReplaceIdea(1, 2)).toBe(true);
+    expect(shouldReplaceIdea(2, 1)).toBe(false);
+    expect(shouldReplaceIdea(0, 2)).toBe(false);
+  });
+  it("drops a chat idea after two 'Not now' with no other yes", () => {
+    expect(ideaDeclined(1, 2)).toBe(true);
+    expect(ideaDeclined(2, 2)).toBe(false);
+    expect(ideaDeclined(1, 1)).toBe(false);
+  });
+  it("rotates interests across later weeks", () => {
+    expect(weeklyIdeas(["hiking", "coffee"], [], 1, 0)[0].title).toBe("Easy morning hike");
+    expect(weeklyIdeas(["hiking", "coffee"], [], 1, 1)[0].title).toBe("Coffee and catch-up");
   });
 });

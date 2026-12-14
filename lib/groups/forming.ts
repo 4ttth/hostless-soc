@@ -85,15 +85,15 @@ export async function inviteLinkFor(userId: string, communityId: string): Promis
 }
 
 /** The group a still-valid invite code leads to, for "You're invited to …" before sign-in. */
-export async function peekInvite(code: string): Promise<{ groupName: string } | null> {
+export async function peekInvite(code: string): Promise<{ groupName: string; bannerPath: string | null } | null> {
   const db = await getDb();
   const [row] = await db
-    .select({ name: communities.name, expires_at: invite_links.expires_at, uses: invite_links.uses, max_uses: invite_links.max_uses })
+    .select({ name: communities.name, banner: communities.banner_path, expires_at: invite_links.expires_at, uses: invite_links.uses, max_uses: invite_links.max_uses })
     .from(invite_links)
     .innerJoin(communities, eq(communities.id, invite_links.community_id))
     .where(eq(invite_links.code, code));
   if (!row || Date.parse(row.expires_at) < Date.now() || row.uses >= row.max_uses) return null;
-  return { groupName: row.name };
+  return { groupName: row.name, bannerPath: row.banner };
 }
 
 /** Opens an invite: joins the group (idempotent) and returns its id. */
@@ -111,21 +111,23 @@ export async function acceptInvite(userId: string, code: string): Promise<string
   return inv.community_id;
 }
 
-export async function widenSearch(userId: string, communityId: string) {
+export const WIDEN_STEPS = 2;
+
+/** One step at a time, each asked for by a member: nearby cities, then related interests. */
+export async function widenSearch(userId: string, communityId: string): Promise<number> {
   if (!(await isMember(userId, communityId))) throw new FormingError("Not found.");
   const db = await getDb();
-  await db.insert(app_config).values({ key: widenKey(communityId), value: true }).onConflictDoNothing();
-  await track("match_widened", {}, { userId, communityId });
+  const step = Math.min(WIDEN_STEPS, ((await widenedSteps()).get(communityId) ?? 0) + 1);
+  await db.insert(app_config).values({ key: widenKey(communityId), value: step }).onConflictDoUpdate({ target: app_config.key, set: { value: step } });
+  await track("match_widened", { step }, { userId, communityId });
+  return step;
 }
 
-export async function widenedIds(): Promise<Set<string>> {
+export async function widenedSteps(): Promise<Map<string, number>> {
   const db = await getDb();
-  const rows = await db.select({ key: app_config.key }).from(app_config).where(sql`${app_config.key} like 'widen:%'`);
-  return new Set(rows.map((r) => r.key.slice(6)));
-}
-
-export async function isWidened(communityId: string): Promise<boolean> {
-  return (await widenedIds()).has(communityId);
+  const rows = await db.select({ key: app_config.key, value: app_config.value }).from(app_config).where(sql`${app_config.key} like 'widen:%'`);
+  // Rows from before steps existed hold `true`: that widening was about interests (step 2).
+  return new Map(rows.map((r) => [r.key.slice(6), typeof r.value === "number" ? r.value : WIDEN_STEPS]));
 }
 
 export async function joinWaitlist(userId: string, communityId: string) {
@@ -144,7 +146,7 @@ export async function formingState(communityId: string) {
   const db = await getDb();
   const [c] = await db.select({ status: communities.status, threshold: communities.threshold }).from(communities).where(eq(communities.id, communityId));
   if (!c || c.status !== "forming" || !(await isEnabled("group_forming", { communityId }))) return null;
-  return { here: await humanCount(communityId), threshold: c.threshold, widened: await isWidened(communityId) };
+  return { here: await humanCount(communityId), threshold: c.threshold, widenStep: (await widenedSteps()).get(communityId) ?? 0 };
 }
 
 export async function formingIds(ids: string[]): Promise<Set<string>> {

@@ -255,7 +255,7 @@ export function MobileHostButton({ members, footer }: { members: PanelMember[]; 
           </div>
           <HostStage members={members} size={220} />
           <Tabs members={members} />
-          {footer && <div className="flex w-full justify-center gap-2 border-t border-seam py-3">{footer}</div>}
+          {footer && <div className="grid w-full grid-cols-2 justify-items-center gap-1 border-t border-seam px-2 py-3 sm:flex sm:justify-center sm:gap-2">{footer}</div>}
         </div>
       </dialog>
     </>

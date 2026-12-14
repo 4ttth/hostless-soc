@@ -2,28 +2,30 @@ import { Bell, LogOut, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 
-const headerLink = "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-ink-2 transition-colors hover:text-ink";
+const headerLink = "flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm text-ink-2 transition-colors hover:text-ink";
 
 /** Account links: in the header on larger screens, in the host sheet on phones. */
-export function AccountLinks() {
+export function AccountLinks({ compact = false }: { compact?: boolean }) {
+  // In the header, tablets get icons only so the group name keeps its space.
+  const label = compact ? "sr-only lg:not-sr-only" : undefined;
   return (
     <>
       <Link href="/home" className={headerLink}>
         <UsersRound className="size-4" strokeWidth={1.75} aria-hidden />
-        My groups
+        <span className={label}>My groups</span>
       </Link>
       <Link href="/onboarding" className={headerLink}>
         <UserRound className="size-4" strokeWidth={1.75} aria-hidden />
-        Profile
+        <span className={label}>Profile</span>
       </Link>
       <Link href="/settings/notifications" className={headerLink}>
         <Bell className="size-4" strokeWidth={1.75} aria-hidden />
-        Notifications
+        <span className={label}>Notifications</span>
       </Link>
       <form action={signOut}>
         <button type="submit" className={headerLink}>
           <LogOut className="size-4" strokeWidth={1.75} aria-hidden />
-          Sign out
+          <span className={label}>Sign out</span>
         </button>
       </form>
     </>

@@ -4,7 +4,7 @@ import { chromium, type FullConfig, type Page } from "@playwright/test";
 import { AUTH_DIR, runWorld, type World } from "./helpers";
 
 const PASSWORD = "e2e-password-123";
-const SIGNED_IN = ["kyle", "ana", "paolo", "admin"];
+const SIGNED_IN = ["kyle", "ana", "paolo", "mika", "rafa", "admin"];
 
 /** Seeds the e2e database and signs in the people the tests act as. */
 export default async function globalSetup(config: FullConfig) {

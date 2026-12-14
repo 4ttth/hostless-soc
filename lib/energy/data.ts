@@ -1,14 +1,14 @@
 import "server-only";
-import { and, count, countDistinct, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
-import { checkins, communities, events, memberships, messages, plan_suggestions, profiles, weekly_wraps } from "@/db/schema";
+import { and, count, countDistinct, desc, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
+import { app_config, checkins, communities, event_rsvps, events, icebreaker_answers, icebreakers, memberships, messages, photos, plan_suggestions, profiles, weekly_wraps } from "@/db/schema";
 import { track } from "@/lib/analytics/track";
 import { isMember } from "@/lib/authz";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { isEnabled } from "@/lib/flags";
-import { publishRefresh } from "@/lib/live/publish";
+import { publishRefresh, publishWave } from "@/lib/live/publish";
 import { manilaWeekStart } from "@/lib/time";
-import { energyLabel, energyScore, streak } from "./core";
+import { energyLabel, energyScore, STREAK_CHECKINS, streak } from "./core";
 
 // F10: the living group orb (energy), the weekly streak, waves and the Sunday wrap.
 
@@ -42,29 +42,21 @@ export async function refreshEnergy() {
   return groups.length;
 }
 
-async function activeWeeks(communityId: string, now = Date.now()): Promise<boolean[]> {
+/** Last 52 weeks, oldest first: did the group meet with enough people checked in? */
+async function metWeeks(communityId: string, now = Date.now()): Promise<boolean[]> {
   const db = await getDb();
   const thisWeek = manilaWeekStart(now);
-  const since = new Date(thisWeek - 11 * WEEK).toISOString();
-  const met = await db.select({ at: events.starts_at }).from(events).where(and(eq(events.community_id, communityId), eq(events.status, "done"), isNotNull(events.starts_at), gte(events.starts_at, since)));
-  const chat = await db
-    .select({ wk: sql<string>`strftime('%Y-%W', ${messages.created_at})`, people: countDistinct(messages.sender_id) })
-    .from(messages)
-    .where(and(eq(messages.community_id, communityId), eq(messages.sender_type, "member"), gte(messages.created_at, since)))
-    .groupBy(sql`strftime('%Y-%W', ${messages.created_at})`);
-  const weeks: boolean[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const start = thisWeek - i * WEEK;
-    const end = start + WEEK;
-    const meetup = met.some((m) => m.at && Date.parse(m.at) >= start && Date.parse(m.at) < end);
-    const key = new Date(start + 3 * 86_400_000);
-    const wk = `${key.getUTCFullYear()}-${String(Math.floor((Date.UTC(key.getUTCFullYear(), key.getUTCMonth(), key.getUTCDate()) - Date.UTC(key.getUTCFullYear(), 0, 1)) / 86_400_000 / 7)).padStart(2, "0")}`;
-    const lively = chat.some((c) => c.wk === wk && c.people >= 3);
-    weeks.push(meetup || lively);
-  }
-  // This week counts only once it's earned; don't break a streak mid-week.
-  if (!weeks[weeks.length - 1]) weeks.pop();
-  return weeks;
+  const met = await db
+    .select({ at: events.starts_at, here: count() })
+    .from(events)
+    .innerJoin(checkins, and(eq(checkins.event_id, events.id), eq(checkins.status, "here")))
+    .where(and(eq(events.community_id, communityId), isNotNull(events.starts_at), gte(events.starts_at, new Date(thisWeek - 51 * WEEK).toISOString())))
+    .groupBy(events.id);
+  const counted = met.filter((m) => m.here >= STREAK_CHECKINS).map((m) => Date.parse(m.at!));
+  return Array.from({ length: 52 }, (_, i) => {
+    const start = thisWeek - (51 - i) * WEEK;
+    return counted.some((at) => at >= start && at < start + WEEK);
+  });
 }
 
 export async function homeData(communityId: string, viewerId: string) {
@@ -74,14 +66,29 @@ export async function homeData(communityId: string, viewerId: string) {
   const live = energyScore(await inputs(communityId));
   const since = new Date(Date.now() - 86_400_000).toISOString();
   const active = await db.selectDistinct({ id: messages.sender_id }).from(messages).where(and(eq(messages.community_id, communityId), eq(messages.sender_type, "member"), gte(messages.created_at, since)));
-  const [wrap] = await db.select().from(weekly_wraps).where(eq(weekly_wraps.community_id, communityId)).orderBy(desc(weekly_wraps.week_start)).limit(1);
+  const past = await db.select().from(weekly_wraps).where(eq(weekly_wraps.community_id, communityId)).orderBy(desc(weekly_wraps.week_start)).limit(9);
+  const latest = past[0] && Date.now() - Date.parse(past[0].created_at) < WEEK ? past[0] : null;
   return {
     score: live ?? c?.energy ?? 0,
     ...energyLabel(live),
     activeIds: active.map((a) => a.id).filter((x): x is string => !!x),
-    streak: streak(await activeWeeks(communityId)),
-    wrap: wrap && Date.now() - Date.parse(wrap.created_at) < WEEK ? wrap : null,
+    streak: streak(await metWeeks(communityId)),
+    wrap: latest,
+    memories: past.filter((w) => w !== latest),
   };
+}
+
+/** A tap on the orb: everyone with the group open sees a ripple. Once a minute per person. */
+export async function waveAll(userId: string, communityId: string, now = Date.now()): Promise<boolean> {
+  if (!(await isMember(userId, communityId))) throw new Error("Not found.");
+  const db = await getDb();
+  const key = `wave:${communityId}:${userId}`;
+  const [last] = await db.select({ value: app_config.value }).from(app_config).where(eq(app_config.key, key));
+  if (typeof last?.value === "number" && now - last.value < 60_000) return false;
+  await db.insert(app_config).values({ key, value: now }).onConflictDoUpdate({ target: app_config.key, set: { value: now } });
+  await publishWave(communityId, userId);
+  await track("orb_wave", {}, { userId, communityId });
+  return true;
 }
 
 /** A wave: a light "hi" between two members, shown in chat. Once per person per day. */
@@ -100,6 +107,53 @@ export async function wave(userId: string, communityId: string, targetId: string
   return true;
 }
 
+export type WrapData = {
+  messages: number;
+  people: number;
+  meetups: string[];
+  next: string[];
+  streak: number;
+  /** People who checked in this week, out of those who said they were going. */
+  came?: number;
+  going?: number;
+  quote?: { userId: string; body: string; hearts: number } | null;
+  photoIds?: string[];
+  nextEventId?: string | null;
+  nextIdeaId?: string | null;
+};
+
+/** The most-hearted icebreaker answer, this week's shared photos, and what's next. */
+async function wrapExtras(communityId: string, since: string, now: number) {
+  const db = await getDb();
+  const [answers, shared, turnout, [nextEvent], [nextIdea]] = await Promise.all([
+    db
+      .select({ userId: icebreaker_answers.user_id, body: icebreaker_answers.body, hearts: icebreaker_answers.hearts })
+      .from(icebreaker_answers)
+      .innerJoin(icebreakers, eq(icebreakers.id, icebreaker_answers.icebreaker_id))
+      .where(and(eq(icebreakers.community_id, communityId), gte(icebreaker_answers.created_at, since), isNotNull(icebreaker_answers.body))),
+    // Only privacy-processed photos; the photo route blurs anyone who has opted out since.
+    db.select({ id: photos.id }).from(photos).where(and(eq(photos.community_id, communityId), eq(photos.status, "ready"), gte(photos.created_at, since))).orderBy(desc(photos.created_at)).limit(4),
+    db
+      .select({ going: countDistinct(event_rsvps.user_id), came: countDistinct(checkins.user_id) })
+      .from(events)
+      .innerJoin(event_rsvps, and(eq(event_rsvps.event_id, events.id), eq(event_rsvps.status, "going")))
+      .leftJoin(checkins, and(eq(checkins.event_id, events.id), eq(checkins.user_id, event_rsvps.user_id), eq(checkins.status, "here")))
+      .where(and(eq(events.community_id, communityId), gte(events.starts_at, since), lt(events.starts_at, new Date(now).toISOString()))),
+    db.select({ id: events.id, title: events.title }).from(events).where(and(eq(events.community_id, communityId), eq(events.status, "scheduled"), gte(events.starts_at, new Date(now).toISOString()))).orderBy(events.starts_at).limit(1),
+    db.select({ id: plan_suggestions.id, title: plan_suggestions.title }).from(plan_suggestions).where(and(eq(plan_suggestions.community_id, communityId), eq(plan_suggestions.status, "open"))).limit(1),
+  ]);
+  const best = answers.sort((a, b) => b.hearts.length - a.hearts.length)[0];
+  return {
+    came: turnout[0]?.came ?? 0,
+    going: turnout[0]?.going ?? 0,
+    quote: best?.body ? { userId: best.userId, body: best.body, hearts: best.hearts.length } : null,
+    photoIds: shared.map((p) => p.id),
+    nextEventId: nextEvent?.id ?? null,
+    nextIdeaId: nextEvent ? null : (nextIdea?.id ?? null),
+    next: nextEvent ? [nextEvent.title] : nextIdea ? [nextIdea.title] : [],
+  };
+}
+
 /** Sunday 18:00: a 3-slide wrap for each active group, announced by the host. */
 export async function buildWeeklyWraps(now = Date.now()) {
   const db = await getDb();
@@ -110,17 +164,17 @@ export async function buildWeeklyWraps(now = Date.now()) {
   let made = 0;
   for (const g of groups) {
     if (!(await isEnabled("living_orb", { communityId: g.id }))) continue;
-    const [[msgs], met, next, weeks] = await Promise.all([
+    const [[msgs], met, weeks, extras] = await Promise.all([
       db.select({ n: count(), people: countDistinct(messages.sender_id) }).from(messages).where(and(eq(messages.community_id, g.id), eq(messages.sender_type, "member"), gte(messages.created_at, since))),
-      db.select({ title: events.title }).from(events).where(and(eq(events.community_id, g.id), inArray(events.status, ["done", "scheduled"]), gte(events.starts_at, since), sql`${events.starts_at} <= ${new Date(now).toISOString()}`)),
-      db.select({ title: plan_suggestions.title }).from(plan_suggestions).where(and(eq(plan_suggestions.community_id, g.id), eq(plan_suggestions.status, "open"))).limit(2),
-      activeWeeks(g.id, now),
+      db.select({ title: events.title }).from(events).where(and(eq(events.community_id, g.id), inArray(events.status, ["done", "scheduled"]), gte(events.starts_at, since), lt(events.starts_at, new Date(now).toISOString()))).limit(3),
+      metWeeks(g.id, now),
+      wrapExtras(g.id, since, now),
     ]);
     if (msgs.n === 0 && met.length === 0) continue;
-    const data = { messages: msgs.n, people: msgs.people, meetups: met.map((m) => m.title), next: next.map((n) => n.title), streak: streak(weeks).count };
+    const data: WrapData = { messages: msgs.n, people: msgs.people, meetups: met.map((m) => m.title), streak: streak(weeks).count, ...extras };
     const inserted = await db.insert(weekly_wraps).values({ community_id: g.id, week_start: key, data }).onConflictDoNothing().returning({ id: weekly_wraps.id });
     if (!inserted.length) continue;
-    await insertMessage({ community_id: g.id, sender_type: "host", sender_id: null, body: `Your weekly wrap is ready: ${msgs.people} of you chatted${met.length ? ` and you met up ${met.length === 1 ? "once" : `${met.length} times`}` : ""}. Open Home to see it.` });
+    await insertMessage({ community_id: g.id, sender_type: "host", sender_id: null, body: `Your weekly wrap is ready: ${msgs.people} of you chatted${met.length ? ` and you met up ${met.length === 1 ? "once" : `${met.length} times`}` : ""}. See it on the Home tab.` });
     await publishRefresh(g.id, "wrap");
     made++;
   }

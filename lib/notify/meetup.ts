@@ -12,7 +12,7 @@ import { getPrefs, type PrefKey } from "./prefs";
 // F2: meetup emails. Which mails a member should get is derived from event_rsvps (the one record
 // of attendance), so syncMeetupEmails() is safe to call after any change: dedupe keys make it idempotent.
 
-export const MEETUP_KINDS = ["meetup_confirmed", "meetup_day_before", "meetup_2h", "meetup_changed", "meetup_cancelled", "time_to_leave"] as const;
+export const MEETUP_KINDS = ["meetup_confirmed", "meetup_day_before", "meetup_2h", "meetup_changed", "meetup_cancelled", "meetup_promoted", "time_to_leave"] as const;
 type MeetupKind = (typeof MEETUP_KINDS)[number];
 
 const PREF_FOR: Record<MeetupKind, PrefKey> = {
@@ -21,6 +21,7 @@ const PREF_FOR: Record<MeetupKind, PrefKey> = {
   meetup_2h: "email_2h",
   meetup_changed: "email_changes",
   meetup_cancelled: "email_changes",
+  meetup_promoted: "email_changes",
   time_to_leave: "email_2h",
 };
 
@@ -52,6 +53,17 @@ export async function syncMeetupEmails(eventId: string) {
     }
   } catch (err) {
     console.error("syncMeetupEmails failed", eventId, err);
+  }
+}
+
+/** F2: someone moved off the waitlist. */
+export async function enqueuePromoted(eventId: string, userId: string) {
+  try {
+    const e = await loadEvent(eventId);
+    if (!e || !(await isEnabled("reminders", { communityId: e.community_id }))) return;
+    await enqueueEmail({ kind: "meetup_promoted", userId, payload: { eventId }, dedupeKey: key(eventId, userId, "promoted", e.ics_sequence) });
+  } catch (err) {
+    console.error("enqueuePromoted failed", eventId, err);
   }
 }
 
@@ -94,6 +106,7 @@ const HEADINGS: Record<MeetupKind, (title: string) => string> = {
   meetup_2h: (t) => `In 2 hours: ${t}`,
   meetup_changed: (t) => `Updated: ${t}`,
   meetup_cancelled: (t) => `Called off: ${t}`,
+  meetup_promoted: (t) => `A spot opened: you're in for ${t}`,
   time_to_leave: (t) => `Time to leave for ${t}`,
 };
 

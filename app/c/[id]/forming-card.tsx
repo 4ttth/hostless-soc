@@ -9,11 +9,16 @@ import { FillMeter } from "@/components/shared/fill-meter";
 import { Button } from "@/components/ui/button";
 import { INVITE_DAYS } from "@/constants/invites";
 
+const WIDEN = [
+  { ask: "Include nearby cities", done: "People in nearby cities can now join." },
+  { ask: "Include related interests", done: "People with related interests can now join." },
+];
+
 /** F1: a group that's still forming. Progress, invite a friend, widen the search. */
-export function FormingCard({ communityId, here, threshold, widened, groupName }: { communityId: string; here: number; threshold: number; widened: boolean; groupName: string }) {
+export function FormingCard({ communityId, here, threshold, widenStep, groupName }: { communityId: string; here: number; threshold: number; widenStep: number; groupName: string }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
-  const [wide, setWide] = useState(widened);
+  const [step, setStep] = useState(widenStep);
   const [pending, start] = useTransition();
   const missing = Math.max(0, threshold - here);
 
@@ -43,18 +48,18 @@ export function FormingCard({ communityId, here, threshold, widened, groupName }
           </Button>
           <Button
             variant="outline"
-            disabled={pending || wide}
+            disabled={pending || step >= WIDEN.length}
             onClick={() =>
               start(async () => {
                 const r = await widenSearchAction(communityId);
-                if (r.ok) {
-                  setWide(true);
-                  toast.success("Search widened. People with nearby interests can now join.");
+                if (r.ok && r.step) {
+                  setStep(r.step);
+                  toast.success(WIDEN[r.step - 1].done);
                 } else toast.error(r.error ?? "Couldn't widen.");
               })
             }
           >
-            {wide ? "Search widened" : "Widen search"}
+            {WIDEN[step]?.ask ?? "Search widened"}
           </Button>
         </div>
       </section>

@@ -20,7 +20,8 @@ import { MessageActionsSheet, type ActionTarget } from "./message-actions";
 import { HeldNotice } from "./held-notice";
 import { RateHost } from "./rate-host";
 import { IdeaSpotted } from "./idea-spotted";
-import type { SuggestionData } from "./suggestion-card";
+import { SuggestPlanButton } from "./suggest-sheet";
+import { SuggestionCard, type SuggestionData } from "./suggestion-card";
 
 export type { ChatMessage };
 
@@ -41,6 +42,7 @@ export function Chat({
   dock,
   ideas = {},
   ratings = {},
+  canSuggest = false,
   viewerId,
   members: initialMembers,
   initialMessages,
@@ -54,6 +56,8 @@ export function Chat({
   dock?: ReactNode;
   /** F6: "Idea spotted" cards, keyed by the message that floated the idea. */
   ideas?: Record<number, SuggestionData>;
+  /** Show the private "Suggest a plan" button beside the message box. */
+  canSuggest?: boolean;
   /** F8: the viewer's ratings of host replies. */
   ratings?: Record<number, boolean>;
   viewerId: string;
@@ -137,11 +141,11 @@ export function Chat({
       setMenuDismissed(true);
     }
   }
-  // Phones: the labelled Photo and Send buttons leave room for a short placeholder only.
+  // Phones: the composer buttons leave room for a one-word placeholder only.
   const [placeholder, setPlaceholder] = useState("Message…");
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 640px)");
-    const sync = () => setPlaceholder(mq.matches ? "Message the group, or @Host to ask your host…" : "Message, or @Host…");
+    const sync = () => setPlaceholder(mq.matches ? "Message the group, or @Host to ask your host…" : "Message…");
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
@@ -285,8 +289,10 @@ export function Chat({
               className="flex h-10 items-center gap-2 rounded-full px-3 text-sm text-ink-2 transition-colors hover:bg-ground hover:text-ink"
             >
               <Camera className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
-              Photo
+              <span className="hidden min-[420px]:inline">Photo</span>
+              <span className="sr-only min-[420px]:hidden">Photo</span>
             </button>
+            {canSuggest && <SuggestPlanButton communityId={communityId} compact />}
             <label htmlFor="chat-input" className="sr-only">
               Message
             </label>
@@ -413,6 +419,7 @@ function MessageItem({
           </p>
           {message.poll_id && <PollCard pollId={message.poll_id} viewerId={viewerId} />}
           {message.event_id && !message.poll_id && <EventCard eventId={message.event_id} viewerId={viewerId} />}
+          {idea?.source === "member" && <SuggestionCard s={idea} viewer={viewerPerson} compact />}
           {action?.label === "Replied" && <RateHost messageId={message.id} initial={rating} />}
         </div>
       </li>

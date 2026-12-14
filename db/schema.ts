@@ -160,6 +160,8 @@ export const memberships = sqliteTable(
     welcomed_at: text("welcomed_at"),
     /** Repeat offenders are muted per community. */
     muted_until: text("muted_until"),
+    /** F7: this member turned off the daily question in this group. */
+    mute_icebreakers: bool("mute_icebreakers").notNull().default(false),
     /** Who started a created group. Owners can invite people; nobody moderates by hand. */
     role: text("role", { enum: ["owner", "member"] }).notNull().default("member"),
   },
@@ -832,9 +834,11 @@ export const plan_suggestions = sqliteTable(
     title: text("title").notNull(),
     detail: text("detail"),
     day_label: text("day_label"),
-    source: text("source", { enum: ["planner", "chat"] }).notNull().default("planner"),
+    /** "member" = suggested privately (see lib/plans/anonymous.ts): created_by never leaves the server. */
+    source: text("source", { enum: ["planner", "chat", "member"] }).notNull().default("planner"),
     source_message_id: integer("source_message_id"),
-    status: text("status", { enum: ["open", "promoted", "dismissed"] }).notNull().default("open"),
+    status: text("status", { enum: ["pending", "open", "promoted", "dismissed"] }).notNull().default("open"),
+    publish_at: text("publish_at"),
     event_id: text("event_id"),
     created_by: text("created_by"),
     created_at: createdAt(),
@@ -870,6 +874,8 @@ export const icebreakers = sqliteTable(
     prompt: text("prompt").notNull(),
     kind: text("kind", { enum: ["text", "photo", "poll"] }).notNull().default("text"),
     options: json<string[]>("options").notNull().default([]),
+    /** Null while the question is only scheduled for a later day. */
+    posted_at: text("posted_at"),
     created_at: createdAt(),
   },
   (t) => [uniqueIndex("icebreakers_one_per_day").on(t.community_id, t.day)],
@@ -886,6 +892,8 @@ export const icebreaker_answers = sqliteTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     body: text("body"),
     option_index: integer("option_index"),
+    /** A photo answer: always the privacy-processed copy (lib/photos/pipeline). */
+    photo_id: text("photo_id"),
     hearts: json<string[]>("hearts").notNull().default([]),
     created_at: createdAt(),
   },

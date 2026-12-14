@@ -4,7 +4,7 @@ import { FormingError, inviteLinkFor, joinWaitlist, widenSearch } from "@/lib/gr
 import { UUID } from "@/lib/authz";
 import { requireOnboardedUserId } from "@/lib/session";
 
-export type FormingResult = { ok?: true; url?: string; error?: string };
+export type FormingResult = { ok?: true; url?: string; step?: number; error?: string };
 
 async function run(communityId: string, fn: (userId: string) => Promise<FormingResult>): Promise<FormingResult> {
   const userId = await requireOnboardedUserId();
@@ -19,5 +19,5 @@ async function run(communityId: string, fn: (userId: string) => Promise<FormingR
 }
 
 export const getInviteLink = async (communityId: string) => run(communityId, async (u) => ({ ok: true, url: await inviteLinkFor(u, communityId) }));
-export const widenSearchAction = async (communityId: string) => run(communityId, async (u) => (await widenSearch(u, communityId), { ok: true }));
+export const widenSearchAction = async (communityId: string) => run(communityId, async (u) => ({ ok: true, step: await widenSearch(u, communityId) }));
 export const joinWaitlistAction = async (communityId: string) => run(communityId, async (u) => (await joinWaitlist(u, communityId), { ok: true }));
