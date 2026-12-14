@@ -1,0 +1,56 @@
+"use server";
+
+import { z } from "zod";
+import { setRsvp } from "@/lib/data/rsvp";
+import { getDb } from "@/lib/db";
+import { eq } from "drizzle-orm";
+import { events } from "@/db/schema";
+import { isMember } from "@/lib/authz";
+import { PlanError, respond, saveTrip, TRIP_MODES } from "@/lib/plans/data";
+import { requireOnboardedUserId } from "@/lib/session";
+import { track } from "@/lib/analytics/track";
+
+export type PlanResult = { ok?: true; error?: string; inCount?: number; status?: string };
+
+async function guard(fn: () => Promise<PlanResult>): Promise<PlanResult> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof PlanError) return { error: err.message };
+    console.error("plan action failed", err);
+    return { error: "Something went wrong. Please try again." };
+  }
+}
+
+export async function respondToSuggestion(suggestionId: string, response: "in" | "out"): Promise<PlanResult> {
+  const userId = await requireOnboardedUserId();
+  if (!z.string().uuid().safeParse(suggestionId).success || (response !== "in" && response !== "out")) return { error: "Bad request." };
+  return guard(async () => ({ ok: true, ...(await respond(userId, suggestionId, response)) }));
+}
+
+/** Going / Can't go on a confirmed plan: event_rsvps is the one record of attendance. */
+export async function respondToPlan(eventId: string, choice: "going" | "not_going"): Promise<PlanResult> {
+  const userId = await requireOnboardedUserId();
+  if (!z.string().uuid().safeParse(eventId).success || (choice !== "going" && choice !== "not_going")) return { error: "Bad request." };
+  return guard(async () => {
+    const db = await getDb();
+    const [e] = await db.select({ community_id: events.community_id, status: events.status }).from(events).where(eq(events.id, eventId));
+    if (!e || !(await isMember(userId, e.community_id))) throw new PlanError("Not found.");
+    if (e.status !== "scheduled") throw new PlanError("This meetup isn't open for RSVPs.");
+    const status = await setRsvp(e.community_id, eventId, userId, choice);
+    await track("plan_rsvp", { choice }, { userId, communityId: e.community_id });
+    return { ok: true, status };
+  });
+}
+
+const trip = z.object({ eventId: z.string().uuid(), mode: z.enum(TRIP_MODES), leaveAt: z.string().max(40), withUserId: z.string().uuid().nullable() });
+
+export async function saveTripAction(input: unknown): Promise<PlanResult> {
+  const userId = await requireOnboardedUserId();
+  const p = trip.safeParse(input);
+  if (!p.success) return { error: "Check the trip details." };
+  return guard(async () => {
+    await saveTrip(userId, p.data.eventId, p.data.mode, p.data.leaveAt, p.data.withUserId);
+    return { ok: true };
+  });
+}

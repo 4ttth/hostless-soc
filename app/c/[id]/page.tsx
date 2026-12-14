@@ -1,6 +1,10 @@
 import { HostRestingCard } from "@/components/shared/host-resting";
 import { CommunityIntro } from "./banner";
 import { FormingCard } from "./forming-card";
+import { FeedbackCard } from "./feedback-card";
+import type { SuggestionData } from "./suggestion-card";
+import { pendingFeedback } from "@/lib/checkin/data";
+import { suggestionsFor } from "@/lib/plans/data";
 import { Chat } from "./chat";
 import { DemoControls } from "./demo-controls";
 import { loadGroup } from "./group-data";
@@ -12,6 +16,17 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const g = await loadGroup(id);
   const { community, members, userId } = g;
+  const [suggestions, feedback] = await Promise.all([suggestionsFor(id, userId), pendingFeedback(userId, id)]);
+  const person = (uid: string) => {
+    const m = members.find((x) => x.id === uid);
+    return { id: uid, name: uid === userId ? "You" : (m?.name ?? "Member"), avatarUrl: m?.avatarUrl ?? null, hue: g.hues.get(uid) ?? "var(--seam-strong)" };
+  };
+  const ideas: Record<number, SuggestionData> = {};
+  for (const s of suggestions) {
+    if (s.source === "chat" && s.source_message_id != null) {
+      ideas[s.source_message_id] = { id: s.id, title: s.title, day_label: s.day_label, source: s.source, status: s.status, mine: s.mine, event: s.event, inPeople: s.inIds.map(person) };
+    }
+  }
   const panelMembers: PanelMember[] = members.map((m) => ({ ...m, hue: g.hues.get(m.id)!, you: m.id === userId }));
 
   return (
@@ -24,6 +39,7 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
           intro={<CommunityIntro communityId={community.id} description={community.description} />}
           dock={
             <>
+              {feedback && <FeedbackCard eventId={feedback.id} title={feedback.title} />}
               {g.forming && (
                 <FormingCard communityId={community.id} groupName={community.name} here={g.forming.here} threshold={g.forming.threshold} widened={g.forming.widened} />
               )}
@@ -41,6 +57,7 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
           viewerId={userId}
           members={members}
           initialMessages={g.messages}
+          ideas={ideas}
         />
         <HostPanel members={panelMembers} />
       </div>

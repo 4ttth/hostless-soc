@@ -17,6 +17,7 @@ import { PhotoDialog } from "./photo-dialog";
 import { PollCard } from "./poll-card";
 import { MessageActionsSheet, type ActionTarget } from "./message-actions";
 import { HeldNotice } from "./held-notice";
+import { SuggestionCard, type SuggestionData } from "./suggestion-card";
 
 export type { ChatMessage };
 
@@ -35,6 +36,7 @@ export function Chat({
   simulate,
   intro,
   dock,
+  ideas = {},
   viewerId,
   members: initialMembers,
   initialMessages,
@@ -46,6 +48,8 @@ export function Chat({
   intro: ReactNode;
   /** Demo director controls (sandbox owner only). */
   dock?: ReactNode;
+  /** F6: "Idea spotted" cards, keyed by the message that floated the idea. */
+  ideas?: Record<number, SuggestionData>;
   viewerId: string;
   members: ChatMember[];
   initialMessages: ChatMessage[];
@@ -236,6 +240,8 @@ export function Chat({
                 action={m.sender_type === "host" ? actionFor(actions, m) : null}
                 fresh={arrived.has(m.id)}
                 onActions={(t) => setActionTarget(t)}
+                idea={ideas[m.id]}
+                viewerPerson={{ id: viewerId, name: "You", avatarUrl: members.get(viewerId)?.avatarUrl ?? null, hue: hueOf(viewerId) }}
                 onEditHeld={(body) => {
                   setMessages((ms) => ms.filter((x) => x.id !== m.id));
                   setDraft(body);
@@ -347,6 +353,8 @@ function MessageItem({
   action,
   onActions,
   onEditHeld,
+  idea,
+  viewerPerson,
 }: {
   message: ChatMessage;
   sender?: ChatMember;
@@ -359,6 +367,8 @@ function MessageItem({
   action: ActionMeta | null;
   onActions: (t: ActionTarget) => void;
   onEditHeld: (body: string) => void;
+  idea?: SuggestionData;
+  viewerPerson: { id: string; name: string; avatarUrl: string | null; hue: string };
 }) {
   const time = timeFmt.format(new Date(message.created_at));
   const enter = fresh ? "enter" : "";
@@ -457,6 +467,7 @@ function MessageItem({
         )}
         {message.photo_id && !removed && <PhotoCard photoId={message.photo_id} />}
         {held && mine && <HeldNotice messageId={message.id} onEdit={onEditHeld} />}
+        {idea && !held && !removed && <SuggestionCard s={idea} viewer={viewerPerson} compact />}
       </div>
     </li>
   );
