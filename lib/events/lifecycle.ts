@@ -1,7 +1,7 @@
 import "server-only";
 import { onEventChanged } from "@/lib/notify/meetup";
 import { and, count, eq } from "drizzle-orm";
-import { event_rsvps, events as eventsTable, polls } from "@/db/schema";
+import { event_rsvps, events as eventsTable, memberships, polls } from "@/db/schema";
 import { insertAction } from "@/lib/data/actions";
 import { loadEventsDetailed } from "@/lib/data/community";
 import { insertMessage } from "@/lib/data/messages";
@@ -10,7 +10,7 @@ import { getDb } from "@/lib/db";
 import { publishEvent, publishPoll } from "@/lib/live/publish";
 import type { Venue } from "@/lib/venues/find";
 import { assessEventRisk } from "@/lib/safety/heuristics";
-import { decidePoll, EVENT_LENGTH_MS, nextScheduleStep } from "./decide";
+import { decidePoll, EVENT_LENGTH_MS, nextScheduleStep, quorumFor } from "./decide";
 
 // Deterministic event engine, run at the start of every host tick (no model call needed):
 // polling → confirmed/cancelled, reminders, post-event follow-up. Each step is posted by the
@@ -62,7 +62,8 @@ export async function runEventLifecycle(communityId: string, runId: string, now 
       const poll = event.polls.find((p) => p.status === "open");
       if (!poll) continue;
       const counts = poll.options.map((_, i) => poll.poll_votes.filter((v) => v.option_index === i).length);
-      const decision = decidePoll(counts, now, poll.closes_at ? Date.parse(poll.closes_at) : null);
+      const [{ n: members }] = await db.select({ n: count() }).from(memberships).where(eq(memberships.community_id, communityId));
+      const decision = decidePoll(counts, now, poll.closes_at ? Date.parse(poll.closes_at) : null, quorumFor(members));
       if (decision.action === "wait") continue;
 
       await db.update(polls).set({ status: "closed" }).where(eq(polls.id, poll.id));

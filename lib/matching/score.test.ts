@@ -30,6 +30,15 @@ describe("chooseCommunity", () => {
     ).toBeNull();
   });
 
+  it("widens one step at a time: nearby cities, then related interests", () => {
+    const near = [{ id: "n", city: "Tarlac City" as const, interests: seeker.interests, memberCount: 2 }];
+    expect(chooseCommunity(seeker, near)).toBeNull();
+    expect(chooseCommunity(seeker, near, new Map([["n", 1]]))).toBe("n");
+    const loose = [{ id: "l", city: "Angeles" as const, interests: ["hiking", "basketball", "karaoke", "film", "books"], memberCount: 2 }];
+    expect(chooseCommunity(seeker, loose, new Map([["l", 1]]))).toBeNull();
+    expect(chooseCommunity(seeker, loose, new Map([["l", 2]]))).toBe("l");
+  });
+
   it("starts a new community when nothing is similar enough", () => {
     expect(
       chooseCommunity(seeker, [{ id: "x", city: "Angeles", interests: ["karaoke", "basketball"], memberCount: 2 }]),

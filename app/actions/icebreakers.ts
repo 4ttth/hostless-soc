@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { answer, IcebreakerError, toggleHeart } from "@/lib/icebreakers/data";
+import { answer, IcebreakerError, setMuted, toggleHeart } from "@/lib/icebreakers/data";
 import { requireOnboardedUserId } from "@/lib/session";
 
 export type IceResult = { ok?: true; error?: string };
@@ -28,4 +28,16 @@ export async function heartAnswer(id: string, authorId: string): Promise<IceResu
   const userId = await requireOnboardedUserId();
   if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(authorId).success) return { error: "Bad request." };
   return guard(() => toggleHeart(userId, id, authorId));
+}
+
+export async function answerWithPhoto(id: string, photoId: string): Promise<IceResult> {
+  const userId = await requireOnboardedUserId();
+  if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(photoId).success) return { error: "Bad request." };
+  return guard(() => answer(userId, id, null, null, photoId));
+}
+
+export async function muteIcebreakers(communityId: string, muted: boolean): Promise<IceResult> {
+  const userId = await requireOnboardedUserId();
+  if (!z.string().uuid().safeParse(communityId).success || typeof muted !== "boolean") return { error: "Bad request." };
+  return guard(() => setMuted(userId, communityId, muted));
 }

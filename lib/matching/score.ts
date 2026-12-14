@@ -35,14 +35,17 @@ export function jaccard(a: readonly string[], b: readonly string[]): number {
 /** F1 "Widen search": a forming group that asked for it accepts looser interest matches. */
 export const WIDE_JOIN_THRESHOLD = 0.1;
 
-export function chooseCommunity(seeker: Seeker, candidates: CandidateCommunity[], widened: ReadonlySet<string> = new Set()): string | null {
+export function chooseCommunity(seeker: Seeker, candidates: CandidateCommunity[], widened: ReadonlyMap<string, number> = new Map()): string | null {
   let best: { id: string; score: number } | null = null;
   for (const c of candidates) {
-    if (c.city !== seeker.city || c.memberCount >= MAX_GROUP) continue;
+    const step = widened.get(c.id) ?? 0;
+    // Step 1 lets nearby cities (same region) in; step 2 also accepts looser interests.
+    const near = c.city === seeker.city || (step >= 1 && REGION_OF[c.city as City] === REGION_OF[seeker.city]);
+    if (!near || c.memberCount >= MAX_GROUP) continue;
     const score = jaccard(seeker.interests, c.interests);
-    if (score < (widened.has(c.id) ? WIDE_JOIN_THRESHOLD : JOIN_THRESHOLD)) continue;
+    if (score < (step >= 2 ? WIDE_JOIN_THRESHOLD : JOIN_THRESHOLD)) continue;
     // Prefer similar interests, then smaller groups (they need people more).
-    const ranked = score - c.memberCount * 0.001;
+    const ranked = score - c.memberCount * 0.001 - (c.city === seeker.city ? 0 : 0.05);
     if (!best || ranked > best.score) best = { id: c.id, score: ranked };
   }
   return best?.id ?? null;

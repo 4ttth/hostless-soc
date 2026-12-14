@@ -12,6 +12,7 @@ export const FEATURE_FLAGS = {
   host_rating: { label: "F8 · Ask & rate the host", default: true },
   checkin: { label: "F9 · Meetup check-in", default: true },
   living_orb: { label: "F10 · Living orb & weekly wrap", default: true },
+  anonymous_suggest: { label: "Private plan suggestions", default: true },
 } as const;
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS;

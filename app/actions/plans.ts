@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { events } from "@/db/schema";
 import { isMember } from "@/lib/authz";
+import { SuggestionError, submitSuggestion } from "@/lib/plans/anonymous";
 import { PlanError, respond, saveTrip, TRIP_MODES } from "@/lib/plans/data";
 import { requireOnboardedUserId } from "@/lib/session";
 import { track } from "@/lib/analytics/track";
@@ -16,7 +17,7 @@ async function guard(fn: () => Promise<PlanResult>): Promise<PlanResult> {
   try {
     return await fn();
   } catch (err) {
-    if (err instanceof PlanError) return { error: err.message };
+    if (err instanceof PlanError || err instanceof SuggestionError) return { error: err.message };
     console.error("plan action failed", err);
     return { error: "Something went wrong. Please try again." };
   }
@@ -51,6 +52,16 @@ export async function saveTripAction(input: unknown): Promise<PlanResult> {
   if (!p.success) return { error: "Check the trip details." };
   return guard(async () => {
     await saveTrip(userId, p.data.eventId, p.data.mode, p.data.leaveAt, p.data.withUserId);
+    return { ok: true };
+  });
+}
+
+/** A private plan suggestion: the group never learns who sent it. */
+export async function suggestPlan(communityId: string, idea: string): Promise<PlanResult> {
+  const userId = await requireOnboardedUserId();
+  if (!z.string().uuid().safeParse(communityId).success || typeof idea !== "string") return { error: "Bad request." };
+  return guard(async () => {
+    await submitSuggestion(userId, communityId, idea);
     return { ok: true };
   });
 }

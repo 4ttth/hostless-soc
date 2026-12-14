@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import { HostOrb } from "@/components/orb";
 import { SectionLabel } from "@/components/shared/states";
-import { homeData } from "@/lib/energy/data";
+import { homeData, type WrapData } from "@/lib/energy/data";
+import { dayChip } from "@/lib/time";
+import { LivingOrb } from "./living-orb";
 import { cn } from "@/lib/utils";
 import { loadGroup } from "../group-data";
 import { WaveList } from "./wave-list";
@@ -24,7 +25,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
     <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-10 sm:px-8">
       <div className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
         <section className="flex flex-col items-center gap-2 text-center" aria-labelledby="energy">
-          <HostOrb size={220} state={h.state} motes={motes} label={`${g.community.name} is ${h.label.toLowerCase()}`} />
+          <LivingOrb communityId={id} state={h.state} motes={motes} label={`${g.community.name} is ${h.label.toLowerCase()}`} names={Object.fromEntries(g.members.map((m) => [m.id, m.name]))} viewerId={g.userId} />
           <h2 id="energy" className="text-2xl font-semibold tracking-tight">{h.label}</h2>
           <p className="text-muted-foreground">{h.line}</p>
           <p className="tabular text-xs text-subtle-foreground">
@@ -42,10 +43,29 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
               <li key={i} className={cn("h-7 rounded-lg", on ? "bg-primary" : "border border-dashed border-border-strong")} aria-label={`Week ${i + 1}: ${on ? "active" : "quiet"}`} />
             ))}
           </ol>
-          <p className="mt-2 text-xs text-muted-foreground">A week counts when you meet up, or 3+ people chat.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {h.streak.paused ? "Paused, not lost. It picks up at your next meetup." : "A week counts when 3 or more check in at a meetup."}
+          </p>
         </section>
 
-        {h.wrap && <WrapStory groupName={g.community.name} data={h.wrap.data as { messages: number; people: number; meetups: string[]; next: string[]; streak: number }} />}
+        {h.wrap && <WrapStory groupName={g.community.name} data={h.wrap.data as WrapData} names={Object.fromEntries(g.members.map((m) => [m.id, m.name]))} />}
+
+        {h.memories.length > 0 && (
+          <section className="flex flex-col gap-2" aria-labelledby="memories">
+            <SectionLabel id="memories">Memories</SectionLabel>
+            <ul className="rounded-2xl border border-border">
+              {h.memories.map((w) => {
+                const d = w.data as WrapData;
+                return (
+                  <li key={w.id} className="flex items-baseline justify-between gap-3 border-b border-border px-4 py-3 text-sm last:border-0">
+                    <span className="font-semibold">Week of {dayChip(Date.parse(w.week_start))}</span>
+                    <span className="min-w-0 truncate text-muted-foreground">{d.meetups.length ? d.meetups.join(" · ") : `${d.messages} messages`}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
 
         <section className="flex flex-col gap-2">
           <SectionLabel>Say hi</SectionLabel>

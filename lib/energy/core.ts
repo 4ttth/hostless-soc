@@ -19,11 +19,18 @@ export function energyLabel(score: number): { label: string; line: string; state
   return { label: "Quiet", line: "Say hi and get things going.", state: "idle" };
 }
 
-/** Streak: consecutive weeks (newest last) where the group met or was active. Returns count + 8 cells. */
-export function streak(activeWeeks: boolean[]): { count: number; cells: boolean[] } {
-  let count = 0;
-  for (let i = activeWeeks.length - 1; i >= 0 && activeWeeks[i]; i--) count++;
-  const cells = activeWeeks.slice(-8);
+/** A meetup counts toward the streak when this many people checked in. */
+export const STREAK_CHECKINS = 3;
+
+/**
+ * Group streak: weeks (newest last, current week last) with a qualifying meetup. A missed week
+ * pauses the streak; it never resets to zero. The current week doesn't pause anything until it ends.
+ */
+export function streak(metWeeks: boolean[]): { count: number; cells: boolean[]; paused: boolean } {
+  const count = metWeeks.filter(Boolean).length;
+  const thisWeek = metWeeks.at(-1) ?? false;
+  const lastWeek = metWeeks.at(-2) ?? false;
+  const cells = metWeeks.slice(-8);
   while (cells.length < 8) cells.unshift(false);
-  return { count, cells };
+  return { count, cells, paused: count > 0 && !thisWeek && !lastWeek };
 }

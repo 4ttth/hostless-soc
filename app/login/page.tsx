@@ -1,11 +1,24 @@
 import { ShieldAlert, UsersRound } from "lucide-react";
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { HostOrb } from "@/components/orb";
 import { INVITE_CODE_PATTERN, INVITE_COOKIE } from "@/constants/invites";
 import { peekInvite } from "@/lib/groups/forming";
+import { appUrl } from "@/lib/notify/outbox";
+import { mediaUrl } from "@/lib/storage";
 import { AuthForm } from "./auth-form";
 import { LoginScene } from "./scene";
+
+export async function generateMetadata({ searchParams }: PageProps<"/login">): Promise<Metadata> {
+  const { invite: code } = await searchParams;
+  const invite = typeof code === "string" && INVITE_CODE_PATTERN.test(code) ? await peekInvite(code) : null;
+  if (!invite) return {};
+  const title = `Join ${invite.groupName} on Hostless`;
+  const description = "You're invited to a small group that meets up in person, run by an AI host.";
+  const images = invite.bannerPath ? [appUrl(mediaUrl(invite.bannerPath))] : undefined;
+  return { title, description, openGraph: { title, description, images }, twitter: { card: "summary_large_image", title, description, images } };
+}
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;

@@ -27,6 +27,27 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # F8: host evals use live models, so they run only where the key is configured (never on forks).
+  host-evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: checks
+    env:
+      MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.MODEL_API_KEY != ''
+      - uses: actions/setup-node@v4
+        if: env.MODEL_API_KEY != ''
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        if: env.MODEL_API_KEY != ''
+      - name: Run host evals (skipped without MODEL_API_KEY)
+        if: env.MODEL_API_KEY != ''
+        run: touch .env.local && npm run eval:host
+
   e2e:
     # Pinned: Playwright 1.58 can't install browsers on ubuntu-latest (26.04) yet.
     runs-on: ubuntu-24.04

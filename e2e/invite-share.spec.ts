@@ -32,7 +32,7 @@ test("share sheet shows the invite link and a QR code, and a new person joins th
   });
   const guest = await ctx.newPage();
   await guest.goto(new URL(link).pathname);
-  await expect(guest).toHaveURL(/\/login$/);
+  await expect(guest).toHaveURL(/\/login\?invite=[a-z0-9]{6,16}$/);
   await guest.locator("html[data-hydrated]").waitFor({ state: "attached", timeout: 30_000 });
   await expect(guest.getByText(`You're invited to`)).toBeVisible();
   await expect(guest.getByText(film.name, { exact: true })).toBeVisible();

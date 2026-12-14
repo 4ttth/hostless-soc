@@ -10,7 +10,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!INVITE_CODE_PATTERN.test(code)) return NextResponse.redirect(new URL("/home", request.url));
   const user = await currentUser(request.headers);
   if (!user || !(await isOnboarded(user.id))) {
-    const res = NextResponse.redirect(new URL(user ? "/onboarding" : "/login", request.url));
+    // The code is also in the URL so link previews (which keep no cookies) can name the group.
+    const res = NextResponse.redirect(new URL(user ? "/onboarding" : `/login?invite=${code}`, request.url));
     res.cookies.set(INVITE_COOKIE, code, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 7 * 86_400, secure: request.nextUrl.protocol === "https:" });
     return res;
   }

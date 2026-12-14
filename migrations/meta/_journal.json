@@ -43,6 +43,13 @@
       "when": 1797269272753,
       "tag": "0006_phases2to5",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797279829689,
+      "tag": "0007_roadmap_finish",
+      "breakpoints": true
     }
   ]
 }
