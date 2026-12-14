@@ -5,8 +5,12 @@ import { AppealButtons, ReportButtons } from "./decide";
 
 const SLA_HOURS = 24;
 
+function hoursSince(at: string) {
+  return (Date.now() - Date.parse(at)) / 3600_000;
+}
+
 function Sla({ at }: { at: string }) {
-  const hours = (Date.now() - Date.parse(at)) / 3600_000;
+  const hours = hoursSince(at);
   const late = hours > SLA_HOURS;
   return <span className={`tabular text-xs ${late ? "font-semibold text-destructive-foreground" : "text-muted-foreground"}`}>{late ? `Over SLA · ${ago(at)}` : `${Math.max(0, Math.round(SLA_HOURS - hours))}h left`}</span>;
 }

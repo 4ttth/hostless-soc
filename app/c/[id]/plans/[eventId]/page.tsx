@@ -12,6 +12,11 @@ import { CheckinPanel } from "./checkin-panel";
 import { PlanDock } from "./plan-dock";
 import { TripSheet } from "./trip-sheet";
 
+/** RSVPs stay open until 3 hours after the start. */
+function stillOpen(at: number) {
+  return at > Date.now() - 3 * 3600_000;
+}
+
 /** F5 plan page: one meetup, who's going, your trip, and (F9) check-in on the day. */
 export default async function PlanPage({ params }: { params: Promise<{ id: string; eventId: string }> }) {
   const { id, eventId } = await params;
@@ -76,7 +81,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <ShieldCheck className="size-4 text-private" aria-hidden /> Meet in public · Tell a friend where you&apos;re going
         </p>
-        {e.status === "scheduled" && at && at > Date.now() - 3 * 3600_000 ? (
+        {e.status === "scheduled" && at && stillOpen(at) ? (
           <PlanDock eventId={e.id} title={e.title} context={`${when}${e.venue_name ? ` · ${e.venue_name}` : ""}`} mine={mine} />
         ) : (
           <div className="pb-10" />

@@ -7,7 +7,7 @@ import { AiPausedError, canSpend, detectLoop, pauseCommunity, setGlobalKill } fr
 import { withAiScope } from "@/lib/ai/scope";
 import { linkPromotionsToEvent, pendingPromotions } from "@/lib/plans/data";
 import { reviewPendingRequests } from "@/lib/groups/review";
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { agent_actions, agent_runs, communities, community_memory, messages, nowIso, safety_flags } from "@/db/schema";
 import { insertAction } from "@/lib/data/actions";
 import { loadEventsDetailed, loadMembers } from "@/lib/data/community";

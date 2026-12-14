@@ -377,6 +377,7 @@ function MessageItem({
   rating: boolean | null;
   viewerPerson: { id: string; name: string; avatarUrl: string | null; hue: string };
 }) {
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const time = timeFmt.format(new Date(message.created_at));
   const enter = fresh ? "enter" : "";
 
@@ -422,16 +423,15 @@ function MessageItem({
 
   const canAct = !mine && !removed && !!message.sender_id;
   const openActions = () => canAct && onActions({ messageId: message.id, senderId: message.sender_id!, senderName: name });
-  let pressTimer: ReturnType<typeof setTimeout> | undefined;
 
   return (
     <li
       className={`group relative flex gap-3 ${grouped ? "-mt-3.5" : ""} ${enter}`}
       onPointerDown={(e) => {
-        if (e.pointerType === "touch") pressTimer = setTimeout(openActions, 500);
+        if (e.pointerType === "touch") pressTimer.current = setTimeout(openActions, 500);
       }}
-      onPointerUp={() => clearTimeout(pressTimer)}
-      onPointerLeave={() => clearTimeout(pressTimer)}
+      onPointerUp={() => clearTimeout(pressTimer.current)}
+      onPointerLeave={() => clearTimeout(pressTimer.current)}
       onContextMenu={(e) => {
         if (canAct) {
           e.preventDefault();

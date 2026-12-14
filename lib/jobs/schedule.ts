@@ -9,12 +9,9 @@ export const JOB_NAMES = [
   "host_heartbeat", // existing host ticks, every 2 min
   "checkin", // F9 codes at start time, every 2 min
   "spend_check", // F4 spike detector, every 5 min
-  "plan_lifecycle", // F5 sweep, every 10 min
   "icebreaker_post", // F7 daily post check, hourly
   "energy", // F10 energy score, hourly
-  "meetup_feedback", // F9 next-day 09:00 private card, hourly check
   "weekly_planner", // F5, Mondays 06:00
-  "icebreaker_batch", // F7, Mondays 05:00
   "weekly_wrap", // F10, Sundays 18:00
   "r2_orphan_sweep", // H4, nightly 03:00
 ] as const;
