@@ -1,7 +1,8 @@
 import "server-only";
-import { and, desc, eq, inArray, ne, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, notInArray, or } from "drizzle-orm";
 import {
   agent_actions,
+  blocks,
   communities,
   event_rsvps,
   events,
@@ -79,6 +80,11 @@ export async function loadCommunityPage(viewerId: string, communityId: string) {
         sandbox_owner: communities.sandbox_owner,
         simulation_enabled: communities.simulation_enabled,
         visibility: communities.visibility,
+        host_state: communities.host_state,
+        host_state_reason: communities.host_state_reason,
+        host_resting_until: communities.host_resting_until,
+        is_demo: communities.is_demo,
+        created_at: communities.created_at,
       })
       .from(communities)
       .where(eq(communities.id, communityId)),
@@ -98,10 +104,18 @@ export async function loadCommunityPage(viewerId: string, communityId: string) {
 export async function listMessages(viewerId: string, communityId: string, limit = 60) {
   if (!(await isMember(viewerId, communityId))) return null;
   const db = await getDb();
+  // F3: people you blocked disappear from your view of the chat.
+  const blocked = (await db.select({ id: blocks.blocked_id }).from(blocks).where(eq(blocks.blocker_id, viewerId))).map((b) => b.id);
   const rows = await db
     .select(CHAT)
     .from(messages)
-    .where(and(eq(messages.community_id, communityId), visibleTo(viewerId)))
+    .where(
+      and(
+        eq(messages.community_id, communityId),
+        visibleTo(viewerId),
+        blocked.length ? or(isNull(messages.sender_id), notInArray(messages.sender_id, blocked)) : undefined,
+      ),
+    )
     .orderBy(desc(messages.created_at), desc(messages.id))
     .limit(limit);
   // A removed message keeps its place, but its text is gone.

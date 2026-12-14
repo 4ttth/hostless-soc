@@ -32,12 +32,15 @@ export function jaccard(a: readonly string[], b: readonly string[]): number {
 }
 
 /** Best open community in the same city with enough shared interests, or null. */
-export function chooseCommunity(seeker: Seeker, candidates: CandidateCommunity[]): string | null {
+/** F1 "Widen search": a forming group that asked for it accepts looser interest matches. */
+export const WIDE_JOIN_THRESHOLD = 0.1;
+
+export function chooseCommunity(seeker: Seeker, candidates: CandidateCommunity[], widened: ReadonlySet<string> = new Set()): string | null {
   let best: { id: string; score: number } | null = null;
   for (const c of candidates) {
     if (c.city !== seeker.city || c.memberCount >= MAX_GROUP) continue;
     const score = jaccard(seeker.interests, c.interests);
-    if (score < JOIN_THRESHOLD) continue;
+    if (score < (widened.has(c.id) ? WIDE_JOIN_THRESHOLD : JOIN_THRESHOLD)) continue;
     // Prefer similar interests, then smaller groups (they need people more).
     const ranked = score - c.memberCount * 0.001;
     if (!best || ranked > best.score) best = { id: c.id, score: ranked };
@@ -67,4 +70,17 @@ export function groupInterests(memberInterests: string[][], limit = 4): string[]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, limit)
     .map(([i]) => i);
+}
+
+/** F3: drop groups where the seeker and a member blocked each other (pairs are never grouped again). */
+export function withoutBlocked<T extends { id: string }>(candidates: T[], blockedCommunityIds: ReadonlySet<string>): T[] {
+  return candidates.filter((c) => !blockedCommunityIds.has(c.id));
+}
+
+/** F3 auto-mute: 3+ open reports from distinct reporters within 7 days. */
+export const AUTO_MUTE_REPORTERS = 3;
+export function shouldAutoMute(reports: { reporter_id: string; created_at: string; status: string }[], now = Date.now()): boolean {
+  const since = now - 7 * 86_400_000;
+  const reporters = new Set(reports.filter((r) => r.status === "open" && Date.parse(r.created_at) >= since).map((r) => r.reporter_id));
+  return reporters.size >= AUTO_MUTE_REPORTERS;
 }

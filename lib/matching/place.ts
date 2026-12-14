@@ -1,11 +1,12 @@
 import "server-only";
-import { and, count, eq, isNull } from "drizzle-orm";
-import { communities, community_memory, memberships, nowIso, profiles } from "@/db/schema";
+import { and, count, eq, inArray, isNull, or } from "drizzle-orm";
+import { blocks, communities, community_memory, memberships, nowIso, profiles } from "@/db/schema";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { CITIES, type City } from "@/lib/taxonomy";
 import { generateIdentity } from "./identity";
-import { chooseCommunity, groupInterests, pickPersonas, type CandidatePersona } from "./score";
+import { maybeFinishForming } from "@/lib/groups/forming";
+import { chooseCommunity, groupInterests, pickPersonas, withoutBlocked, type CandidatePersona } from "./score";
 
 export type Placement = {
   communityId: string;
@@ -64,10 +65,12 @@ async function joinExisting(
     )
     .groupBy(communities.id);
 
-  const target = chooseCommunity(seeker, rows);
+  const widened = await widenedCommunities();
+  const target = chooseCommunity(seeker, withoutBlocked(rows, await blockedCommunities(userId)), widened);
   if (!target) return null;
 
   await db.insert(memberships).values({ community_id: target, user_id: userId, joined_at: nowIso() });
+  await maybeFinishForming(target);
   await insertMessage({
     community_id: target,
     sender_type: "system",
@@ -96,7 +99,8 @@ async function createCommunity(
       interests: p.interests,
       activity: Number((p.persona_config as { activity?: number }).activity ?? 3),
     }));
-  const personaIds = pickPersonas(seeker, candidates, PERSONAS_PER_GROUP);
+  // F1: real groups start "forming" with real people only; personas live in demo sandboxes.
+  const personaIds = isDemo ? pickPersonas(seeker, candidates, PERSONAS_PER_GROUP) : [];
   const personas = candidates.filter((c) => personaIds.includes(c.id));
 
   const interests = groupInterests([seeker.interests, seeker.interests, ...personas.map((p) => p.interests)]);
@@ -112,6 +116,7 @@ async function createCommunity(
         city: seeker.city,
         interests,
         is_demo: isDemo,
+        status: isDemo ? "active" : "forming",
         sandbox_owner: isDemo ? userId : null,
       })
       .returning({ id: communities.id });
@@ -140,4 +145,22 @@ async function createCommunity(
   });
 
   return { communityId: community.id };
+}
+
+/** Communities with someone this user blocked, or who blocked them. */
+async function blockedCommunities(userId: string): Promise<Set<string>> {
+  const db = await getDb();
+  const pairs = await db
+    .select({ a: blocks.blocker_id, b: blocks.blocked_id })
+    .from(blocks)
+    .where(or(eq(blocks.blocker_id, userId), eq(blocks.blocked_id, userId)));
+  const others = pairs.map((p) => (p.a === userId ? p.b : p.a));
+  if (!others.length) return new Set();
+  const rows = await db.select({ id: memberships.community_id }).from(memberships).where(inArray(memberships.user_id, others));
+  return new Set(rows.map((r) => r.id));
+}
+
+async function widenedCommunities(): Promise<Set<string>> {
+  const { widenedIds } = await import("@/lib/groups/forming");
+  return widenedIds();
 }

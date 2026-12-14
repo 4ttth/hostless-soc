@@ -1,6 +1,7 @@
 import { exports } from "cloudflare:workers";
 import handler from "vinext/server/fetch-handler";
-import { runAllTicks } from "../lib/agent/tick";
+import "../lib/jobs/register";
+import { runScheduled } from "../lib/jobs/run";
 import { isMember, UUID } from "../lib/authz";
 import { currentUser } from "../lib/session";
 
@@ -36,12 +37,15 @@ export default {
     return handler.fetch(request, env, ctx);
   },
 
-  /** The AI host's heartbeat: every 2 minutes, give due communities a turn. */
-  async scheduled(_controller: ScheduledController, _env: Env, ctx: ExecutionContext) {
+  /**
+   * Every minute: the jobs due on this minute (lib/jobs/schedule.ts): the host's heartbeat, the
+   * email outbox, plan lifecycle, spend checks, weekly planning and wraps, media clean-up.
+   */
+  async scheduled(controller: ScheduledController, _env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
-      runAllTicks((task) => ctx.waitUntil(task()), 80_000).then(
-        (results) => console.log("heartbeat", JSON.stringify(results.map((r) => [r.communityId.slice(0, 8), r.outcome]))),
-        (err) => console.error("heartbeat failed", err),
+      runScheduled(controller.scheduledTime, (task) => ctx.waitUntil(task())).then(
+        (report) => console.log("cron", JSON.stringify(report)),
+        (err) => console.error("cron failed", err),
       ),
     );
   },

@@ -42,10 +42,10 @@ const noUsage = () => undefined;
 export const text: TextModel = {
   chat: (opts) =>
     mockMode()
-      ? mockText.chat(opts)
+      ? logged({ provider: "mock", model: "mock", op: "chat", route: opts.route ?? "chat" }, () => mockText.chat(opts), usage)
       : logged({ provider: "meta", model: textModel(), op: "chat", route: opts.route ?? "chat" }, () => metaText.chat(opts), usage),
   json: (opts) => {
-    if (mockMode()) return mockText.json(opts);
+    if (mockMode()) return logged({ provider: "mock", model: "mock", op: "json", route: opts.schemaName }, () => mockText.json(opts), usage);
     if (routesToFast(opts.schemaName)) {
       const model = process.env.FAST_TEXT_MODEL ?? "fast";
       return logged({ provider: "fast", model, op: "json", route: opts.schemaName }, () => fastText.json(opts), usage);

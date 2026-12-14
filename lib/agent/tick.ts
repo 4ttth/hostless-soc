@@ -3,13 +3,17 @@ import { text, type ChatMessage } from "@/lib/models";
 import { generateInvite } from "@/lib/events/invite";
 import { runEventLifecycle } from "@/lib/events/lifecycle";
 import { runSafetyPass } from "@/lib/safety/classify";
+import { AiPausedError, canSpend, detectLoop, pauseCommunity, setGlobalKill } from "@/lib/ai/budget";
+import { withAiScope } from "@/lib/ai/scope";
+import { linkPromotionsToEvent, pendingPromotions } from "@/lib/plans/data";
 import { reviewPendingRequests } from "@/lib/groups/review";
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { agent_actions, agent_runs, communities, community_memory, messages, nowIso, safety_flags } from "@/db/schema";
 import { insertAction } from "@/lib/data/actions";
 import { loadEventsDetailed, loadMembers } from "@/lib/data/community";
 import { claimHostTurn, tryLockCommunity, unlockCommunity } from "@/lib/data/locks";
 import { insertMessage } from "@/lib/data/messages";
+import { guardOutboundText } from "@/lib/personas/guard";
 import { publishTyping } from "@/lib/live/publish";
 import { getDb } from "@/lib/db";
 import { demoModeOn, getSetting } from "@/lib/config";
@@ -53,7 +57,11 @@ const calendarDay = new Intl.DateTimeFormat("en-CA", {
 export type Defer = (task: () => Promise<void>) => void;
 
 /** One host turn for one community: safety pass, event lifecycle, then at most one action. */
-export async function runHostTick(communityId: string, defer?: Defer): Promise<TickOutcome> {
+export function runHostTick(communityId: string, defer?: Defer): Promise<TickOutcome> {
+  return withAiScope({ communityId, bucket: "host" }, () => hostTick(communityId, defer));
+}
+
+async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome> {
   const db = await getDb();
   if (!(await tryLockCommunity(communityId, LOCK_SECONDS))) return { communityId, outcome: "skipped", detail: "locked or paused" };
 
@@ -76,11 +84,19 @@ export async function runHostTick(communityId: string, defer?: Defer): Promise<T
   };
 
   try {
-    // Global daily budget across all communities: a runaway loop can't drain the API account.
-    const dayStart = new Date(Date.now() - ((Date.now() + 8 * 3600_000) % 86_400_000)).toISOString();
-    const [spent] = await db.select({ total: sum(agent_runs.input_tokens) }).from(agent_runs).where(gte(agent_runs.started_at, dayStart));
-    if (Number(spent?.total ?? 0) >= (await getSetting("agent_daily_token_budget"))) {
-      return await finish({ communityId, outcome: "rate_limited", detail: "daily token budget reached" });
+    // F4 spending guard: kill switch, resting state, the group's daily cap, the global 80% line.
+    const spend = await canSpend(communityId, 8000, "host");
+    if (!spend.ok) {
+      if (spend.reason === "community_cap") {
+        await pauseCommunity(communityId, "cap", { note: "Hit its daily token cap." });
+        await insertAction({ run_id: runId, community_id: communityId, tool: "host_resting", reason: "The host reached today's budget for this group and is resting until tomorrow.", status: "executed", args: {}, result: { reason: spend.reason } });
+      } else if (spend.reason === "global_threshold") {
+        await setGlobalKill(true, "auto", "80% of the daily budget");
+      }
+      // Safety still runs while the host rests.
+      const safety = await runSafetyPass(communityId, runId);
+      tokens += safety.tokens;
+      return await finish({ communityId, outcome: "rate_limited", detail: `host resting: ${spend.reason}` });
     }
 
     // Private groups: join requests the instant review couldn't finish.
@@ -208,6 +224,25 @@ export async function runHostTick(communityId: string, defer?: Defer): Promise<T
     );
     const actionableFlags = [...openFlags.values()].some((f) => f.severity !== "low");
 
+    // F4 loop detector: 5+ host messages in a row with no member reply pauses the group.
+    if (await detectLoop(communityId)) {
+      await insertAction({ run_id: runId, community_id: communityId, tool: "host_resting", reason: "The host posted several times with no replies, so it paused itself and alerted the team.", status: "executed", args: {}, result: { reason: "loop" } });
+      return await finish({ communityId, outcome: "rate_limited", detail: "loop detected" });
+    }
+
+    // F5: members reached quorum on a plan idea: the host should propose it now.
+    const promotions = await pendingPromotions(communityId);
+    if (promotions.length) {
+      signals.eventRequested = true;
+      signals.hostMentioned = true;
+    }
+
+    // F1 small-group mode: while a group is forming the host only answers @mentions and welcomes.
+    const [{ status: groupStatus }] = await db.select({ status: communities.status }).from(communities).where(eq(communities.id, communityId));
+    if (groupStatus === "forming" && !signals.hostMentioned && signals.unwelcomedHumans.length === 0 && !actionableFlags) {
+      return await finish({ communityId, outcome: "no_action", detail: "group still forming" });
+    }
+
     if (!worthATurn(signals, actionableFlags)) {
       return await finish({ communityId, outcome: "no_action", detail: "nothing needs the host" });
     }
@@ -270,7 +305,10 @@ export async function runHostTick(communityId: string, defer?: Defer): Promise<T
           }
         : null,
       open_polls: [],
-      memory_notes: memory?.summary ?? "",
+      memory_notes:
+        (promotions.length
+          ? `Members reached quorum (via Week ahead) on: ${promotions.map((p) => `"${p.title}"${p.day_label ? ` (${p.day_label})` : ""}`).join(", ")}. Propose this meetup now with propose_event. `
+          : "") + (memory?.summary ?? ""),
       transcript: transcript.map((m) => ({
         id: m.id,
         from: m.sender_type === "host" ? "AI host (you)" : m.sender_type === "system" ? "system" : (nameOf.get(m.sender_id ?? "") ?? "member"),
@@ -324,7 +362,11 @@ export async function runHostTick(communityId: string, defer?: Defer): Promise<T
       tokens += res.usage.inputTokens + res.usage.outputTokens;
 
       const call = res.toolCalls[0];
-      if (!call) return await finish({ communityId, outcome: "no_action", detail: res.content?.slice(0, 200) ?? undefined });
+      if (!call) {
+        // F8: an @Host question always gets an answer, even when the model picked no tool.
+        if (signals.hostMentioned && !promotions.length) await mentionFallback(communityId, runId, res.content);
+        return await finish({ communityId, outcome: "no_action", detail: res.content?.slice(0, 200) ?? undefined });
+      }
 
       const name = call.name;
       const parsed = isToolName(name) ? parseToolArgs(name, call.arguments) : ({ ok: false, error: "unknown tool" } as const);
@@ -344,6 +386,10 @@ export async function runHostTick(communityId: string, defer?: Defer): Promise<T
         result: outcome.ok ? outcome.result : { error: outcome.error },
       });
 
+      if (outcome.ok && name === "propose_event") {
+        const eventId = (outcome.result as { event_id?: string } | null)?.event_id;
+        if (eventId) await linkPromotionsToEvent(communityId, eventId);
+      }
       if (outcome.ok) return await finish({ communityId, outcome: "acted", tool: name });
 
       conversation.push(
@@ -351,14 +397,25 @@ export async function runHostTick(communityId: string, defer?: Defer): Promise<T
         { role: "tool", toolCallId: call.id, content: JSON.stringify({ rejected: outcome.error }) },
       );
     }
+    if (signals.hostMentioned && !promotions.length) await mentionFallback(communityId, runId, null);
     return await finish({ communityId, outcome: "no_action", detail: "tool calls rejected" });
   } catch (err) {
+    if (err instanceof AiPausedError) return await finish({ communityId, outcome: "rate_limited", detail: err.message });
     console.error("host tick failed", communityId, err);
     return await finish({ communityId, outcome: "error", detail: err instanceof Error ? err.message.slice(0, 300) : "error" });
   } finally {
     if (thinking) await publishTyping(communityId, "host", false);
     await unlockCommunity(communityId);
   }
+}
+
+/** F8: the host answers every @Host. Uses the model's plain text when it gave one, else a short holding reply. */
+async function mentionFallback(communityId: string, runId: string, content: string | null) {
+  const checked = content?.trim() ? guardOutboundText(content, [], "host") : null;
+  const text = checked?.ok ? checked.text : null;
+  const body = text ?? "I saw your message! I couldn't work that one out just now. Could you say it another way, or give me a bit more detail?";
+  const msg = await insertMessage({ community_id: communityId, sender_type: "host", sender_id: null, body });
+  await insertAction({ run_id: runId, community_id: communityId, tool: "post_message", reason: "Someone asked the host directly, so it always answers.", status: "executed", args: {}, result: { message_id: msg.id, fallback: !text } });
 }
 
 /** When a finished event ended: its end time, else start + usual length; a cancelled one at its poll deadline. */
