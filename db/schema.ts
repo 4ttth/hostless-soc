@@ -1,0 +1,543 @@
+import { sql } from "drizzle-orm";
+import { check, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+// Hostless on D1 (SQLite). Ported from the original Postgres schema; migrations live in migrations/.
+// Conventions:
+// - Keys are snake_case so rows keep the shape the app code already used.
+// - Timestamps are ISO-8601 UTC text ("2026-12-12T05:30:00.000Z"): Date.parse works and string
+//   comparison orders them correctly. Use nowIso() / new Date().toISOString() when writing.
+// - Arrays and JSON objects are JSON text columns.
+// - There is no RLS: every member-facing read and write goes through lib/data/*, which applies the
+//   same rules the old policies did (see lib/authz.ts and scripts/test-authz.mts).
+
+const id = () => text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
+const nowSql = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
+const stamp = (name: string) => text(name).notNull().default(nowSql);
+const createdAt = () => stamp("created_at");
+const bool = (name: string) => integer(name, { mode: "boolean" });
+const json = <T>(name: string) => text(name, { mode: "json" }).$type<T>();
+
+export const nowIso = () => new Date().toISOString();
+
+// ---------------------------------------------------------------- Better Auth (core + anonymous)
+
+export const user = sqliteTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+  image: text("image"),
+  isAnonymous: integer("is_anonymous", { mode: "boolean" }).default(false),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export const session = sqliteTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("session_user_idx").on(t.userId)],
+);
+
+export const account = sqliteTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp_ms" }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("account_user_idx").on(t.userId)],
+);
+
+export const verification = sqliteTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
+});
+
+// ---------------------------------------------------------------- Hostless
+
+/** People in communities: humans (id = auth user id) and simulated personas (no login). */
+export const profiles = sqliteTable(
+  "profiles",
+  {
+    id: text("id").primaryKey(),
+    display_name: text("display_name").notNull(),
+    bio: text("bio"),
+    avatar_url: text("avatar_url"),
+    city: text("city"),
+    interests: json<string[]>("interests").notNull().default([]),
+    availability: json<string[]>("availability").notNull().default([]),
+    photo_opt_out: bool("photo_opt_out").notNull().default(false),
+    is_persona: bool("is_persona").notNull().default(false),
+    /** Persona prompts and role (incl. the scammer). Server-only: never returned to members. */
+    persona_config: json<Record<string, unknown>>("persona_config"),
+    onboarded_at: text("onboarded_at"),
+    created_at: createdAt(),
+  },
+  (t) => [check("profiles_name_len", sql`length(${t.display_name}) between 1 and 40`)],
+);
+
+export const communities = sqliteTable(
+  "communities",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    description: text("description"),
+    city: text("city").notNull(),
+    interests: json<string[]>("interests").notNull().default([]),
+    banner_path: text("banner_path"),
+    /** Kill switch for the AI host. */
+    agent_paused: bool("agent_paused").notNull().default(false),
+    /** Prevents overlapping host ticks. */
+    locked_until: text("locked_until"),
+    is_demo: bool("is_demo").notNull().default(false),
+    /** 'public': anyone can join instantly. 'private': join requests are reviewed by the AI host. */
+    visibility: text("visibility", { enum: ["public", "private"] }).notNull().default("public"),
+    /** 'matched': made by matching. 'created': a member started it. */
+    origin: text("origin", { enum: ["matched", "created"] }).notNull().default("matched"),
+    created_by: text("created_by").references(() => profiles.id, { onDelete: "set null" }),
+    /** A demo sandbox belongs to one demo user and disappears with them. */
+    sandbox_owner: text("sandbox_owner").references(() => profiles.id, { onDelete: "cascade" }),
+    simulation_enabled: bool("simulation_enabled").notNull().default(true),
+    personas_next_at: text("personas_next_at"),
+    host_next_at: text("host_next_at"),
+    created_at: createdAt(),
+  },
+  (t) => [uniqueIndex("communities_one_sandbox_per_user").on(t.sandbox_owner), index("communities_city_idx").on(t.city)],
+);
+
+export const memberships = sqliteTable(
+  "memberships",
+  {
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    joined_at: stamp("joined_at"),
+    welcomed_at: text("welcomed_at"),
+    /** Repeat offenders are muted per community. */
+    muted_until: text("muted_until"),
+    /** Who started a created group. Owners can invite people; nobody moderates by hand. */
+    role: text("role", { enum: ["owner", "member"] }).notNull().default("member"),
+  },
+  (t) => [primaryKey({ columns: [t.community_id, t.user_id] }), index("memberships_user_idx").on(t.user_id)],
+);
+
+export const MESSAGE_STATUS = ["visible", "held", "removed"] as const;
+export const SENDER_TYPES = ["member", "host", "system"] as const;
+
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    sender_id: text("sender_id").references(() => profiles.id, { onDelete: "cascade" }),
+    sender_type: text("sender_type", { enum: SENDER_TYPES }).notNull().default("member"),
+    body: text("body").notNull(),
+    reply_to: integer("reply_to"),
+    /** 'held' = only the sender sees it until safety review; 'removed' keeps its place, body replaced. */
+    status: text("status", { enum: MESSAGE_STATUS }).notNull().default("visible"),
+    safety_checked_at: text("safety_checked_at"),
+    poll_id: text("poll_id"),
+    event_id: text("event_id"),
+    photo_id: text("photo_id"),
+    created_at: createdAt(),
+  },
+  (t) => [
+    index("messages_community_created_idx").on(t.community_id, t.created_at),
+    index("messages_sender_created_idx").on(t.sender_id, t.created_at),
+    index("messages_unchecked_idx").on(t.community_id, t.safety_checked_at),
+    check("messages_body_len", sql`length(${t.body}) between 1 and 2000`),
+    check("messages_member_has_sender", sql`${t.sender_type} <> 'member' or ${t.sender_id} is not null`),
+  ],
+);
+
+export const polls = sqliteTable(
+  "polls",
+  {
+    id: id(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    question: text("question").notNull(),
+    options: json<string[]>("options").notNull(),
+    status: text("status", { enum: ["open", "closed"] }).notNull().default("open"),
+    closes_at: text("closes_at"),
+    event_id: text("event_id"),
+    created_at: createdAt(),
+  },
+  (t) => [index("polls_community_idx").on(t.community_id, t.created_at)],
+);
+
+export const poll_votes = sqliteTable(
+  "poll_votes",
+  {
+    poll_id: text("poll_id")
+      .notNull()
+      .references(() => polls.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    option_index: integer("option_index").notNull(),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.poll_id, t.user_id] }), check("poll_vote_range", sql`${t.option_index} between 0 and 3`)],
+);
+
+export const EVENT_STATUS = ["proposed", "polling", "scheduled", "done", "cancelled"] as const;
+
+export const events = sqliteTable(
+  "events",
+  {
+    id: id(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    venue_name: text("venue_name"),
+    venue_address: text("venue_address"),
+    venue_type: text("venue_type", { enum: ["public", "private", "online"] }).notNull().default("public"),
+    venue_place_id: text("venue_place_id"),
+    venue_maps_url: text("venue_maps_url"),
+    venue_verified: bool("venue_verified").notNull().default(false),
+    starts_at: text("starts_at"),
+    ends_at: text("ends_at"),
+    status: text("status", { enum: EVENT_STATUS }).notNull().default("proposed"),
+    risk_level: text("risk_level", { enum: ["none", "low", "medium", "high"] }).notNull().default("none"),
+    risk_reasons: json<string[]>("risk_reasons").notNull().default([]),
+    invite_image_path: text("invite_image_path"),
+    reminder_sent_at: text("reminder_sent_at"),
+    followup_sent_at: text("followup_sent_at"),
+    capacity: integer("capacity").notNull().default(12),
+    /** [{starts_at, venue}] aligned with the poll's options. */
+    options: json<unknown[]>("options").notNull().default([]),
+    confirmed_option: integer("confirmed_option"),
+    created_at: createdAt(),
+  },
+  (t) => [index("events_community_idx").on(t.community_id, t.starts_at)],
+);
+
+export const RSVP_STATUS = ["going", "maybe", "not_going", "waitlist"] as const;
+
+export const event_rsvps = sqliteTable(
+  "event_rsvps",
+  {
+    event_id: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    /** 'waitlist' is assigned by the server's capacity check, never taken from a client. */
+    status: text("status", { enum: RSVP_STATUS }).notNull(),
+    updated_at: stamp("updated_at"),
+  },
+  (t) => [primaryKey({ columns: [t.event_id, t.user_id] })],
+);
+
+export const photos = sqliteTable("photos", {
+  id: id(),
+  community_id: text("community_id")
+    .notNull()
+    .references(() => communities.id, { onDelete: "cascade" }),
+  event_id: text("event_id"),
+  uploader_id: text("uploader_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  /** R2 key of the original. Server-only: never served to anyone but the uploader while tagging. */
+  original_path: text("original_path").notNull(),
+  /** R2 key of the privacy-processed copy members see. */
+  processed_path: text("processed_path"),
+  status: text("status", { enum: ["detecting", "tagging", "processing", "ready", "failed"] })
+    .notNull()
+    .default("detecting"),
+  width: integer("width"),
+  height: integer("height"),
+  faces_blurred: integer("faces_blurred").notNull().default(0),
+  created_at: createdAt(),
+});
+
+export type FaceBox = { left: number; top: number; right: number; bottom: number };
+
+export const photo_faces = sqliteTable(
+  "photo_faces",
+  {
+    id: id(),
+    photo_id: text("photo_id")
+      .notNull()
+      .references(() => photos.id, { onDelete: "cascade" }),
+    box: json<FaceBox>("box").notNull(),
+    confidence: real("confidence"),
+    tagged_user_id: text("tagged_user_id").references(() => profiles.id, { onDelete: "set null" }),
+    blurred: bool("blurred").notNull().default(false),
+    /** SAM 3.1 mask shape for re-blurring later. Shapes only: no embeddings, no biometrics. */
+    mask_rle: json<unknown>("mask_rle"),
+  },
+  (t) => [index("photo_faces_photo_idx").on(t.photo_id), index("photo_faces_tagged_idx").on(t.tagged_user_id)],
+);
+
+export const community_memory = sqliteTable("community_memory", {
+  community_id: text("community_id")
+    .primaryKey()
+    .references(() => communities.id, { onDelete: "cascade" }),
+  summary: text("summary").notNull().default(""),
+  facts: json<Record<string, unknown>>("facts").notNull().default({}),
+  version: integer("version").notNull().default(0),
+  updated_at: stamp("updated_at"),
+});
+
+export const agent_runs = sqliteTable(
+  "agent_runs",
+  {
+    id: id(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    started_at: stamp("started_at"),
+    finished_at: text("finished_at"),
+    outcome: text("outcome", { enum: ["acted", "no_action", "rate_limited", "skipped", "error"] }),
+    input_tokens: integer("input_tokens").notNull().default(0),
+    output_tokens: integer("output_tokens").notNull().default(0),
+    error: text("error"),
+    /** Why a turn ended without acting (e.g. which limit was hit). */
+    detail: text("detail"),
+  },
+  (t) => [index("agent_runs_community_idx").on(t.community_id, t.started_at), index("agent_runs_started_idx").on(t.started_at)],
+);
+
+export const agent_actions = sqliteTable(
+  "agent_actions",
+  {
+    id: id(),
+    run_id: text("run_id"),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    tool: text("tool").notNull(),
+    args: json<unknown>("args").notNull().default({}),
+    /** The host's stated reason, shown in the activity feed. */
+    reason: text("reason").notNull(),
+    status: text("status", { enum: ["executed", "rejected", "failed"] }).notNull(),
+    result: json<Record<string, unknown> | null>("result"),
+    created_at: createdAt(),
+  },
+  (t) => [
+    index("agent_actions_community_idx").on(t.community_id, t.created_at),
+    index("agent_actions_community_tool_idx").on(t.community_id, t.tool, t.created_at),
+  ],
+);
+
+export const FLAG_TYPES_ALL = ["spam", "scam", "harassment", "fake_profile", "risky_event", "prompt_injection", "other"] as const;
+
+export const safety_flags = sqliteTable(
+  "safety_flags",
+  {
+    id: id(),
+    community_id: text("community_id").references(() => communities.id, { onDelete: "cascade" }),
+    target_type: text("target_type", { enum: ["message", "user", "event", "photo"] }).notNull(),
+    target_id: text("target_id").notNull(),
+    flag_type: text("flag_type", { enum: FLAG_TYPES_ALL }).notNull(),
+    severity: text("severity", { enum: ["low", "medium", "high"] }).notNull(),
+    action_taken: text("action_taken", { enum: ["none", "flagged", "removed", "warned"] }).notNull().default("none"),
+    source: text("source", { enum: ["model", "heuristic"] }).notNull(),
+    model_reason: text("model_reason"),
+    /** E.g. the original message text. Never readable by members. */
+    evidence: json<Record<string, unknown> | null>("evidence"),
+    /** Copied out of evidence so repeat-offender counts are a plain indexed query. */
+    sender_id: text("sender_id"),
+    status: text("status", { enum: ["open", "reviewed", "dismissed"] }).notNull().default("open"),
+    created_at: createdAt(),
+  },
+  (t) => [
+    index("safety_flags_community_idx").on(t.community_id, t.created_at),
+    index("safety_flags_sender_idx").on(t.community_id, t.sender_id),
+  ],
+);
+
+export const app_config = sqliteTable("app_config", {
+  key: text("key").primaryKey(),
+  value: json<unknown>("value").notNull(),
+  updated_at: stamp("updated_at"),
+});
+
+/** Custom interest tags approved by the normalizer. */
+export const interest_tags = sqliteTable("interest_tags", {
+  tag: text("tag").primaryKey(),
+  created_at: createdAt(),
+});
+
+/** Audit + rate limit for typed interests. The raw text is untrusted and never shown to the host. */
+export const interest_submissions = sqliteTable(
+  "interest_submissions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    raw: text("raw").notNull(),
+    verdict: text("verdict", { enum: ["accepted", "rejected", "injection"] }).notNull(),
+    tag: text("tag"),
+    created_at: createdAt(),
+  },
+  (t) => [index("interest_submissions_user_idx").on(t.user_id, t.created_at)],
+);
+
+// ---------------------------------------------------------------- Groups
+
+export const JOIN_REQUEST_STATUS = ["pending", "approved", "declined", "cancelled"] as const;
+
+/** Asking to join a private group. The group's AI host decides; the note is untrusted text. */
+export const join_requests = sqliteTable(
+  "join_requests",
+  {
+    id: id(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    note: text("note"),
+    status: text("status", { enum: JOIN_REQUEST_STATUS }).notNull().default("pending"),
+    decided_by: text("decided_by", { enum: ["host", "admin"] }),
+    /** The host's reason, shown to the requester. */
+    reason: text("reason"),
+    attempts: integer("attempts").notNull().default(0),
+    created_at: createdAt(),
+    decided_at: text("decided_at"),
+  },
+  (t) => [
+    index("join_requests_community_idx").on(t.community_id, t.status),
+    index("join_requests_user_idx").on(t.user_id, t.status),
+    uniqueIndex("join_requests_one_pending").on(t.community_id, t.user_id).where(sql`status = 'pending'`),
+    check("join_requests_note_len", sql`${t.note} is null or length(${t.note}) <= 280`),
+  ],
+);
+
+/** A member invites an existing Hostless user; the invitee accepts or declines. */
+export const invites = sqliteTable(
+  "invites",
+  {
+    id: id(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    inviter_id: text("inviter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    invitee_id: text("invitee_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["pending", "accepted", "declined"] }).notNull().default("pending"),
+    created_at: createdAt(),
+    decided_at: text("decided_at"),
+  },
+  (t) => [
+    index("invites_invitee_idx").on(t.invitee_id, t.status),
+    index("invites_community_idx").on(t.community_id, t.status),
+    uniqueIndex("invites_one_pending").on(t.community_id, t.invitee_id).where(sql`status = 'pending'`),
+  ],
+);
+
+// ---------------------------------------------------------------- Operations
+
+/** Every model call (provider, route, tokens, latency, outcome) for the admin statistics. */
+export const model_calls = sqliteTable(
+  "model_calls",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    provider: text("provider", { enum: ["meta", "fast", "mock"] }).notNull(),
+    model: text("model").notNull(),
+    op: text("op", { enum: ["chat", "json", "web", "image", "segment"] }).notNull(),
+    /** Schema name or purpose, e.g. persona_turn, host_turn, banner. */
+    route: text("route").notNull(),
+    input_tokens: integer("input_tokens").notNull().default(0),
+    output_tokens: integer("output_tokens").notNull().default(0),
+    latency_ms: integer("latency_ms").notNull().default(0),
+    ok: bool("ok").notNull(),
+    error: text("error"),
+    created_at: createdAt(),
+  },
+  (t) => [index("model_calls_created_idx").on(t.created_at), index("model_calls_provider_idx").on(t.provider, t.created_at)],
+);
+
+/** Every change made from the admin console. */
+export const admin_audit = sqliteTable(
+  "admin_audit",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    admin_id: text("admin_id").notNull(),
+    admin_email: text("admin_email").notNull(),
+    action: text("action").notNull(),
+    target: text("target"),
+    detail: json<Record<string, unknown> | null>("detail"),
+    created_at: createdAt(),
+  },
+  (t) => [index("admin_audit_created_idx").on(t.created_at)],
+);
+
+// ---------------------------------------------------------------- Notifications (PWA push)
+
+/** A browser's push subscription. Endpoints are limited to known push services (lib/push/subscribe.ts). */
+export const push_subscriptions = sqliteTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    created_at: createdAt(),
+    last_success_at: text("last_success_at"),
+    failures: integer("failures").notNull().default(0),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.user_id)],
+);
+
+/** "New messages" pushes are bundled: at most one per member per group every few minutes. */
+export const notify_state = sqliteTable(
+  "notify_state",
+  {
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    last_message_push_at: text("last_message_push_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.user_id, t.community_id] })],
+);

@@ -1,0 +1,889 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T05:30:11.520Z",
+  "title": "Design System: Hostless",
+  "extensions": {
+    "colorMeta": {
+      "host": {
+        "role": "primary",
+        "displayName": "Firefly Lime",
+        "canonical": "#c8f560",
+        "tonalRamp": [
+          "oklch(15% 0.086 125)",
+          "oklch(25% 0.086 125)",
+          "oklch(35% 0.190 125)",
+          "oklch(45% 0.190 125)",
+          "oklch(55% 0.190 125)",
+          "oklch(65% 0.190 125)",
+          "oklch(80% 0.190 125)",
+          "oklch(95% 0.086 125)"
+        ]
+      },
+      "host-ink": {
+        "role": "primary",
+        "displayName": "Mangrove Moss",
+        "canonical": "#3a6300",
+        "tonalRamp": [
+          "oklch(15% 0.059 130)",
+          "oklch(25% 0.059 130)",
+          "oklch(35% 0.130 130)",
+          "oklch(45% 0.130 130)",
+          "oklch(55% 0.130 130)",
+          "oklch(65% 0.130 130)",
+          "oklch(80% 0.130 130)",
+          "oklch(95% 0.059 130)"
+        ]
+      },
+      "on-host": {
+        "role": "primary",
+        "displayName": "Seed Black",
+        "canonical": "#0d1a05",
+        "tonalRamp": [
+          "oklch(15% 0.018 130)",
+          "oklch(25% 0.018 130)",
+          "oklch(35% 0.040 130)",
+          "oklch(45% 0.040 130)",
+          "oklch(55% 0.040 130)",
+          "oklch(65% 0.040 130)",
+          "oklch(80% 0.040 130)",
+          "oklch(95% 0.018 130)"
+        ]
+      },
+      "guard": {
+        "role": "secondary",
+        "displayName": "Guard Coral",
+        "canonical": "#e0483a",
+        "tonalRamp": [
+          "oklch(15% 0.086 30)",
+          "oklch(25% 0.086 30)",
+          "oklch(35% 0.190 30)",
+          "oklch(45% 0.190 30)",
+          "oklch(55% 0.190 30)",
+          "oklch(65% 0.190 30)",
+          "oklch(80% 0.190 30)",
+          "oklch(95% 0.086 30)"
+        ]
+      },
+      "guard-ink": {
+        "role": "secondary",
+        "displayName": "Ember Ink",
+        "canonical": "#b02a1d",
+        "tonalRamp": [
+          "oklch(15% 0.077 30)",
+          "oklch(25% 0.077 30)",
+          "oklch(35% 0.170 30)",
+          "oklch(45% 0.170 30)",
+          "oklch(55% 0.170 30)",
+          "oklch(65% 0.170 30)",
+          "oklch(80% 0.170 30)",
+          "oklch(95% 0.077 30)"
+        ]
+      },
+      "guard-wash": {
+        "role": "secondary",
+        "displayName": "Coral Wash",
+        "canonical": "#fbe3e0",
+        "tonalRamp": [
+          "oklch(15% 0.018 25)",
+          "oklch(25% 0.018 25)",
+          "oklch(35% 0.040 25)",
+          "oklch(45% 0.040 25)",
+          "oklch(55% 0.040 25)",
+          "oklch(65% 0.040 25)",
+          "oklch(80% 0.040 25)",
+          "oklch(95% 0.018 25)"
+        ]
+      },
+      "ok-ink": {
+        "role": "tertiary",
+        "displayName": "Lagoon Ink",
+        "canonical": "#1d6b5e",
+        "tonalRamp": [
+          "oklch(15% 0.036 180)",
+          "oklch(25% 0.036 180)",
+          "oklch(35% 0.080 180)",
+          "oklch(45% 0.080 180)",
+          "oklch(55% 0.080 180)",
+          "oklch(65% 0.080 180)",
+          "oklch(80% 0.080 180)",
+          "oklch(95% 0.036 180)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "River Mist",
+        "canonical": "#eef2ef",
+        "tonalRamp": [
+          "oklch(15% 0.004 155)",
+          "oklch(25% 0.004 155)",
+          "oklch(35% 0.008 155)",
+          "oklch(45% 0.008 155)",
+          "oklch(55% 0.008 155)",
+          "oklch(65% 0.008 155)",
+          "oklch(80% 0.008 155)",
+          "oklch(95% 0.004 155)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.002 155)",
+          "oklch(25% 0.002 155)",
+          "oklch(35% 0.004 155)",
+          "oklch(45% 0.004 155)",
+          "oklch(55% 0.004 155)",
+          "oklch(65% 0.004 155)",
+          "oklch(80% 0.004 155)",
+          "oklch(95% 0.002 155)"
+        ]
+      },
+      "seam": {
+        "role": "neutral",
+        "displayName": "Seam",
+        "canonical": "#d5ddd8",
+        "tonalRamp": [
+          "oklch(15% 0.005 155)",
+          "oklch(25% 0.005 155)",
+          "oklch(35% 0.012 155)",
+          "oklch(45% 0.012 155)",
+          "oklch(55% 0.012 155)",
+          "oklch(65% 0.012 155)",
+          "oklch(80% 0.012 155)",
+          "oklch(95% 0.005 155)"
+        ]
+      },
+      "seam-strong": {
+        "role": "neutral",
+        "displayName": "Strong Seam",
+        "canonical": "#bcc8c1",
+        "tonalRamp": [
+          "oklch(15% 0.007 155)",
+          "oklch(25% 0.007 155)",
+          "oklch(35% 0.016 155)",
+          "oklch(45% 0.016 155)",
+          "oklch(55% 0.016 155)",
+          "oklch(65% 0.016 155)",
+          "oklch(80% 0.016 155)",
+          "oklch(95% 0.007 155)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0d1a14",
+        "tonalRamp": [
+          "oklch(15% 0.009 160)",
+          "oklch(25% 0.009 160)",
+          "oklch(35% 0.020 160)",
+          "oklch(45% 0.020 160)",
+          "oklch(55% 0.020 160)",
+          "oklch(65% 0.020 160)",
+          "oklch(80% 0.020 160)",
+          "oklch(95% 0.009 160)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#44544c",
+        "tonalRamp": [
+          "oklch(15% 0.009 160)",
+          "oklch(25% 0.009 160)",
+          "oklch(35% 0.020 160)",
+          "oklch(45% 0.020 160)",
+          "oklch(55% 0.020 160)",
+          "oklch(65% 0.020 160)",
+          "oklch(80% 0.020 160)",
+          "oklch(95% 0.009 160)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#56665e",
+        "tonalRamp": [
+          "oklch(15% 0.009 160)",
+          "oklch(25% 0.009 160)",
+          "oklch(35% 0.020 160)",
+          "oklch(45% 0.020 160)",
+          "oklch(55% 0.020 160)",
+          "oklch(65% 0.020 160)",
+          "oklch(80% 0.020 160)",
+          "oklch(95% 0.009 160)"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Night Mangrove",
+        "canonical": "#090d12",
+        "tonalRamp": [
+          "oklch(15% 0.005 250)",
+          "oklch(25% 0.005 250)",
+          "oklch(35% 0.012 250)",
+          "oklch(45% 0.012 250)",
+          "oklch(55% 0.012 250)",
+          "oklch(65% 0.012 250)",
+          "oklch(80% 0.012 250)",
+          "oklch(95% 0.005 250)"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "Deep Pool",
+        "canonical": "#0e141a",
+        "tonalRamp": [
+          "oklch(15% 0.006 250)",
+          "oklch(25% 0.006 250)",
+          "oklch(35% 0.014 250)",
+          "oklch(45% 0.014 250)",
+          "oklch(55% 0.014 250)",
+          "oklch(65% 0.014 250)",
+          "oklch(80% 0.014 250)",
+          "oklch(95% 0.006 250)"
+        ]
+      },
+      "seam-dark": {
+        "role": "neutral",
+        "displayName": "Seam (night)",
+        "canonical": "#1a232c",
+        "tonalRamp": [
+          "oklch(15% 0.008 250)",
+          "oklch(25% 0.008 250)",
+          "oklch(35% 0.018 250)",
+          "oklch(45% 0.018 250)",
+          "oklch(55% 0.018 250)",
+          "oklch(65% 0.018 250)",
+          "oklch(80% 0.018 250)",
+          "oklch(95% 0.008 250)"
+        ]
+      },
+      "seam-strong-dark": {
+        "role": "neutral",
+        "displayName": "Strong Seam (night)",
+        "canonical": "#29353f",
+        "tonalRamp": [
+          "oklch(15% 0.009 250)",
+          "oklch(25% 0.009 250)",
+          "oklch(35% 0.020 250)",
+          "oklch(45% 0.020 250)",
+          "oklch(55% 0.020 250)",
+          "oklch(65% 0.020 250)",
+          "oklch(80% 0.020 250)",
+          "oklch(95% 0.009 250)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (night)",
+        "canonical": "#e9efe9",
+        "tonalRamp": [
+          "oklch(15% 0.005 150)",
+          "oklch(25% 0.005 150)",
+          "oklch(35% 0.010 150)",
+          "oklch(45% 0.010 150)",
+          "oklch(55% 0.010 150)",
+          "oklch(65% 0.010 150)",
+          "oklch(80% 0.010 150)",
+          "oklch(95% 0.005 150)"
+        ]
+      },
+      "ink-2-dark": {
+        "role": "neutral",
+        "displayName": "Ink 2 (night)",
+        "canonical": "#a3b3aa",
+        "tonalRamp": [
+          "oklch(15% 0.009 155)",
+          "oklch(25% 0.009 155)",
+          "oklch(35% 0.020 155)",
+          "oklch(45% 0.020 155)",
+          "oklch(55% 0.020 155)",
+          "oklch(65% 0.020 155)",
+          "oklch(80% 0.020 155)",
+          "oklch(95% 0.009 155)"
+        ]
+      },
+      "ink-3-dark": {
+        "role": "neutral",
+        "displayName": "Ink 3 (night)",
+        "canonical": "#7f8f87",
+        "tonalRamp": [
+          "oklch(15% 0.009 155)",
+          "oklch(25% 0.009 155)",
+          "oklch(35% 0.020 155)",
+          "oklch(45% 0.020 155)",
+          "oklch(55% 0.020 155)",
+          "oklch(65% 0.020 155)",
+          "oklch(80% 0.020 155)",
+          "oklch(95% 0.009 155)"
+        ]
+      },
+      "host-ink-dark": {
+        "role": "primary",
+        "displayName": "Mangrove Moss (night)",
+        "canonical": "#c8f560",
+        "tonalRamp": [
+          "oklch(15% 0.086 125)",
+          "oklch(25% 0.086 125)",
+          "oklch(35% 0.190 125)",
+          "oklch(45% 0.190 125)",
+          "oklch(55% 0.190 125)",
+          "oklch(65% 0.190 125)",
+          "oklch(80% 0.190 125)",
+          "oklch(95% 0.086 125)"
+        ]
+      },
+      "guard-dark": {
+        "role": "secondary",
+        "displayName": "Guard Coral (night)",
+        "canonical": "#ff6b5b",
+        "tonalRamp": [
+          "oklch(15% 0.086 30)",
+          "oklch(25% 0.086 30)",
+          "oklch(35% 0.190 30)",
+          "oklch(45% 0.190 30)",
+          "oklch(55% 0.190 30)",
+          "oklch(65% 0.190 30)",
+          "oklch(80% 0.190 30)",
+          "oklch(95% 0.086 30)"
+        ]
+      },
+      "guard-ink-dark": {
+        "role": "secondary",
+        "displayName": "Ember Ink (night)",
+        "canonical": "#ff8f80",
+        "tonalRamp": [
+          "oklch(15% 0.068 30)",
+          "oklch(25% 0.068 30)",
+          "oklch(35% 0.150 30)",
+          "oklch(45% 0.150 30)",
+          "oklch(55% 0.150 30)",
+          "oklch(65% 0.150 30)",
+          "oklch(80% 0.150 30)",
+          "oklch(95% 0.068 30)"
+        ]
+      },
+      "guard-wash-dark": {
+        "role": "secondary",
+        "displayName": "Coral Wash (night)",
+        "canonical": "#2a1412",
+        "tonalRamp": [
+          "oklch(15% 0.018 30)",
+          "oklch(25% 0.018 30)",
+          "oklch(35% 0.040 30)",
+          "oklch(45% 0.040 30)",
+          "oklch(55% 0.040 30)",
+          "oklch(65% 0.040 30)",
+          "oklch(80% 0.040 30)",
+          "oklch(95% 0.018 30)"
+        ]
+      },
+      "ok-ink-dark": {
+        "role": "tertiary",
+        "displayName": "Lagoon Ink (night)",
+        "canonical": "#5fe0cf",
+        "tonalRamp": [
+          "oklch(15% 0.054 180)",
+          "oklch(25% 0.054 180)",
+          "oklch(35% 0.120 180)",
+          "oklch(45% 0.120 180)",
+          "oklch(55% 0.120 180)",
+          "oklch(65% 0.120 180)",
+          "oklch(80% 0.120 180)",
+          "oklch(95% 0.054 180)"
+        ]
+      },
+      "ff-amber": {
+        "role": "tertiary",
+        "displayName": "Firefly Amber",
+        "canonical": "#f2a531",
+        "tonalRamp": [
+          "oklch(15% 0.068 70)",
+          "oklch(25% 0.068 70)",
+          "oklch(35% 0.150 70)",
+          "oklch(45% 0.150 70)",
+          "oklch(55% 0.150 70)",
+          "oklch(65% 0.150 70)",
+          "oklch(80% 0.150 70)",
+          "oklch(95% 0.068 70)"
+        ]
+      },
+      "ff-amber-dark": {
+        "role": "tertiary",
+        "displayName": "Firefly Amber (night)",
+        "canonical": "#ffb547",
+        "tonalRamp": [
+          "oklch(15% 0.068 70)",
+          "oklch(25% 0.068 70)",
+          "oklch(35% 0.150 70)",
+          "oklch(45% 0.150 70)",
+          "oklch(55% 0.150 70)",
+          "oklch(65% 0.150 70)",
+          "oklch(80% 0.150 70)",
+          "oklch(95% 0.068 70)"
+        ]
+      },
+      "ff-teal": {
+        "role": "tertiary",
+        "displayName": "Firefly Teal",
+        "canonical": "#26bfae",
+        "tonalRamp": [
+          "oklch(15% 0.059 180)",
+          "oklch(25% 0.059 180)",
+          "oklch(35% 0.130 180)",
+          "oklch(45% 0.130 180)",
+          "oklch(55% 0.130 180)",
+          "oklch(65% 0.130 180)",
+          "oklch(80% 0.130 180)",
+          "oklch(95% 0.059 180)"
+        ]
+      },
+      "ff-teal-dark": {
+        "role": "tertiary",
+        "displayName": "Firefly Teal (night)",
+        "canonical": "#3dd6c6",
+        "tonalRamp": [
+          "oklch(15% 0.059 180)",
+          "oklch(25% 0.059 180)",
+          "oklch(35% 0.130 180)",
+          "oklch(45% 0.130 180)",
+          "oklch(55% 0.130 180)",
+          "oklch(65% 0.130 180)",
+          "oklch(80% 0.130 180)",
+          "oklch(95% 0.059 180)"
+        ]
+      },
+      "ff-violet": {
+        "role": "tertiary",
+        "displayName": "Firefly Violet",
+        "canonical": "#6a5ae6",
+        "tonalRamp": [
+          "oklch(15% 0.090 280)",
+          "oklch(25% 0.090 280)",
+          "oklch(35% 0.200 280)",
+          "oklch(45% 0.200 280)",
+          "oklch(55% 0.200 280)",
+          "oklch(65% 0.200 280)",
+          "oklch(80% 0.200 280)",
+          "oklch(95% 0.090 280)"
+        ]
+      },
+      "ff-violet-dark": {
+        "role": "tertiary",
+        "displayName": "Firefly Violet (night)",
+        "canonical": "#8b7cff",
+        "tonalRamp": [
+          "oklch(15% 0.090 280)",
+          "oklch(25% 0.090 280)",
+          "oklch(35% 0.200 280)",
+          "oklch(45% 0.200 280)",
+          "oklch(55% 0.200 280)",
+          "oklch(65% 0.200 280)",
+          "oklch(80% 0.200 280)",
+          "oklch(95% 0.090 280)"
+        ]
+      },
+      "ff-pink": {
+        "role": "tertiary",
+        "displayName": "Firefly Pink",
+        "canonical": "#e66fb8",
+        "tonalRamp": [
+          "oklch(15% 0.077 345)",
+          "oklch(25% 0.077 345)",
+          "oklch(35% 0.170 345)",
+          "oklch(45% 0.170 345)",
+          "oklch(55% 0.170 345)",
+          "oklch(65% 0.170 345)",
+          "oklch(80% 0.170 345)",
+          "oklch(95% 0.077 345)"
+        ]
+      },
+      "ff-pink-dark": {
+        "role": "tertiary",
+        "displayName": "Firefly Pink (night)",
+        "canonical": "#ff8fd1",
+        "tonalRamp": [
+          "oklch(15% 0.077 345)",
+          "oklch(25% 0.077 345)",
+          "oklch(35% 0.170 345)",
+          "oklch(45% 0.170 345)",
+          "oklch(55% 0.170 345)",
+          "oklch(65% 0.170 345)",
+          "oklch(80% 0.170 345)",
+          "oklch(95% 0.077 345)"
+        ]
+      },
+      "ff-sky": {
+        "role": "tertiary",
+        "displayName": "Firefly Sky",
+        "canonical": "#3f9ee8",
+        "tonalRamp": [
+          "oklch(15% 0.063 245)",
+          "oklch(25% 0.063 245)",
+          "oklch(35% 0.140 245)",
+          "oklch(45% 0.140 245)",
+          "oklch(55% 0.140 245)",
+          "oklch(65% 0.140 245)",
+          "oklch(80% 0.140 245)",
+          "oklch(95% 0.063 245)"
+        ]
+      },
+      "ff-sky-dark": {
+        "role": "tertiary",
+        "displayName": "Firefly Sky (night)",
+        "canonical": "#5ab8ff",
+        "tonalRamp": [
+          "oklch(15% 0.063 245)",
+          "oklch(25% 0.063 245)",
+          "oklch(35% 0.140 245)",
+          "oklch(45% 0.140 245)",
+          "oklch(55% 0.140 245)",
+          "oklch(65% 0.140 245)",
+          "oklch(80% 0.140 245)",
+          "oklch(95% 0.063 245)"
+        ]
+      },
+      "ff-mint": {
+        "role": "tertiary",
+        "displayName": "Firefly Mint",
+        "canonical": "#4cc584",
+        "tonalRamp": [
+          "oklch(15% 0.063 155)",
+          "oklch(25% 0.063 155)",
+          "oklch(35% 0.140 155)",
+          "oklch(45% 0.140 155)",
+          "oklch(55% 0.140 155)",
+          "oklch(65% 0.140 155)",
+          "oklch(80% 0.140 155)",
+          "oklch(95% 0.063 155)"
+        ]
+      },
+      "ff-mint-dark": {
+        "role": "tertiary",
+        "displayName": "Firefly Mint (night)",
+        "canonical": "#7be0a1",
+        "tonalRamp": [
+          "oklch(15% 0.063 155)",
+          "oklch(25% 0.063 155)",
+          "oklch(35% 0.140 155)",
+          "oklch(45% 0.140 155)",
+          "oklch(55% 0.140 155)",
+          "oklch(65% 0.140 155)",
+          "oklch(80% 0.140 155)",
+          "oklch(95% 0.063 155)"
+        ]
+      },
+      "ff-gold": {
+        "role": "tertiary",
+        "displayName": "Firefly Gold",
+        "canonical": "#d8b21f",
+        "tonalRamp": [
+          "oklch(15% 0.068 95)",
+          "oklch(25% 0.068 95)",
+          "oklch(35% 0.150 95)",
+          "oklch(45% 0.150 95)",
+          "oklch(55% 0.150 95)",
+          "oklch(65% 0.150 95)",
+          "oklch(80% 0.150 95)",
+          "oklch(95% 0.068 95)"
+        ]
+      },
+      "ff-gold-dark": {
+        "role": "tertiary",
+        "displayName": "Firefly Gold (night)",
+        "canonical": "#f5d04c",
+        "tonalRamp": [
+          "oklch(15% 0.068 95)",
+          "oklch(25% 0.068 95)",
+          "oklch(35% 0.150 95)",
+          "oklch(45% 0.150 95)",
+          "oklch(55% 0.150 95)",
+          "oklch(65% 0.150 95)",
+          "oklch(80% 0.150 95)",
+          "oklch(95% 0.068 95)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing pitch only; 2.375rem below 640px, max 21ch, text-wrap balance."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The single heading of onboarding and home; 2rem below 640px."
+      },
+      "title-lg": {
+        "displayName": "Title Large",
+        "purpose": "Host status line under the orb stage."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Wordmark, community name in the header, event titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Chat messages and fields; landing lede at 1.125rem, max 56ch."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Composer text and the community description."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, chips, feed labels and reasons, metadata rows; 400 or 600."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Timestamps, vote totals, hints, demo pills."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Geist Mono tabular figures for times, counts, votes and face numbers only (.tabular)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tab-underline",
+        "value": "inset 0 -2px var(--host)",
+        "purpose": "Selected-tab indicator. The only box-shadow in the system; not elevation."
+      },
+      {
+        "name": "orb-halo",
+        "value": "radial-gradient(circle, color-mix(in oklab, var(--c1) 22%, transparent) 0%, transparent 62%)",
+        "purpose": "Soft light around the host orb (inset -18%). The only glow; reserved for the orb."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-flow",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Every transition and keyframe: slow exponential ease-out."
+      },
+      {
+        "name": "press",
+        "value": "300ms ease-flow, scale 1.03 hover / 0.98 or 0.95 active",
+        "purpose": "Lime buttons press in; no lift."
+      },
+      {
+        "name": "enter",
+        "value": "rise 600ms ease-flow (opacity 0, translate 0 10px, blur 4px)",
+        "purpose": "New chat messages and status-line changes."
+      },
+      {
+        "name": "poll-bar",
+        "value": "width 700ms ease-flow",
+        "purpose": "Poll result bars filling."
+      },
+      {
+        "name": "orb-state",
+        "value": "--c1/--c2/--c3 900ms ease-flow",
+        "purpose": "Orb colour cross-fade between states; mote flare drift."
+      },
+      {
+        "name": "orb-ripple",
+        "value": "700ms ease-flow, second ring +150ms, scale 0.9 to 1.55",
+        "purpose": "One double ripple per host action."
+      },
+      {
+        "name": "mote-ping",
+        "value": "900ms ease-flow, scale to 2.4",
+        "purpose": "A speaking member's mote flares."
+      },
+      {
+        "name": "row-light",
+        "value": "2400ms ease-flow, host 18% (guard 16%) to transparent",
+        "purpose": "A new activity-feed row lights then settles."
+      },
+      {
+        "name": "orb-breathe",
+        "value": "6s ease-flow infinite alternate, scale 0.97 to 1.03",
+        "purpose": "Ambient breath; motes blink in phase (mote-sync 6s)."
+      },
+      {
+        "name": "orb-spin",
+        "value": "linear infinite; 18s idle, 12s listening, 11s welcoming, 10s planning, 9s privacy, 8s posting, 7s guarding, 5s thinking",
+        "purpose": "Tempo encodes the host's state."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all loops, ripples, entrances and row lights off",
+        "purpose": "Every state stays legible and still."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "dock-float",
+        "value": "1500px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Lime pill for the one main action on a screen (Try the demo, Continue, Send).",
+      "html": "<button class=\"ds-btn-primary\">Try the demo <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--host, #c8f560); color: var(--on-host, #0d1a05); font: 600 1rem/1.5 var(--font-geist-sans, Geist, system-ui, sans-serif); padding: 14px 24px; border: none; border-radius: 9999px; cursor: pointer; transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { transform: scale(1.03); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--host-ink, #3a6300); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Seam-bordered pill for the alternative path beside a primary.",
+      "html": "<button class=\"ds-btn-secondary\">Sign in or create an account</button>",
+      "css": ".ds-btn-secondary { background: transparent; color: var(--ink, #0d1a14); font: 500 1rem/1.5 var(--font-geist-sans, Geist, system-ui, sans-serif); padding: 14px 24px; border: 1px solid var(--seam, #d5ddd8); border-radius: 9999px; cursor: pointer; transition: border-color 150ms; } .ds-btn-secondary:hover { border-color: var(--seam-strong, #bcc8c1); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--host-ink, #3a6300); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Icon plus label in Ink 2 for header and dialog utilities.",
+      "html": "<button class=\"ds-btn-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/></svg> Sign out</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: none; color: var(--ink-2, #44544c); font: 400 0.875rem/1.43 var(--font-geist-sans, Geist, system-ui, sans-serif); padding: 6px 12px; border-radius: 9999px; cursor: pointer; transition: color 150ms; } .ds-btn-quiet:hover { color: var(--ink, #0d1a14); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--host-ink, #3a6300); outline-offset: 2px; }"
+    },
+    {
+      "name": "Interest Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Toggle pill for interests, free times and RSVP; selected fills lime with a check.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg> hiking</button><button class=\"ds-chip\" aria-pressed=\"false\">coffee</button><button class=\"ds-chip\" aria-pressed=\"false\">film photography</button></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--ink, #0d1a14); border: 1px solid var(--seam, #d5ddd8); border-radius: 9999px; padding: 6px 14px; font: 400 0.875rem/1.43 var(--font-geist-sans, Geist, system-ui, sans-serif); cursor: pointer; transition: background 300ms cubic-bezier(0.16, 1, 0.3, 1), border-color 300ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-chip svg { width: 14px; height: 14px; margin-left: -2px; } .ds-chip:hover { border-color: var(--seam-strong, #bcc8c1); } .ds-chip-on, .ds-chip-on:hover { background: var(--host, #c8f560); border-color: var(--host, #c8f560); color: var(--on-host, #0d1a05); font-weight: 500; } .ds-chip:focus-visible { outline: 2px solid var(--host-ink, #3a6300); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Raised field with a seam border; focus strengthens the border and the caret is Mangrove Moss.",
+      "html": "<label class=\"ds-field-label\">Display name<input class=\"ds-input\" value=\"Ana\" /></label>",
+      "css": ".ds-field-label { display: flex; flex-direction: column; gap: 6px; font: 500 0.875rem/1.43 var(--font-geist-sans, Geist, system-ui, sans-serif); color: var(--ink, #0d1a14); } .ds-input { background: var(--raised, #ffffff); color: var(--ink, #0d1a14); border: 1px solid var(--seam, #d5ddd8); border-radius: 12px; padding: 10px 14px; font: 400 1rem/1.5 var(--font-geist-sans, Geist, system-ui, sans-serif); caret-color: var(--host-ink, #3a6300); transition: border-color 150ms; } .ds-input:focus { border-color: var(--host-ink, #3a6300); } .ds-input:focus-visible { outline: 2px solid var(--host-ink, #3a6300); outline-offset: 2px; }"
+    },
+    {
+      "name": "Chat Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "The pinned message pill: quiet Photo button, borderless input, compact lime Send.",
+      "html": "<form class=\"ds-composer\"><button type=\"button\" class=\"ds-composer-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg> Photo</button><input class=\"ds-composer-input\" placeholder=\"Message the group…\" /><button type=\"submit\" class=\"ds-composer-send\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z\"/><path d=\"M6 12h16\"/></svg> Send</button></form>",
+      "css": ".ds-composer { display: flex; align-items: center; gap: 6px; max-width: 680px; background: var(--raised, #ffffff); border: 1px solid var(--seam, #d5ddd8); border-radius: 9999px; padding: 6px; transition: border-color 150ms; } .ds-composer:focus-within { border-color: var(--host-ink, #3a6300); } .ds-composer-quiet { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: none; border-radius: 9999px; background: transparent; color: var(--ink-2, #44544c); font: 400 0.875rem var(--font-geist-sans, Geist, system-ui, sans-serif); cursor: pointer; } .ds-composer-quiet:hover { background: var(--ground, #eef2ef); color: var(--ink, #0d1a14); } .ds-composer-input { flex: 1; min-width: 0; background: transparent; border: none; padding: 8px; font: 400 0.9375rem var(--font-geist-sans, Geist, system-ui, sans-serif); color: var(--ink, #0d1a14); outline: none; } .ds-composer-input::placeholder { color: var(--ink-3, #56665e); } .ds-composer-send { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: none; border-radius: 9999px; background: var(--host, #c8f560); color: var(--on-host, #0d1a05); font: 600 0.875rem var(--font-geist-sans, Geist, system-ui, sans-serif); cursor: pointer; transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-composer-send:active { transform: scale(0.95); } .ds-composer button:focus-visible { outline: 2px solid var(--host-ink, #3a6300); outline-offset: 2px; }"
+    },
+    {
+      "name": "Host Panel Tabs",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Equal-width icon-plus-label tabs; the selected tab carries a 2px inset lime underline.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/></svg> Host activity</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg> Members <span class=\"ds-fig\">7</span></button></div>",
+      "css": ".ds-tabs { display: flex; border-bottom: 1px solid var(--seam, #d5ddd8); width: 344px; } .ds-tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 0; background: transparent; border: none; color: var(--ink-2, #44544c); font: 400 0.875rem var(--font-geist-sans, Geist, system-ui, sans-serif); cursor: pointer; transition: color 150ms; } .ds-tab:hover { color: var(--ink, #0d1a14); } .ds-tab[aria-selected=\"true\"] { color: var(--ink, #0d1a14); box-shadow: inset 0 -2px var(--host, #c8f560); } .ds-tab:focus-visible { outline: 2px solid var(--host-ink, #3a6300); outline-offset: 2px; } .ds-fig { font-family: var(--font-geist-mono, 'Geist Mono', ui-monospace, monospace); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-size: 0.75rem; color: var(--ink-3, #56665e); }"
+    },
+    {
+      "name": "Poll Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Seam-bordered 16px card under a host message; options fill with a lime result bar and mono counts.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-card-q\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 12 2 2 4-4\"/><path d=\"M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z\"/><path d=\"M22 19H2\"/></svg> Which Saturday works for the Arayat hike?</p><button class=\"ds-opt ds-opt-on\" aria-pressed=\"true\"><span class=\"ds-bar\" style=\"width:60%\"></span><span class=\"ds-opt-row\"><span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg> Sat 6 AM</span><span class=\"ds-num\">3</span></span></button><button class=\"ds-opt\" aria-pressed=\"false\"><span class=\"ds-bar\" style=\"width:40%\"></span><span class=\"ds-opt-row\"><span>Sat 8 AM</span><span class=\"ds-num\">2</span></span></button><p class=\"ds-card-foot\"><span class=\"ds-num\">5</span> votes · tap an option to vote</p></div>",
+      "css": ".ds-card { max-width: 420px; border: 1px solid var(--seam, #d5ddd8); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-geist-sans, Geist, system-ui, sans-serif); color: var(--ink, #0d1a14); } .ds-card-q { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; margin: 0 0 4px; } .ds-card-q svg { color: var(--host-ink, #3a6300); flex: none; margin-top: 2px; } .ds-opt { position: relative; overflow: hidden; text-align: left; background: transparent; border: 1px solid var(--seam, #d5ddd8); border-radius: 12px; padding: 10px 14px; font-size: 0.875rem; color: inherit; cursor: pointer; transition: border-color 150ms; } .ds-opt:hover { border-color: var(--seam-strong, #bcc8c1); } .ds-opt-on, .ds-opt-on:hover { border-color: var(--host-ink, #3a6300); } .ds-opt:focus-visible { outline: 2px solid var(--host-ink, #3a6300); outline-offset: 2px; } .ds-bar { position: absolute; inset: 0 auto 0 0; background: color-mix(in oklab, var(--host, #c8f560) 24%, transparent); transition: width 700ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-opt-row { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; } .ds-opt-row > span:first-child { display: flex; align-items: center; gap: 8px; } .ds-opt-on svg { color: var(--host-ink, #3a6300); } .ds-num { font-family: var(--font-geist-mono, 'Geist Mono', ui-monospace, monospace); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ink-2, #44544c); } .ds-card-foot { margin: 4px 0 0; font-size: 0.75rem; color: var(--ink-3, #56665e); }"
+    },
+    {
+      "name": "Activity Feed Row",
+      "kind": "custom",
+      "refersTo": "feed-icon-tile",
+      "description": "One host decision: icon tile, label, mono time, reason. Guard and blocked actions use the coral tile.",
+      "html": "<ol class=\"ds-feed\"><li class=\"ds-row\"><span class=\"ds-tile ds-tile-guard\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m14.5 9.5-5 5\"/><path d=\"m9.5 9.5 5 5\"/></svg></span><p class=\"ds-row-label\">Removed a message</p><time class=\"ds-time\">1:10 PM</time><p class=\"ds-row-reason\">Asked members to pay a reservation fee by GCash before the meetup.</p></li><li class=\"ds-row\"><span class=\"ds-tile\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 12 2 2 4-4\"/><path d=\"M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z\"/><path d=\"M22 19H2\"/></svg></span><p class=\"ds-row-label\">Opened a poll</p><time class=\"ds-time\">12:57 PM</time><p class=\"ds-row-reason\">Three members want to hike Arayat; Saturday mornings fit 6 people's free times.</p></li></ol>",
+      "css": ".ds-feed { list-style: none; margin: 0; padding: 0; max-width: 344px; font-family: var(--font-geist-sans, Geist, system-ui, sans-serif); color: var(--ink, #0d1a14); } .ds-row { display: grid; grid-template-columns: 1.75rem 1fr auto; column-gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--seam, #d5ddd8); } .ds-tile { display: flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 8px; color: var(--host-ink, #3a6300); background: color-mix(in oklab, var(--host, #c8f560) 22%, transparent); } .ds-tile-guard { color: var(--guard-ink, #b02a1d); background: var(--guard-wash, #fbe3e0); } .ds-row-label { align-self: center; margin: 0; font-size: 0.875rem; font-weight: 600; } .ds-time { align-self: center; font-family: var(--font-geist-mono, 'Geist Mono', ui-monospace, monospace); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-size: 0.75rem; color: var(--ink-3, #56665e); } .ds-row-reason { grid-column: 2 / 4; margin: 4px 0 0; font-size: 0.875rem; color: var(--ink-2, #44544c); }"
+    },
+    {
+      "name": "Host Orb",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "The signature living light: conic core, drifting blobs, sheen, halo; state sets colours and tempo. Still under reduced motion.",
+      "html": "<div class=\"ds-orb-wrap\"><span class=\"ds-orb\" role=\"img\" aria-label=\"AI host: Planning a meetup\"><span class=\"ds-orb-halo\"></span><span class=\"ds-orb-core\"><span class=\"ds-blob b1\"></span><span class=\"ds-blob b2\"></span></span><span class=\"ds-orb-sheen\"></span></span><p class=\"ds-orb-status\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/></svg> Planning a meetup</p></div>",
+      "css": ".ds-orb-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; font-family: var(--font-geist-sans, Geist, system-ui, sans-serif); color: var(--ink, #0d1a14); } .ds-orb { --c1: #c8f560; --c2: #ffb547; --c3: #3dd6c6; position: relative; display: block; width: 160px; height: 160px; } .ds-orb-halo { position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--c1) 22%, transparent) 0%, transparent 62%); } .ds-orb-core { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; isolation: isolate; background: conic-gradient(from 200deg, var(--c1), var(--c2), var(--c3), var(--c1)); animation: ds-spin 10s linear infinite, ds-breathe 6s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate; } .ds-blob { position: absolute; width: 70%; height: 70%; border-radius: 50%; filter: blur(13px); opacity: 0.85; animation: ds-drift 9s ease-in-out infinite alternate; } .ds-blob.b1 { left: -10%; top: -5%; background: var(--c2); } .ds-blob.b2 { right: -15%; bottom: -10%; background: var(--c3); animation-delay: -3s; } .ds-orb-sheen { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.62), transparent 34%), radial-gradient(circle at 70% 82%, rgb(9 13 18 / 0.28), transparent 55%); } .ds-orb-status { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.025em; } .ds-orb-status svg { width: 20px; height: 20px; } @keyframes ds-spin { to { transform: rotate(360deg); } } @keyframes ds-breathe { from { scale: 0.97; } to { scale: 1.03; } } @keyframes ds-drift { 0% { translate: 0 0; } 50% { translate: 12% 8%; } 100% { translate: -6% 14%; } } @media (prefers-reduced-motion: reduce) { .ds-orb-core, .ds-blob { animation: none; } }"
+    },
+    {
+      "name": "Safety Notice",
+      "kind": "custom",
+      "refersTo": "safety-notice",
+      "description": "Dashed coral inline notice for held or removed messages.",
+      "html": "<p class=\"ds-notice\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m14.5 9.5-5 5\"/><path d=\"m9.5 9.5 5 5\"/></svg> Removed by the host for safety</p>",
+      "css": ".ds-notice { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border: 1px dashed color-mix(in oklab, var(--guard, #e0483a) 50%, transparent); border-radius: 8px; color: var(--guard-ink, #b02a1d); font: 400 0.875rem var(--font-geist-sans, Geist, system-ui, sans-serif); } .ds-notice svg { flex: none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Firefly Flow",
+    "overview": "The AI host is a living light and the members are fireflies that fall into sync with it, after the synchronous fireflies of Philippine mangroves. Everything on the page is flat ground, 1px seams and ink; the host orb is the only light source. Its colour and tempo say what the host is doing right now, and the words beside it say the same thing for anyone who cannot or will not watch it move.\n\nThe world comes in two schemes that follow the system setting: river mist by day (pale green-grey ground, deep green-black ink) and night mangrove after dark (near-black blue ground, pale ink). Density is calm and conversational: one centred chat column, one host column, generous vertical gaps, small type for metadata. Motion is slow and exponential. Ambient loops run at six seconds or longer; event bursts (a ripple, a mote flare, a lit feed row) finish within 900ms, and every state remains legible and still under reduced motion.\n\nThe arrangement refuses the chat-server pattern where the AI is \"just another bot\" with a badge in a member list. The host has its own stage, its own colour, and its own column of reasons.",
+    "keyCharacteristics": [
+      "One moving light per screen: the host orb. Small inline orbs are still.",
+      "Flat surfaces separated by 1px seams; no card shadows, no cards inside cards.",
+      "Firefly lime belongs to the host alone; guard coral belongs to safety alone.",
+      "Every member keeps one firefly hue everywhere (avatar ring, orb mote, photo tag).",
+      "Every icon travels with a short visible label.",
+      "Figures (times, counts, votes) set in Geist Mono tabular; everything else in Geist."
+    ],
+    "rules": [
+      {
+        "name": "The Host Owns Lime Rule",
+        "body": "Lime and coral are never dealt to a member. A member's colour must never read as a host action or a safety signal.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Hue Per Person Rule",
+        "body": "A member's firefly hue is assigned once per roster and reused on every surface that shows them. Never pick a hue per component.",
+        "section": "colors"
+      },
+      {
+        "name": "The Orb Keeps Its Own Light Rule",
+        "body": "The orb's state palettes use the bright night-scheme hues in both schemes; it is the light, not a surface, so it does not darken for river mist.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Means Number Rule",
+        "body": "Geist Mono is reserved for figures. Never set words, labels or headings in it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "Hierarchy comes from size and 600 weight, not from uppercase, tracking-out or extra weights. Bold (700) appears only in the numbered face badges.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Light Rule",
+        "body": "The host orb is the only element that glows, gradients or blurs. Everything else stays flat ink on ground.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Moving Light Rule",
+        "body": "Only one orb animates per screen. Header marks and orbs beside host messages render still.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pair every lucide icon with a short visible label, at stroke 1.75 (stroke 2 on lime-filled buttons).",
+      "Do use the flow ease (cubic-bezier(0.16, 1, 0.3, 1)) for every transition; ambient loops of 6s or longer, event bursts of 900ms or less.",
+      "Do separate regions with 1px seams and the ground/raised step.",
+      "Do deal member colours through the roster so each person keeps one firefly hue on every surface.",
+      "Do set every time, count and vote in Geist Mono tabular figures.",
+      "Do give every animated element a still, fully legible reduced-motion state."
+    ],
+    "donts": [
+      "Don't add drop shadows, glows or gradients to cards, buttons or panels; the orb is the only light.",
+      "Don't hand Firefly Lime or Guard Coral to a member, or use coral for anything but safety.",
+      "Don't animate more than one orb per screen.",
+      "Don't nest cards inside cards.",
+      "Don't show an icon-only control or a state communicated by colour or motion alone.",
+      "Don't set labels or headings in Geist Mono, uppercase or tracked-out type."
+    ]
+  }
+}

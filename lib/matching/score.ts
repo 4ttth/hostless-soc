@@ -1,0 +1,70 @@
+// Pure matching logic: no I/O, unit-tested in score.test.ts.
+import { REGION_OF, type City } from "@/lib/taxonomy";
+
+export const MIN_GROUP = 6;
+export const MAX_GROUP = 30;
+/** Minimum interest similarity to join an existing group instead of starting a new one. */
+export const JOIN_THRESHOLD = 0.2;
+
+export type Seeker = { city: City; interests: string[] };
+
+export type CandidatePersona = {
+  id: string;
+  city: City;
+  interests: string[];
+  activity: number;
+};
+
+export type CandidateCommunity = {
+  id: string;
+  city: string;
+  interests: string[];
+  memberCount: number;
+};
+
+export function jaccard(a: readonly string[], b: readonly string[]): number {
+  const A = new Set(a);
+  const B = new Set(b);
+  if (A.size === 0 && B.size === 0) return 0;
+  let shared = 0;
+  for (const x of A) if (B.has(x)) shared++;
+  return shared / (A.size + B.size - shared);
+}
+
+/** Best open community in the same city with enough shared interests, or null. */
+export function chooseCommunity(seeker: Seeker, candidates: CandidateCommunity[]): string | null {
+  let best: { id: string; score: number } | null = null;
+  for (const c of candidates) {
+    if (c.city !== seeker.city || c.memberCount >= MAX_GROUP) continue;
+    const score = jaccard(seeker.interests, c.interests);
+    if (score < JOIN_THRESHOLD) continue;
+    // Prefer similar interests, then smaller groups (they need people more).
+    const ranked = score - c.memberCount * 0.001;
+    if (!best || ranked > best.score) best = { id: c.id, score: ranked };
+  }
+  return best?.id ?? null;
+}
+
+/** Personas from the seeker's region, most shared interests first; same city breaks ties. */
+export function pickPersonas(seeker: Seeker, personas: CandidatePersona[], count: number): string[] {
+  const region = REGION_OF[seeker.city];
+  return personas
+    .filter((p) => REGION_OF[p.city] === region)
+    .map((p) => {
+      const shared = p.interests.filter((i) => seeker.interests.includes(i)).length;
+      return { id: p.id, score: shared * 10 + (p.city === seeker.city ? 3 : 0) + p.activity * 0.1 };
+    })
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    .slice(0, count)
+    .map((p) => p.id);
+}
+
+/** The group's identity: its most common interests, most frequent first. */
+export function groupInterests(memberInterests: string[][], limit = 4): string[] {
+  const counts = new Map<string, number>();
+  for (const list of memberInterests) for (const i of new Set(list)) counts.set(i, (counts.get(i) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([i]) => i);
+}

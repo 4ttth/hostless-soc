@@ -1,0 +1,37 @@
+import { ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { HostOrb } from "@/components/orb";
+import { AuthForm } from "./auth-form";
+import { LoginScene } from "./scene";
+
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const { error } = await searchParams;
+  return (
+    <main className="relative flex min-h-dvh flex-1 flex-col">
+      <LoginScene />
+      <header className="px-5 pt-5 sm:px-10">
+        <Link href="/" className="inline-flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-tight">
+          <HostOrb size={24} halo={false} still />
+          Hostless
+        </Link>
+      </header>
+      <div className="flex flex-1 items-end px-5 pt-[36vh] pb-10 sm:px-10 lg:items-center lg:pt-6">
+        <div className="enter w-full lg:ml-auto lg:w-[min(30rem,45vw)] lg:pr-16">
+          <div className="flex flex-col gap-6 rounded-[1.75rem] border border-seam/70 bg-ground/70 p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.45)] backdrop-blur-xl sm:p-8">
+            <div className="flex flex-col gap-2">
+              <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.03em]">Meet people near you, safely</h1>
+              <p className="text-ink-2">Sign in, or create an account and your AI host will get to know you next.</p>
+            </div>
+            {typeof error === "string" && (
+              <p role="alert" className="flex items-start gap-2 rounded-xl border border-guard/40 px-3.5 py-2.5 text-sm text-guard-ink">
+                <ShieldAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                {error}
+              </p>
+            )}
+            <AuthForm />
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

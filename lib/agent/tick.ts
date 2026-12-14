@@ -1,0 +1,451 @@
+import "server-only";
+import { text, type ChatMessage } from "@/lib/models";
+import { generateInvite } from "@/lib/events/invite";
+import { runEventLifecycle } from "@/lib/events/lifecycle";
+import { runSafetyPass } from "@/lib/safety/classify";
+import { reviewPendingRequests } from "@/lib/groups/review";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sum } from "drizzle-orm";
+import { agent_actions, agent_runs, communities, community_memory, messages, nowIso, safety_flags } from "@/db/schema";
+import { insertAction } from "@/lib/data/actions";
+import { loadEventsDetailed, loadMembers } from "@/lib/data/community";
+import { claimHostTurn, tryLockCommunity, unlockCommunity } from "@/lib/data/locks";
+import { insertMessage } from "@/lib/data/messages";
+import { publishTyping } from "@/lib/live/publish";
+import { getDb } from "@/lib/db";
+import { demoModeOn, getSetting } from "@/lib/config";
+import { AVAILABILITY, type AvailabilitySlot } from "@/lib/taxonomy";
+import { HOST_SYSTEM_PROMPT, hostUserTurn, type HostContext } from "./prompts";
+import { computeSignals, worthATurn, type LastEvent } from "./signals";
+import { EVENT_LENGTH_MS } from "@/lib/events/decide";
+import { executeTool, isToolName, parseToolArgs, TOOL_DEFINITIONS, type ToolContext, type ToolOutcome } from "./tools";
+
+export type TickOutcome = {
+  communityId: string;
+  outcome: "acted" | "no_action" | "rate_limited" | "skipped" | "error";
+  tool?: string;
+  detail?: string;
+};
+
+const LOCK_SECONDS = 90;
+const TRANSCRIPT_SIZE = 40;
+/** Communities with no messages in this long tick on the slow heartbeat (planning cadence, reminders). */
+const QUIET_AFTER_MS = 2 * 24 * 3600_000;
+const QUIET_COOLDOWN_SECONDS = 30 * 60;
+
+const manilaTime = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const calendarDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Manila",
+  weekday: "long",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Background work (invite images). Routes pass next/server's after(); scripts just await. */
+export type Defer = (task: () => Promise<void>) => void;
+
+/** One host turn for one community: safety pass, event lifecycle, then at most one action. */
+export async function runHostTick(communityId: string, defer?: Defer): Promise<TickOutcome> {
+  const db = await getDb();
+  if (!(await tryLockCommunity(communityId, LOCK_SECONDS))) return { communityId, outcome: "skipped", detail: "locked or paused" };
+
+  const [run] = await db.insert(agent_runs).values({ community_id: communityId, started_at: nowIso() }).returning({ id: agent_runs.id });
+  const runId = run.id;
+  let tokens = 0;
+  let thinking = false;
+  const finish = async (o: TickOutcome) => {
+    await db
+      .update(agent_runs)
+      .set({
+        finished_at: nowIso(),
+        outcome: o.outcome,
+        input_tokens: tokens,
+        error: o.outcome === "error" ? (o.detail ?? null) : null,
+        detail: o.outcome === "error" ? null : (o.detail?.slice(0, 300) ?? o.tool ?? null),
+      })
+      .where(eq(agent_runs.id, runId));
+    return o;
+  };
+
+  try {
+    // Global daily budget across all communities: a runaway loop can't drain the API account.
+    const dayStart = new Date(Date.now() - ((Date.now() + 8 * 3600_000) % 86_400_000)).toISOString();
+    const [spent] = await db.select({ total: sum(agent_runs.input_tokens) }).from(agent_runs).where(gte(agent_runs.started_at, dayStart));
+    if (Number(spent?.total ?? 0) >= (await getSetting("agent_daily_token_budget"))) {
+      return await finish({ communityId, outcome: "rate_limited", detail: "daily token budget reached" });
+    }
+
+    // Private groups: join requests the instant review couldn't finish.
+    await reviewPendingRequests(communityId);
+
+    const safety = await runSafetyPass(communityId, runId);
+    tokens += safety.tokens;
+
+    await nudgePrivateMeetups(communityId, runId);
+
+    // Deterministic event steps (confirm/cancel, reminders, follow-ups) before the model decides.
+    const lifecycle = await runEventLifecycle(communityId, runId);
+    for (const eventId of lifecycle.invites) {
+      if (defer) defer(() => generateInvite(eventId));
+      else await generateInvite(eventId);
+    }
+
+    const now0 = Date.now();
+    const [[community], members, recent, flags, events, [memory], [failedProposal], [lastAnswer]] = await Promise.all([
+      db
+        .select({
+          name: communities.name,
+          city: communities.city,
+          interests: communities.interests,
+          description: communities.description,
+          is_demo: communities.is_demo,
+          created_at: communities.created_at,
+        })
+        .from(communities)
+        .where(eq(communities.id, communityId)),
+      loadMembers(communityId),
+      db
+        .select({
+          id: messages.id,
+          sender_id: messages.sender_id,
+          sender_type: messages.sender_type,
+          body: messages.body,
+          status: messages.status,
+          created_at: messages.created_at,
+        })
+        .from(messages)
+        .where(eq(messages.community_id, communityId))
+        .orderBy(desc(messages.created_at), desc(messages.id))
+        .limit(TRANSCRIPT_SIZE),
+      db
+        .select({ id: safety_flags.id, target_id: safety_flags.target_id, flag_type: safety_flags.flag_type, severity: safety_flags.severity })
+        .from(safety_flags)
+        .where(
+          and(eq(safety_flags.community_id, communityId), eq(safety_flags.target_type, "message"), eq(safety_flags.status, "open")),
+        ),
+      loadEventsDetailed(communityId, { limit: 5 }),
+      db
+        .select({ summary: community_memory.summary, version: community_memory.version, updated_at: community_memory.updated_at })
+        .from(community_memory)
+        .where(eq(community_memory.community_id, communityId)),
+      db
+        .select({ at: agent_actions.created_at })
+        .from(agent_actions)
+        .where(
+          and(
+            eq(agent_actions.community_id, communityId),
+            eq(agent_actions.tool, "propose_event"),
+            inArray(agent_actions.status, ["rejected", "failed"]),
+            gte(agent_actions.created_at, new Date(now0 - 24 * 3600_000).toISOString()),
+          ),
+        )
+        .orderBy(desc(agent_actions.created_at))
+        .limit(1),
+      // The host's last real answer to someone (closes open "@Host" questions).
+      db
+        .select({ at: agent_actions.created_at })
+        .from(agent_actions)
+        .where(
+          and(
+            eq(agent_actions.community_id, communityId),
+            eq(agent_actions.status, "executed"),
+            inArray(agent_actions.tool, ["post_message", "propose_event"]),
+          ),
+        )
+        .orderBy(desc(agent_actions.created_at))
+        .limit(1),
+    ]);
+    if (!community) return await finish({ communityId, outcome: "error", detail: "community not found" });
+    const now = Date.now();
+
+    const personaIds = new Set(members.filter((m) => m.is_persona).map((m) => m.user_id));
+    const nameOf = new Map(members.map((m) => [m.user_id, m.display_name]));
+    const transcript = [...recent].reverse();
+    const visible = transcript.filter((m) => m.status === "visible");
+
+    const activeEvent = events.find((e) => ["proposed", "polling", "scheduled"].includes(e.status)) ?? null;
+    const lastDone = events.find((e) => e.status === "done");
+    const lastFinished = events.find((e) => e.status === "done" || e.status === "cancelled");
+    const memoryUpdatedAt = memory?.updated_at && memory.version > 0 ? Date.parse(memory.updated_at) : 0;
+
+    const signals = computeSignals({
+      now,
+      isDemo: community.is_demo,
+      communityCreatedAt: Date.parse(community.created_at),
+      messages: visible.map((m) => ({
+        id: m.id,
+        senderId: m.sender_id,
+        senderType: m.sender_type as "member" | "host" | "system",
+        isPersona: !!m.sender_id && personaIds.has(m.sender_id),
+        body: m.body,
+        createdAt: Date.parse(m.created_at),
+      })),
+      members: members.map((m) => ({
+        id: m.user_id,
+        isPersona: m.is_persona,
+        welcomedAt: m.welcomed_at ? Date.parse(m.welcomed_at) : null,
+      })),
+      activeEvent: !!activeEvent,
+      lastEvent: lastFinished ? lastEventOf(lastFinished) : null,
+      lastProposalFailedAt: failedProposal ? Date.parse(failedProposal.at) : null,
+      lastAnswerAt: lastAnswer ? Date.parse(lastAnswer.at) : null,
+      messagesSinceMemory: visible.filter((m) => Date.parse(m.created_at) > memoryUpdatedAt).length,
+    });
+
+    const messageIds = new Set(transcript.map((m) => m.id));
+    const openFlags = new Map(
+      flags
+        .filter((f) => messageIds.has(Number(f.target_id)))
+        .map((f) => [Number(f.target_id), { flagId: f.id, severity: f.severity as "low" | "medium" | "high", type: f.flag_type }]),
+    );
+    const actionableFlags = [...openFlags.values()].some((f) => f.severity !== "low");
+
+    if (!worthATurn(signals, actionableFlags)) {
+      return await finish({ communityId, outcome: "no_action", detail: "nothing needs the host" });
+    }
+
+    const since = new Date(now - 3600_000).toISOString();
+    const [{ n: recentActions }] = await db
+      .select({ n: count() })
+      .from(agent_actions)
+      .where(and(eq(agent_actions.community_id, communityId), eq(agent_actions.status, "executed"), gte(agent_actions.created_at, since)));
+    if (recentActions >= (await getSetting("agent_max_actions_per_hour"))) {
+      return await finish({ communityId, outcome: "rate_limited", detail: "hourly action cap" });
+    }
+
+    const availabilityCounts: Record<string, number> = {};
+    for (const m of members) for (const slot of m.availability) {
+      const label = AVAILABILITY[slot as AvailabilitySlot];
+      if (label) availabilityCounts[label] = (availabilityCounts[label] ?? 0) + 1;
+    }
+
+    const unwelcomed = new Set(signals.unwelcomedHumans);
+    const context: HostContext = {
+      now_manila: manilaTime.format(now),
+      calendar: Array.from({ length: 14 }, (_, i) => calendarDay.format(now + i * 86_400_000)),
+      community: { name: community.name, city: community.city, interests: community.interests, description: community.description },
+      signals: {
+        host_mentioned: signals.hostMentioned,
+        event_planning_due: signals.eventPlanningDue,
+        members_asked_for_event: signals.eventRequested,
+        persona_only_streak: signals.personaOnlyStreak,
+        minutes_since_last_message: signals.minutesSinceLastMessage,
+        memory_stale: signals.memoryStale,
+        host_spoke_recently: signals.hostCooldown,
+      },
+      members: members.map((m) => ({
+        id: m.user_id,
+        name: m.display_name,
+        interests: m.interests,
+        availability: m.availability.map((s) => AVAILABILITY[s as AvailabilitySlot] ?? s),
+      })),
+      availability_counts: availabilityCounts,
+      new_members: members
+        .filter((m) => unwelcomed.has(m.user_id))
+        .map((m) => ({ id: m.user_id, name: m.display_name, interests: m.interests })),
+      flagged_messages: [...openFlags.entries()].map(([id, f]) => ({ message_id: id, type: f.type, severity: f.severity })),
+      active_event: activeEvent
+        ? {
+            title: activeEvent.title,
+            status: activeEvent.status,
+            starts: activeEvent.starts_at ? manilaTime.format(Date.parse(activeEvent.starts_at)) : null,
+            venue: activeEvent.venue_name,
+            going: activeEvent.event_rsvps.filter((r) => r.status === "going").length,
+            waitlist: activeEvent.event_rsvps.filter((r) => r.status === "waitlist").length,
+            capacity: activeEvent.capacity,
+            poll_votes: Object.fromEntries(
+              (activeEvent.polls[0]?.options ?? []).map((o, i) => [
+                o,
+                (activeEvent.polls[0]?.poll_votes ?? []).filter((v) => v.option_index === i).length,
+              ]),
+            ),
+          }
+        : null,
+      open_polls: [],
+      memory_notes: memory?.summary ?? "",
+      transcript: transcript.map((m) => ({
+        id: m.id,
+        from: m.sender_type === "host" ? "AI host (you)" : m.sender_type === "system" ? "system" : (nameOf.get(m.sender_id ?? "") ?? "member"),
+        kind: m.sender_type,
+        text: m.status === "removed" ? "[removed by host]" : m.status === "held" ? `[held, not visible to members] ${m.body}` : m.body,
+        at: manilaTime.format(Date.parse(m.created_at)),
+      })),
+    };
+
+    const toolCtx: ToolContext = {
+      communityId,
+      runId,
+      now,
+      messageIds,
+      memberIds: new Set(members.map((m) => m.user_id)),
+      unwelcomedHumans: unwelcomed,
+      openFlags,
+      hostCooldown: signals.hostCooldown,
+      hostMentioned: signals.hostMentioned,
+      eventRequested: signals.eventRequested,
+      activeEvent: !!activeEvent,
+      scheduledEvent:
+        activeEvent?.status === "scheduled" ? { id: activeEvent.id, title: activeEvent.title } : null,
+      city: community.city,
+      memberCount: members.length,
+      isFirstMeetup: !lastDone,
+      extraTokens: 0,
+      recentBodies: transcript.map((m) => m.body),
+      memoryVersion: memory?.version ?? 0,
+    };
+
+    // Members see "AI host is thinking…" while the model decides.
+    thinking = true;
+    await publishTyping(communityId, "host", true);
+
+    const conversation: ChatMessage[] = [
+      { role: "system", content: HOST_SYSTEM_PROMPT },
+      { role: "user", content: hostUserTurn(context) },
+    ];
+
+    // At most two model calls: if the first tool call is rejected, the host sees why and may retry once.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await text.chat({
+        messages: conversation,
+        tools: TOOL_DEFINITIONS,
+        singleToolCall: true,
+        route: "host_turn",
+        reasoningEffort: "medium",
+        maxTokens: 6000,
+      });
+      tokens += res.usage.inputTokens + res.usage.outputTokens;
+
+      const call = res.toolCalls[0];
+      if (!call) return await finish({ communityId, outcome: "no_action", detail: res.content?.slice(0, 200) ?? undefined });
+
+      const name = call.name;
+      const parsed = isToolName(name) ? parseToolArgs(name, call.arguments) : ({ ok: false, error: "unknown tool" } as const);
+      const reason = parsed.ok ? String((parsed.args as { reason?: string }).reason ?? "") : "";
+      const outcome: ToolOutcome =
+        parsed.ok && isToolName(name) ? await executeTool(name, parsed.args, toolCtx) : { ok: false, error: parsed.ok ? "unknown tool" : parsed.error };
+      tokens += toolCtx.extraTokens;
+      toolCtx.extraTokens = 0;
+
+      await insertAction({
+        run_id: runId,
+        community_id: communityId,
+        tool: name.slice(0, 60),
+        args: parsed.ok ? parsed.args : { raw: call.arguments.slice(0, 2000) },
+        reason: reason || "(invalid call)",
+        status: outcome.ok ? "executed" : "rejected",
+        result: outcome.ok ? outcome.result : { error: outcome.error },
+      });
+
+      if (outcome.ok) return await finish({ communityId, outcome: "acted", tool: name });
+
+      conversation.push(
+        { role: "assistant", content: res.content, toolCalls: [call] },
+        { role: "tool", toolCallId: call.id, content: JSON.stringify({ rejected: outcome.error }) },
+      );
+    }
+    return await finish({ communityId, outcome: "no_action", detail: "tool calls rejected" });
+  } catch (err) {
+    console.error("host tick failed", communityId, err);
+    return await finish({ communityId, outcome: "error", detail: err instanceof Error ? err.message.slice(0, 300) : "error" });
+  } finally {
+    if (thinking) await publishTyping(communityId, "host", false);
+    await unlockCommunity(communityId);
+  }
+}
+
+/** When a finished event ended: its end time, else start + usual length; a cancelled one at its poll deadline. */
+function lastEventOf(e: {
+  status: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+  polls: { closes_at: string | null }[];
+}): LastEvent {
+  if (e.status === "cancelled") {
+    const closed = e.polls[0]?.closes_at;
+    return { status: "cancelled", endedAt: Date.parse(closed ?? e.created_at) };
+  }
+  const end = e.ends_at
+    ? Date.parse(e.ends_at)
+    : e.starts_at
+      ? Date.parse(e.starts_at) + EVENT_LENGTH_MS
+      : Date.parse(e.created_at);
+  return { status: "done", endedAt: end };
+}
+
+const PRIVATE_MEETUP_NUDGE =
+  "Friendly reminder: Hostless meetups always happen at public places like cafes, parks, or courts, " +
+  "especially when we're meeting for the first time. Please don't share home addresses in the chat. " +
+  "I'll always suggest a public venue for our plans!";
+
+/** Someone suggested meeting at a private place: one calm, public reminder (no accusations). */
+async function nudgePrivateMeetups(communityId: string, runId: string) {
+  const db = await getDb();
+  const flags = await db
+    .select({ id: safety_flags.id })
+    .from(safety_flags)
+    .where(and(eq(safety_flags.community_id, communityId), eq(safety_flags.flag_type, "risky_event"), eq(safety_flags.status, "open")));
+  if (!flags.length) return;
+  const msg = await insertMessage({ community_id: communityId, sender_type: "host", sender_id: null, body: PRIVATE_MEETUP_NUDGE });
+  await db
+    .update(safety_flags)
+    .set({ status: "reviewed", action_taken: "warned" })
+    .where(inArray(safety_flags.id, flags.map((f) => f.id)));
+  await insertAction({
+    run_id: runId,
+    community_id: communityId,
+    tool: "safety_nudge",
+    reason: "Someone suggested meeting at a private place, so the host reminded everyone that meetups happen at public venues.",
+    status: "executed",
+    args: {},
+    result: { message_id: msg.id },
+  });
+}
+
+/** Cron entry point: tick communities until the time budget runs out. */
+export async function runAllTicks(defer: Defer, timeBudgetMs = 45_000, cooldownSeconds = 90): Promise<TickOutcome[]> {
+  const started = Date.now();
+  const db = await getDb();
+  const since = new Date(Date.now() - QUIET_AFTER_MS).toISOString();
+  const demoOn = await demoModeOn();
+  const due = await db
+    .select({ id: communities.id, is_demo: communities.is_demo })
+    .from(communities)
+    .where(
+      and(
+        eq(communities.agent_paused, false),
+        or(isNull(communities.host_next_at), lt(communities.host_next_at, nowIso())),
+      ),
+    )
+    // NULLs sort first in SQLite ascending order: never-ticked communities go first.
+    .orderBy(asc(communities.host_next_at))
+    .limit(25);
+
+  const results: TickOutcome[] = [];
+  for (const c of due) {
+    if (Date.now() - started > timeBudgetMs) break;
+    if (c.is_demo && !demoOn) continue;
+    // Quiet communities still get turns (the host plans meetups on its own), on a slower heartbeat.
+    const [{ n }] = await db
+      .select({ n: count() })
+      .from(messages)
+      .where(and(eq(messages.community_id, c.id), gte(messages.created_at, since)));
+    if (!(await claimHostTurn(c.id, n ? cooldownSeconds : QUIET_COOLDOWN_SECONDS))) continue;
+    results.push(await runHostTick(c.id, defer));
+  }
+  return results;
+}
+
+/** Viewer-triggered turn (demo responsiveness). Shares the cooldown with the cron. */
+export async function maybeHostTurn(communityId: string, defer: Defer, cooldownSeconds = 45): Promise<TickOutcome | null> {
+  if (!(await claimHostTurn(communityId, cooldownSeconds))) return null;
+  return runHostTick(communityId, defer);
+}

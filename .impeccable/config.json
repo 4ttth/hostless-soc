@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/canon.html"
+        ],
+        "createdAt": "2026-12-12T04:59:07.805Z",
+        "reason": "Unchosen decision-round sketch of the category standard; never shipped (user picked Firefly Flow)"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/canon.html"
+        ],
+        "createdAt": "2026-12-12T04:59:08.272Z",
+        "reason": "Unchosen decision-round sketch of the category standard; never shipped (user picked Firefly Flow)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,290 @@
+@import "tailwindcss";
+
+/* Firefly Flow. The host orb is the only light on the page; everything else is flat ground,
+   1px seams and ink. Light (river mist) and dark (night mangrove) follow the system setting. */
+
+:root {
+  --ground: #eef2ef;
+  --raised: #ffffff;
+  --seam: #d5ddd8;
+  --seam-strong: #bcc8c1;
+  --ink: #0d1a14;
+  --ink-2: #44544c;
+  --ink-3: #56665e;
+  --host: #c8f560; /* fills: buttons, selected states, the host's own colour */
+  --host-ink: #3a6300; /* host-coloured text on the ground */
+  --on-host: #0d1a05;
+  --guard: #e0483a;
+  --guard-ink: #b02a1d;
+  --guard-wash: #fbe3e0;
+  --ok-ink: #1d6b5e;
+
+  /* Firefly hues: every member keeps one, everywhere. */
+  --ff-amber: #f2a531;
+  --ff-teal: #26bfae;
+  --ff-violet: #6a5ae6;
+  --ff-pink: #e66fb8;
+  --ff-sky: #3f9ee8;
+  --ff-peach: #f07f48;
+  --ff-mint: #4cc584;
+  --ff-gold: #d8b21f;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #090d12;
+    --raised: #0e141a;
+    --seam: #1a232c;
+    --seam-strong: #29353f;
+    --ink: #e9efe9;
+    --ink-2: #a3b3aa;
+    --ink-3: #7f8f87;
+    --host: #c8f560;
+    --host-ink: #c8f560;
+    --on-host: #0d1a05;
+    --guard: #ff6b5b;
+    --guard-ink: #ff8f80;
+    --guard-wash: #2a1412;
+    --ok-ink: #5fe0cf;
+
+    --ff-amber: #ffb547;
+    --ff-teal: #3dd6c6;
+    --ff-violet: #8b7cff;
+    --ff-pink: #ff8fd1;
+    --ff-sky: #5ab8ff;
+    --ff-peach: #ff9e6b;
+    --ff-mint: #7be0a1;
+    --ff-gold: #f5d04c;
+
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-seam: var(--seam);
+  --color-seam-strong: var(--seam-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-host: var(--host);
+  --color-host-ink: var(--host-ink);
+  --color-on-host: var(--on-host);
+  --color-guard: var(--guard);
+  --color-guard-ink: var(--guard-ink);
+  --color-guard-wash: var(--guard-wash);
+  --color-ok-ink: var(--ok-ink);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --ease-flow: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: color-mix(in oklab, var(--host) 55%, transparent);
+  color: var(--ink);
+}
+
+/* In the base layer so components can replace it (fields show focus with their border). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--host-ink);
+    outline-offset: 2px;
+  }
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--host-ink);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--seam-strong) transparent;
+}
+
+.tabular {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ---------------------------------------------------------------- host orb */
+
+@property --c1 { syntax: "<color>"; inherits: true; initial-value: #c8f560; }
+@property --c2 { syntax: "<color>"; inherits: true; initial-value: #3dd6c6; }
+@property --c3 { syntax: "<color>"; inherits: true; initial-value: #8b7cff; }
+
+.orb {
+  --c1: #c8f560;
+  --c2: #3dd6c6;
+  --c3: #8b7cff;
+  --spin: 18s;
+  --drift: 9s;
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+  transition: --c1 900ms var(--ease-flow), --c2 900ms var(--ease-flow), --c3 900ms var(--ease-flow);
+}
+.orb[data-state="listening"] { --c1: #3dd6c6; --c2: #c8f560; --c3: #5ab8ff; --spin: 12s; }
+.orb[data-state="thinking"]  { --c1: #8b7cff; --c2: #3dd6c6; --c3: #c8f560; --spin: 5s; --drift: 4s; }
+.orb[data-state="planning"]  { --c1: #c8f560; --c2: #ffb547; --c3: #3dd6c6; --spin: 10s; }
+.orb[data-state="guarding"]  { --c1: #ff6b5b; --c2: #ffb547; --c3: #8b7cff; --spin: 7s; --drift: 5s; }
+.orb[data-state="posting"]   { --c1: #c8f560; --c2: #f4ffe0; --c3: #ffb547; --spin: 8s; }
+.orb[data-state="welcoming"] { --c1: #ff8fd1; --c2: #c8f560; --c3: #ffb547; --spin: 11s; }
+.orb[data-state="privacy"]   { --c1: #5ab8ff; --c2: #8b7cff; --c3: #3dd6c6; --spin: 9s; }
+
+.orb-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  background: conic-gradient(from 200deg, var(--c1), var(--c2), var(--c3), var(--c1));
+  animation: orb-spin var(--spin) linear infinite, orb-breathe 6s var(--ease-flow) infinite alternate;
+}
+.orb-blob {
+  position: absolute;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  filter: blur(calc(var(--size) * 0.08));
+  opacity: 0.85;
+  animation: orb-drift var(--drift) ease-in-out infinite alternate;
+}
+.orb-blob.b1 { left: -10%; top: -5%; background: var(--c2); }
+.orb-blob.b2 { right: -15%; bottom: -10%; background: var(--c3); animation-delay: -3s; animation-direction: alternate-reverse; }
+.orb-blob.b3 { left: 20%; top: 35%; width: 55%; height: 55%; background: var(--c1); animation-delay: -6s; }
+.orb-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.62), transparent 34%),
+    radial-gradient(circle at 70% 82%, rgb(9 13 18 / 0.28), transparent 55%);
+}
+.orb-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--c1);
+  opacity: 0;
+  pointer-events: none;
+  animation: orb-ripple 700ms var(--ease-flow) forwards;
+}
+.orb-ripple.r2 { animation-delay: 150ms; }
+.orb-halo {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--c1) 22%, transparent) 0%, transparent 62%);
+  pointer-events: none;
+}
+
+.mote-track {
+  position: absolute;
+  inset: 0;
+  animation: orb-spin 80s linear infinite;
+}
+.mote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--mote, 10px);
+  height: var(--mote, 10px);
+  margin: calc(var(--mote, 10px) / -2) 0 0 calc(var(--mote, 10px) / -2);
+  border-radius: 50%;
+  background: var(--hue);
+  transform: rotate(var(--angle)) translateX(var(--radius)) scale(1);
+  transition: transform 900ms var(--ease-flow);
+  /* Fireflies flash in phase with the host's breathing: the group in sync. */
+  animation: mote-sync 6s var(--ease-flow) infinite alternate;
+}
+.orb-orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--ink) 9%, transparent);
+  pointer-events: none;
+}
+.mote::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid var(--hue);
+  opacity: 0;
+}
+.mote[data-flare="true"] {
+  transform: rotate(var(--angle)) translateX(calc(var(--radius) * 0.62)) scale(1.9);
+}
+.mote[data-flare="true"]::after { animation: mote-ping 900ms var(--ease-flow); }
+.mote[data-you="true"]::after { opacity: 0.9; }
+
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+@keyframes orb-breathe { from { scale: 0.97; } to { scale: 1.03; } }
+@keyframes orb-drift {
+  0% { translate: 0 0; }
+  50% { translate: 12% 8%; }
+  100% { translate: -6% 14%; }
+}
+@keyframes orb-ripple {
+  0% { opacity: 0.7; scale: 0.9; }
+  100% { opacity: 0; scale: 1.55; }
+}
+@keyframes mote-sync {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+@keyframes mote-ping {
+  0% { opacity: 0.9; scale: 1; }
+  100% { opacity: 0; scale: 2.4; }
+}
+
+/* ------------------------------------------------------------ entrances */
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 10px; filter: blur(4px); }
+  to { opacity: 1; translate: 0 0; filter: blur(0); }
+}
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes row-light {
+  from { background: color-mix(in oklab, var(--host) 18%, transparent); }
+  to { background: transparent; }
+}
+@keyframes guard-light {
+  from { background: color-mix(in oklab, var(--guard) 16%, transparent); }
+  to { background: transparent; }
+}
+.enter { animation: rise 600ms var(--ease-flow) both; }
+.row-new { animation: row-light 2400ms var(--ease-flow); }
+.row-new-guard { animation: guard-light 2400ms var(--ease-flow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-core,
+  .orb-blob,
+  .mote,
+  .mote-track { animation: none; }
+  .orb-ripple { display: none; }
+  .mote,
+  .orb { transition: none; }
+  .enter,
+  .row-new,
+  .row-new-guard { animation: none; }
+}
+
+/* Small inline orbs (beside host messages) stay still: one moving light per screen. */
+.orb[data-still="true"] .orb-core,
+.orb[data-still="true"] .orb-blob { animation: none; }
