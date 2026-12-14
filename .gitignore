@@ -69,3 +69,10 @@ scripts/.out/
 .impeccable/mocks/
 .impeccable/questions/
 .impeccable/hook.cache.json
+
+# end-to-end tests (e2e/README.md): the test env has no real secrets and is committed
+!.env.e2e
+/test-results/
+/playwright-report/
+/e2e/.auth/
+/e2e/screenshots/

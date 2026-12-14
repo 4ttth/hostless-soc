@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiScope } from "@/lib/ai/scope";
 import { registerMockFixture, text } from "@/lib/models";
 import { and, asc, count, eq, gte, inArray, isNull } from "drizzle-orm";
 import { messages, nowIso, profiles, safety_flags } from "@/db/schema";
@@ -60,7 +61,12 @@ const NO_ID = "00000000-0000-0000-0000-000000000000";
  * checks, the Muse Spark classifier and explainable rules, then records flags. Held messages
  * with no medium/high flag are released; flagged ones stay held for the host to remove.
  */
-export async function runSafetyPass(communityId: string, runId?: string): Promise<SafetyPassResult> {
+export function runSafetyPass(communityId: string, runId?: string): Promise<SafetyPassResult> {
+  // F4: safety checks run on their own reserve and ignore the kill switch.
+  return withAiScope({ communityId, bucket: "safety" }, () => safetyPass(communityId, runId));
+}
+
+async function safetyPass(communityId: string, runId?: string): Promise<SafetyPassResult> {
   const db = await getDb();
   const pending = await db
     .select({

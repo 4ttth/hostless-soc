@@ -62,6 +62,83 @@
   }
 }
 
+/* Extra Hostless tokens for the roadmap features (sheets, attention lines, private surfaces). */
+:root {
+  --raised-2: #f6f8f6;
+  --attention: #a66300; /* "needs an answer" lines and dots (text-safe on the ground) */
+  --attention-line: #e09a1a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --raised-2: #131b22;
+    --attention: #ffb547;
+    --attention-line: #ffb547;
+  }
+}
+
+/* shadcn/ui variables, mapped onto the Hostless tokens (IMPLEMENTATION-PLAN §1.1). They resolve
+   per scheme because they point at the scheme-aware tokens above. Components use these names
+   (bg-background, text-foreground, bg-primary…); never raw colours. */
+:root {
+  --background: var(--ground);
+  --foreground: var(--ink);
+  --card: var(--raised);
+  --card-foreground: var(--ink);
+  --popover: var(--raised-2);
+  --popover-foreground: var(--ink);
+  --primary: var(--host);
+  --primary-foreground: var(--on-host);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--ink);
+  --muted: var(--raised);
+  --muted-foreground: var(--ink-2);
+  --subtle-foreground: var(--ink-3);
+  --accent: var(--raised-2);
+  --accent-foreground: var(--ink);
+  --destructive: var(--guard);
+  --destructive-foreground: var(--guard-ink);
+  --destructive-wash: var(--guard-wash);
+  --border: var(--seam);
+  --border-strong: var(--seam-strong);
+  --input: var(--seam);
+  --ring: var(--host-ink);
+  --primary-ink: var(--host-ink);
+  --private: var(--ok-ink);
+  --radius: 1rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-wash: var(--destructive-wash);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-private: var(--private);
+  --color-attention: var(--attention);
+  --color-attention-line: var(--attention-line);
+  --color-raised-2: var(--raised-2);
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+}
+
 @theme inline {
   --color-ground: var(--ground);
   --color-raised: var(--raised);

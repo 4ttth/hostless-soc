@@ -38,7 +38,13 @@ its reason and shown in a live activity feed.
 
 ## Capabilities and Constraints
 
-- Next.js 16 App Router + TypeScript + Tailwind v4 on Vercel; Supabase (Postgres, Auth, Realtime, Storage).
+- Next.js 16 App Router (via vinext on Vite) + TypeScript + Tailwind v4, deployed as one Cloudflare Worker:
+  D1 (SQLite, Drizzle ORM) for data, R2 for media, a Durable Object per community for live updates
+  (WebSockets), Better Auth for sign-in, and a once-a-minute Cron Trigger that runs the host's heartbeat and
+  background jobs (email outbox, plan lifecycle, weekly planner and wrap, spend checks, media clean-up).
+- Email: Cloudflare Email Sending through the `SEND_EMAIL` binding, from `EMAIL_FROM`; owner alerts go to
+  `OWNER_ALERT_EMAIL`. Without the binding (local dev, previews) mail is kept in the admin Outbox instead.
+- Feature rollout: each roadmap feature sits behind a flag (admin → Features), rolled out by group.
 - Meta models: Muse Spark (host reasoning + tools, safety classification, personas, interest normalization,
   venue web search), Muse Image (community banners, event invites), SAM 3.1 (face masks for photo privacy).
 - Host tools/actions: replied, welcomed members, started a topic, created a poll, proposed / confirmed /

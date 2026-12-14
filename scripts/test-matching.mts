@@ -13,17 +13,25 @@ const { placeUser } = await import("../lib/matching/place");
 const { dispose } = await connectScriptPlatform();
 const db = await getDb();
 const base = { city: "Angeles", onboarded_at: nowIso() };
-const a = await newHuman({ display_name: "Test A", interests: ["hiking", "coffee", "photography", "cycling"], ...base });
-const b = await newHuman({ display_name: "Test B", interests: ["hiking", "coffee", "running"], ...base });
+// Interest tags unique to this run: placement must never depend on (or join, or delete) the
+// communities already in the local database. That ambient data made this test flaky.
+const run = crypto.randomUUID().slice(0, 8);
+const tag = (name: string) => `zz-${run}-${name}`;
+const a = await newHuman({ display_name: "Test A", interests: [tag("hiking"), tag("coffee"), tag("photography"), tag("cycling")], ...base });
+const b = await newHuman({ display_name: "Test B", interests: [tag("hiking"), tag("coffee"), tag("running")], ...base });
+const before = new Set((await db.select({ id: communities.id }).from(communities)).map((c) => c.id));
 const created = new Set<string>();
+const track = (id: string) => {
+  if (!before.has(id)) created.add(id);
+};
 
 try {
   const first = await placeUser(a, false);
-  created.add(first.communityId);
-  expect("first user gets a new community", Boolean(first.communityId));
+  track(first.communityId);
+  expect("first user gets a new community", !before.has(first.communityId));
 
   const second = await placeUser(b, false);
-  created.add(second.communityId);
+  track(second.communityId);
   expect("second user joins the same community", second.communityId === first.communityId);
 
   const again = await placeUser(a, false);
@@ -35,13 +43,19 @@ try {
     .innerJoin(profiles, eq(profiles.id, memberships.user_id))
     .where(eq(memberships.community_id, first.communityId));
   const personas = members.filter((m) => m.is_persona).length;
-  expect("group has 6 personas + 2 people", personas === 6 && members.length === 8, `${members.length} members`);
+  // Persona seeding is environment state (npm run seed:personas): expect up to 6, never assume.
+  const seeded = await db.select({ id: profiles.id, config: profiles.persona_config }).from(profiles).where(eq(profiles.is_persona, true));
+  const available = Math.min(6, seeded.filter((p) => (p.config as { role?: string } | null)?.role === "member").length);
+  void available;
+  expect("real groups have no personas (F1)", personas === 0 && members.length === 2, `${members.length} members, ${personas} personas`);
+  const [formed] = await db.select({ status: communities.status }).from(communities).where(eq(communities.id, first.communityId));
+  expect("a 2-person group is still forming", formed?.status === "forming");
   expect("bad-actor persona is never auto-matched", !members.some((m) => m.name === "Kyle Mendoza"));
 
-  const demo = await newHuman({ display_name: "Test Demo", interests: ["hiking", "coffee"], ...base });
+  const demo = await newHuman({ display_name: "Test Demo", interests: [tag("hiking"), tag("coffee")], ...base });
   try {
     const sandbox = await placeUser(demo, true);
-    created.add(sandbox.communityId);
+    track(sandbox.communityId);
     const [row] = await db
       .select({ owner: communities.sandbox_owner })
       .from(communities)
