@@ -13,6 +13,7 @@ import { insertAction } from "@/lib/data/actions";
 import { loadEventsDetailed, loadMembers } from "@/lib/data/community";
 import { claimHostTurn, tryLockCommunity, unlockCommunity } from "@/lib/data/locks";
 import { insertMessage } from "@/lib/data/messages";
+import { guardOutboundText } from "@/lib/personas/guard";
 import { publishTyping } from "@/lib/live/publish";
 import { getDb } from "@/lib/db";
 import { demoModeOn, getSetting } from "@/lib/config";
@@ -361,7 +362,11 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
       tokens += res.usage.inputTokens + res.usage.outputTokens;
 
       const call = res.toolCalls[0];
-      if (!call) return await finish({ communityId, outcome: "no_action", detail: res.content?.slice(0, 200) ?? undefined });
+      if (!call) {
+        // F8: an @Host question always gets an answer, even when the model picked no tool.
+        if (signals.hostMentioned && !promotions.length) await mentionFallback(communityId, runId, res.content);
+        return await finish({ communityId, outcome: "no_action", detail: res.content?.slice(0, 200) ?? undefined });
+      }
 
       const name = call.name;
       const parsed = isToolName(name) ? parseToolArgs(name, call.arguments) : ({ ok: false, error: "unknown tool" } as const);
@@ -392,6 +397,7 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
         { role: "tool", toolCallId: call.id, content: JSON.stringify({ rejected: outcome.error }) },
       );
     }
+    if (signals.hostMentioned && !promotions.length) await mentionFallback(communityId, runId, null);
     return await finish({ communityId, outcome: "no_action", detail: "tool calls rejected" });
   } catch (err) {
     if (err instanceof AiPausedError) return await finish({ communityId, outcome: "rate_limited", detail: err.message });
@@ -401,6 +407,15 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
     if (thinking) await publishTyping(communityId, "host", false);
     await unlockCommunity(communityId);
   }
+}
+
+/** F8: the host answers every @Host. Uses the model's plain text when it gave one, else a short holding reply. */
+async function mentionFallback(communityId: string, runId: string, content: string | null) {
+  const checked = content?.trim() ? guardOutboundText(content, [], "host") : null;
+  const text = checked?.ok ? checked.text : null;
+  const body = text ?? "I saw your message! I couldn't work that one out just now. Could you say it another way, or give me a bit more detail?";
+  const msg = await insertMessage({ community_id: communityId, sender_type: "host", sender_id: null, body });
+  await insertAction({ run_id: runId, community_id: communityId, tool: "post_message", reason: "Someone asked the host directly, so it always answers.", status: "executed", args: {}, result: { message_id: msg.id, fallback: !text } });
 }
 
 /** When a finished event ended: its end time, else start + usual length; a cancelled one at its poll deadline. */

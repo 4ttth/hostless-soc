@@ -4,6 +4,7 @@ import { FormingCard } from "./forming-card";
 import { FeedbackCard } from "./feedback-card";
 import { IcebreakerCard } from "./icebreaker-card";
 import { todaysQuestion } from "@/lib/icebreakers/data";
+import { myRatings } from "@/lib/feedback/host";
 import type { SuggestionData } from "./suggestion-card";
 import { pendingFeedback } from "@/lib/checkin/data";
 import { suggestionsFor } from "@/lib/plans/data";
@@ -19,6 +20,7 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
   const g = await loadGroup(id);
   const { community, members, userId } = g;
   const [suggestions, feedback, question] = await Promise.all([suggestionsFor(id, userId), pendingFeedback(userId, id), todaysQuestion(id, userId)]);
+  const ratings = await myRatings(userId, id);
   const names = Object.fromEntries(members.map((m) => [m.id, m.name]));
   const person = (uid: string) => {
     const m = members.find((x) => x.id === uid);
@@ -62,6 +64,7 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
           members={members}
           initialMessages={g.messages}
           ideas={ideas}
+          ratings={ratings}
         />
         <HostPanel members={panelMembers} />
       </div>

@@ -16,6 +16,7 @@
     "smoke": "tsx --env-file=.env.local scripts/smoke-models.mts",
     "seed:personas": "tsx --conditions=react-server --env-file=.env.local scripts/seed-personas.mts",
     "test:e2e": "playwright test",
+    "eval:host": "tsx --conditions=react-server --env-file=.env.local scripts/eval-host.mts",
     "r2:orphans": "tsx --conditions=react-server --env-file=.env.local scripts/r2-orphans.mts",
     "test:matching": "tsx --conditions=react-server --env-file=.env.local scripts/test-matching.mts",
     "test:personas": "tsx --conditions=react-server --env-file=.env.local scripts/test-personas.mts",

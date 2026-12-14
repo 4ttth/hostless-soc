@@ -17,6 +17,7 @@ import { PhotoDialog } from "./photo-dialog";
 import { PollCard } from "./poll-card";
 import { MessageActionsSheet, type ActionTarget } from "./message-actions";
 import { HeldNotice } from "./held-notice";
+import { RateHost } from "./rate-host";
 import { SuggestionCard, type SuggestionData } from "./suggestion-card";
 
 export type { ChatMessage };
@@ -37,6 +38,7 @@ export function Chat({
   intro,
   dock,
   ideas = {},
+  ratings = {},
   viewerId,
   members: initialMembers,
   initialMessages,
@@ -50,6 +52,8 @@ export function Chat({
   dock?: ReactNode;
   /** F6: "Idea spotted" cards, keyed by the message that floated the idea. */
   ideas?: Record<number, SuggestionData>;
+  /** F8: the viewer's ratings of host replies. */
+  ratings?: Record<number, boolean>;
   viewerId: string;
   members: ChatMember[];
   initialMessages: ChatMessage[];
@@ -241,6 +245,7 @@ export function Chat({
                 fresh={arrived.has(m.id)}
                 onActions={(t) => setActionTarget(t)}
                 idea={ideas[m.id]}
+                rating={ratings[m.id] ?? null}
                 viewerPerson={{ id: viewerId, name: "You", avatarUrl: members.get(viewerId)?.avatarUrl ?? null, hue: hueOf(viewerId) }}
                 onEditHeld={(body) => {
                   setMessages((ms) => ms.filter((x) => x.id !== m.id));
@@ -355,6 +360,7 @@ function MessageItem({
   onEditHeld,
   idea,
   viewerPerson,
+  rating,
 }: {
   message: ChatMessage;
   sender?: ChatMember;
@@ -368,6 +374,7 @@ function MessageItem({
   onActions: (t: ActionTarget) => void;
   onEditHeld: (body: string) => void;
   idea?: SuggestionData;
+  rating: boolean | null;
   viewerPerson: { id: string; name: string; avatarUrl: string | null; hue: string };
 }) {
   const time = timeFmt.format(new Date(message.created_at));
@@ -403,6 +410,7 @@ function MessageItem({
           </p>
           {message.poll_id && <PollCard pollId={message.poll_id} viewerId={viewerId} />}
           {message.event_id && !message.poll_id && <EventCard eventId={message.event_id} viewerId={viewerId} />}
+          {action?.label === "Replied" && <RateHost messageId={message.id} initial={rating} />}
         </div>
       </li>
     );
