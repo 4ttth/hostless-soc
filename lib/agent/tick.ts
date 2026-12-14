@@ -7,7 +7,7 @@ import { AiPausedError, canSpend, detectLoop, pauseCommunity, setGlobalKill } fr
 import { withAiScope } from "@/lib/ai/scope";
 import { linkPromotionsToEvent, pendingPromotions } from "@/lib/plans/data";
 import { reviewPendingRequests } from "@/lib/groups/review";
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { agent_actions, agent_runs, communities, community_memory, messages, nowIso, safety_flags } from "@/db/schema";
 import { insertAction } from "@/lib/data/actions";
 import { loadEventsDetailed, loadMembers } from "@/lib/data/community";
@@ -16,6 +16,7 @@ import { insertMessage } from "@/lib/data/messages";
 import { guardOutboundText } from "@/lib/personas/guard";
 import { publishTyping } from "@/lib/live/publish";
 import { getDb } from "@/lib/db";
+import { HOST_MENTION } from "@/lib/chat/mentions";
 import { demoModeOn, getSetting } from "@/lib/config";
 import { AVAILABILITY, type AvailabilitySlot } from "@/lib/taxonomy";
 import { HOST_CHAT_LANE_NOTE, HOST_SYSTEM_PROMPT, hostUserTurn, type HostContext } from "./prompts";
@@ -83,13 +84,15 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
   const db = await getDb();
   if (!(await tryLockCommunity(communityId, LOCK_SECONDS))) return { communityId, outcome: "skipped", detail: "locked or paused" };
 
-  const [run] = await db.insert(agent_runs).values({ community_id: communityId, started_at: nowIso() }).returning({ id: agent_runs.id });
+  const startedAt = nowIso();
+  const [run] = await db.insert(agent_runs).values({ community_id: communityId, started_at: startedAt }).returning({ id: agent_runs.id });
   const runId = run.id;
   let tokens = 0;
   let thinking = false;
   // Mention turns: the safety pass started alongside the turn, and whether it flagged anything.
   let safetyInFlight: Promise<SafetyPassResult | null> | null = null;
   let followUp = false;
+  let followUpOpts: HostTickOptions = {};
   /** Waits for a safety pass started alongside the turn (at most once), then posts any public-venue reminder. */
   const settleSafety = async () => {
     if (!safetyInFlight) return;
@@ -452,14 +455,40 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
   } finally {
     if (thinking) await publishTyping(communityId, "host", false);
     await unlockCommunity(communityId);
-    // A mention turn answered before its safety pass finished, and the pass flagged something:
-    // take another turn now (on Muse Spark, since flags are open) instead of waiting for the heartbeat.
+    // Take another turn now instead of waiting for the heartbeat when:
+    // - a mention turn answered before its safety pass finished, and the pass flagged something
+    //   (the next turn sees the open flags, so it acts on them on the full lane), or
+    // - someone wrote "@Host" while this turn held the lock: their own turn was skipped as "locked",
+    //   so without this the question would wait for the next heartbeat.
+    if (!followUp && (await mentionedSince(communityId, startedAt).catch(() => false))) {
+      followUp = true;
+      followUpOpts = { trigger: "mention" };
+    }
     if (followUp) {
-      const next = () => runHostTick(communityId, defer).then(() => undefined);
+      const next = () => runHostTick(communityId, defer, followUpOpts).then(() => undefined);
       if (defer) defer(next);
       else await next();
     }
   }
+}
+
+/** Did a member call the host ("@Host") in a visible message posted after `since`? */
+async function mentionedSince(communityId: string, since: string): Promise<boolean> {
+  const db = await getDb();
+  const rows = await db
+    .select({ body: messages.body })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.community_id, communityId),
+        eq(messages.sender_type, "member"),
+        eq(messages.status, "visible"),
+        gt(messages.created_at, since),
+      ),
+    )
+    .orderBy(desc(messages.created_at))
+    .limit(20);
+  return rows.some((r) => HOST_MENTION.test(r.body));
 }
 
 type OpenFlagRow = { id: string; target_id: string; flag_type: string; severity: string };
