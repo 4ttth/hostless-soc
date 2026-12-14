@@ -1,5 +1,6 @@
 import "server-only";
 import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { INVITE_DAYS } from "@/constants/invites";
 import { app_config, communities, group_waitlist, invite_links, memberships, nowIso, profiles } from "@/db/schema";
 import { track } from "@/lib/analytics/track";
 import { isMember } from "@/lib/authz";
@@ -15,7 +16,6 @@ import { appUrl, enqueueEmail } from "@/lib/notify/outbox";
 
 export class FormingError extends Error {}
 
-const INVITE_DAYS = 14;
 const widenKey = (id: string) => `widen:${id}`;
 
 export async function humanCount(communityId: string): Promise<number> {
@@ -82,6 +82,18 @@ export async function inviteLinkFor(userId: string, communityId: string): Promis
   const code = live?.code ?? (await createInvite(communityId, userId));
   await track("invite_link_created", {}, { userId, communityId });
   return appUrl(`/i/${code}`);
+}
+
+/** The group a still-valid invite code leads to, for "You're invited to …" before sign-in. */
+export async function peekInvite(code: string): Promise<{ groupName: string } | null> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ name: communities.name, expires_at: invite_links.expires_at, uses: invite_links.uses, max_uses: invite_links.max_uses })
+    .from(invite_links)
+    .innerJoin(communities, eq(communities.id, invite_links.community_id))
+    .where(eq(invite_links.code, code));
+  if (!row || Date.parse(row.expires_at) < Date.now() || row.uses >= row.max_uses) return null;
+  return { groupName: row.name };
 }
 
 /** Opens an invite: joins the group (idempotent) and returns its id. */
