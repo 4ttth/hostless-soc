@@ -14,7 +14,8 @@ Built from the product's design system ([DESIGN.md](../DESIGN.md), "Firefly Flow
 | `favicon` | `favicon.ico` (16/32/48), `favicon.svg`, apple-touch-icon, 192/512, maskable, badge, pinned-tab SVG, `site.webmanifest`, `head-snippet.html` |
 | `assets` | `brand.css` (all tokens as CSS variables), `mockup.css`, Geist + Geist Mono variable fonts (SIL OFL) |
 | `templates/social` | Link preview 1200×630, X header, LinkedIn banner, two 1080² posts, 1080×1920 story invite, avatar |
-| `templates/print` | Business card front/back, A4 letterhead, A3 poster, meetup name badge |
+| `templates/print` | Business card front/back, A4 letterhead, A4 one-page system summary (SSECKA logo), A3 poster, meetup name badge |
+| `assets/partner` | SSECKA IT Solutions logos (copied from the SSECKA brand kit) for co-branded documents |
 | `templates/slides` | 16:9 deck (6 layouts), video-call background |
 | `templates/email` | Table-based meetup email, signature |
 | `exports` | Rendered PNGs and PDFs of every template (deck, poster, letterhead) |

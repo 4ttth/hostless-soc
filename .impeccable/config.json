@@ -41,6 +41,15 @@
         ],
         "createdAt": "2026-12-14T18:55:58.459Z",
         "reason": "The phrase is a deliberate 'Don't say' counter-example in the voice section"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "brand/templates/print/system-summary.html"
+        ],
+        "createdAt": "2026-12-14T22:30:09.539Z",
+        "reason": "Claude: A4 print one-pager at 96dpi; 11-12px is 8.5-9pt print body, same scale as the other print templates"
       }
     ]
   }
