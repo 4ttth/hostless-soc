@@ -32,12 +32,13 @@ export async function sendMessage(communityId: string, body: string) {
   if (!uuid.safeParse(communityId).success || typeof body !== "string") return { error: "Message not sent. Try again." };
   try {
     const message = await postMemberMessage(viewer, communityId, body);
-    // "@Host" gets an answer now instead of at the next heartbeat. The community lock prevents
-    // overlapping turns, and the host's own limits (hourly actions, daily tokens) still apply.
+    // "@Host" gets an answer now instead of at the next heartbeat, with the safety pass running
+    // alongside it (see HostTickOptions). The community lock prevents overlapping turns, and the
+    // host's own limits (hourly actions, daily tokens) still apply.
     // F6: an activity idea in chat becomes an "Idea spotted" card.
     if (message.status === "visible") after(() => maybeSpotIdea(communityId, viewer, message.id, message.body));
     if (message.status === "visible" && HOST_MENTION.test(message.body)) {
-      after(() => runHostTick(communityId, (task) => after(task)).then(() => undefined));
+      after(() => runHostTick(communityId, (task) => after(task), { trigger: "mention" }).then(() => undefined));
     }
     return { message };
   } catch (err) {

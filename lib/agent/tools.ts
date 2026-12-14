@@ -142,6 +142,13 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = TOOL_NAMES.map((name) => {
   return { name, description: descriptions[name], parameters };
 });
 
+/**
+ * The host's quick chat turns (the fast model) get only these. Planning (propose_event, create_poll)
+ * and safety (flag_content, remove_message) stay with the full turn on Muse Spark.
+ */
+export const CHAT_LANE_TOOLS: readonly ToolName[] = ["post_message", "introduce_members", "start_topic", "send_reminder", "update_memory"];
+export const CHAT_LANE_TOOL_DEFINITIONS: ToolDefinition[] = TOOL_DEFINITIONS.filter((t) => (CHAT_LANE_TOOLS as string[]).includes(t.name));
+
 /** Tools that speak in chat and so respect the host's minimum gap between messages. */
 const CHATTY: ToolName[] = ["post_message", "start_topic", "create_poll", "propose_event", "send_reminder"];
 

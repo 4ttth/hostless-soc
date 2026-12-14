@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSignals, worthATurn, type SignalInput, type SignalMessage } from "./signals";
+import { computeSignals, hostLane, worthATurn, type SignalInput, type SignalMessage } from "./signals";
 
 const MIN = 60_000;
 const now = Date.parse("2026-10-30T10:00:00Z");
@@ -165,5 +165,24 @@ describe("worthATurn", () => {
   it("skips quiet, healthy communities", () => {
     const s = computeSignals(input({ messages: [msg(1, 5, { isPersona: false }), msg(2, 4)] }));
     expect(worthATurn(s, false)).toBe(false);
+  });
+});
+
+describe("hostLane", () => {
+  const quiet = { eventPlanningDue: false, eventRequested: false };
+  const none = { hasOpenSafetyFlags: false, pendingPromotions: 0 };
+
+  it("sends plain chat turns (answers, welcomes, topics) to the fast lane", () => {
+    expect(hostLane(quiet, none)).toBe("chat");
+  });
+
+  it("keeps planning on the full lane", () => {
+    expect(hostLane({ ...quiet, eventPlanningDue: true }, none)).toBe("full");
+    expect(hostLane({ ...quiet, eventRequested: true }, none)).toBe("full");
+    expect(hostLane(quiet, { ...none, pendingPromotions: 1 })).toBe("full");
+  });
+
+  it("keeps safety work on the full lane", () => {
+    expect(hostLane(quiet, { ...none, hasOpenSafetyFlags: true })).toBe("full");
   });
 });
