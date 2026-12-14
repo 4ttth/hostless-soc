@@ -1,0 +1,204 @@
+<!doctype html>
+<!--
+  One-page system summary (A4, prints to PDF).
+  Logo: SSECKA IT Solutions (assets/partner). Design: Hostless "Firefly Flow" (assets/brand.css).
+
+  How to use
+  - Replace the text inside each section; keep the header, the section order and the footer.
+  - Swap the system mark (img.sys-mark) for the system's own mark, or delete it.
+  - Figures (dates, versions, counts) go in .mono. Words never do.
+  - Keep it to one page: if it overflows, cut words, not type size.
+  - Print: Chrome > Print > Save as PDF, A4, margins None, background graphics on.
+-->
+<html lang="en"><head><meta charset="utf-8">
+<title>System summary</title>
+<link rel="stylesheet" href="../../assets/brand.css">
+<style>
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff; }
+  body { width: 794px; height: 1123px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 794px; height: 1123px; padding: 48px 56px 40px; display: flex; flex-direction: column;
+    background: var(--ground); position: relative; overflow: hidden; }
+
+  /* Header: SSECKA logo + document meta */
+  header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px;
+    border-bottom: 1px solid var(--seam); }
+  header .logo { height: 40px; width: auto; display: block; }
+  header .meta { display: grid; grid-template-columns: auto auto; column-gap: 14px; row-gap: 3px;
+    font-size: 11px; line-height: 1.45; color: var(--ink-3); text-align: right; }
+  header .meta b { font-weight: 400; color: var(--ink-2); text-align: left; }
+  header .meta .mono { color: var(--ink); }
+
+  /* Title block */
+  .title { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; padding: 24px 0 20px; }
+  .eyebrow { font-size: 12px; gap: 8px; }
+  .name { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+  .sys-mark { width: 44px; height: 44px; }
+  h1 { font-size: 36px; font-weight: 600; line-height: 1.06; letter-spacing: -0.035em; }
+  .lede { margin-top: 12px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); max-width: 54ch; }
+  .chips { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .chip { border: 1px solid var(--seam); border-radius: 9999px; padding: 4px 12px; font-size: 11.5px;
+    color: var(--ink); background: var(--raised); white-space: nowrap; }
+  .chip.on { background: var(--host); border-color: var(--host); color: var(--on-host); font-weight: 600; }
+
+  /* Key figures strip */
+  .figs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--seam);
+    border-bottom: 1px solid var(--seam); }
+  .fig { padding: 12px 16px 12px 0; }
+  .fig + .fig { padding-left: 16px; border-left: 1px solid var(--seam); }
+  .fig .n { font-family: var(--mono); font-feature-settings: "tnum"; letter-spacing: -0.02em;
+    font-size: 22px; line-height: 1.1; }
+  .fig .l { margin-top: 4px; font-size: 11px; line-height: 1.4; color: var(--ink-2); }
+
+  /* Body grid */
+  .grid { display: grid; grid-template-columns: 1.08fr 1fr; column-gap: 36px; margin-top: 22px; flex: 1; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  h2 { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--seam); }
+  h2 .tile { width: 20px; height: 20px; border-radius: 6px; font-family: var(--mono); font-size: 10.5px; font-weight: 400; }
+  p.txt { margin-top: 10px; font-size: 12px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+  p.txt strong { color: var(--ink); font-weight: 600; }
+
+  /* Feed-style rows (capabilities, safety) */
+  .rows { margin-top: 2px; }
+  .row { display: grid; grid-template-columns: 1fr; padding: 8px 0; border-bottom: 1px solid var(--seam); }
+  .row:last-child { border-bottom: 0; }
+  .row b { font-size: 12px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+  .row span { font-size: 11.5px; line-height: 1.5; color: var(--ink-2); }
+  .row.guard b { color: var(--guard-ink); }
+
+  /* Key/value table (stack) */
+  .kv { margin-top: 4px; display: grid; grid-template-columns: 96px 1fr; font-size: 11.5px; line-height: 1.45; }
+  .kv dt { padding: 6px 0; color: var(--ink-3); border-bottom: 1px solid var(--seam); }
+  .kv dd { padding: 6px 0; color: var(--ink); border-bottom: 1px solid var(--seam); }
+  .kv dt:nth-last-of-type(1), .kv dd:last-of-type { border-bottom: 0; }
+
+  /* Flow (architecture in one line of steps) */
+  .flow { margin-top: 10px; display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; font-size: 11px; }
+  .flow .step { border: 1px solid var(--seam); background: var(--raised); border-radius: 9999px; padding: 3px 9px; color: var(--ink); white-space: nowrap; }
+  .flow .step.host { background: color-mix(in oklab, var(--host) 22%, var(--raised)); border-color: color-mix(in oklab, var(--host) 60%, var(--seam)); color: var(--on-host); }
+  .flow .to { color: var(--ink-3); }
+
+  /* Status list */
+  .status { margin-top: 4px; }
+  .status .row { grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px; }
+  .status .row .mono { font-size: 11px; color: var(--ink-3); }
+  .status .row .state { font-size: 11px; color: var(--host-ink); font-weight: 600; }
+  .status .row .state.next { color: var(--ink-3); font-weight: 400; }
+
+  footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--seam); display: flex;
+    justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--ink-3); }
+  footer .by { display: flex; align-items: center; gap: 8px; }
+  footer .by img { height: 14px; width: auto; }
+</style></head>
+<body><div class="page">
+
+  <!-- HEADER: SSECKA logo, document meta. Edit the meta values only. -->
+  <header>
+    <img class="logo" src="../../assets/partner/ssecka-horizontal-descriptor-full-colour.svg" alt="SSECKA IT Solutions">
+    <div class="meta">
+      <b>System summary</b><span class="mono">SSK-SYS-001</span>
+      <b>Version</b><span class="mono">1.0</span>
+      <b>Date</b><span class="mono">15 Dec 2026</span>
+    </div>
+  </header>
+
+  <!-- TITLE: system name, one-line purpose, status chips -->
+  <section class="title">
+    <div>
+      <span class="eyebrow"><span class="dot"></span>Prepared for Holy Angel University School of Computing</span>
+      <div class="name">
+        <img class="sys-mark" src="../../logo/svg/hostless-mark.svg" alt="">
+        <h1>Hostless</h1>
+      </div>
+      <p class="lede">Communities run by an AI host, safe to meet in person. Hostless places people into small local groups by interests and city, and an AI host runs each one with no human admin.</p>
+    </div>
+    <div class="chips">
+      <span class="chip on">Live demo</span>
+      <span class="chip">Web, phone first</span>
+      <span class="chip">Cloudflare Workers</span>
+    </div>
+  </section>
+
+  <!-- KEY FIGURES: four facts, numbers in mono. Use only figures you can prove. -->
+  <section class="figs">
+    <div class="fig"><div class="n">1</div><div class="l">Cloudflare Worker runs the whole system</div></div>
+    <div class="fig"><div class="n">17</div><div class="l">Database tables in D1</div></div>
+    <div class="fig"><div class="n">6–12</div><div class="l">Seats per meetup, with a waitlist</div></div>
+    <div class="fig"><div class="n">1 min</div><div class="l">Host heartbeat for background jobs</div></div>
+  </section>
+
+  <div class="grid">
+    <div class="col">
+
+      <section>
+        <h2><span class="tile">1</span>What it does</h2>
+        <p class="txt">Members sign up with their <strong>interests, city and usual free times</strong> and are matched into a small local community. The AI host welcomes them, starts conversations, plans meetups end to end and keeps everyone safe. <strong>Every decision is logged with its reason</strong> and shown in a live activity feed.</p>
+      </section>
+
+      <section>
+        <h2><span class="tile">2</span>Key capabilities</h2>
+        <div class="rows">
+          <div class="row"><b>Meetup planning</b><span>Proposes times and public venues, runs the poll, confirms, sends invites, reminders and a follow-up.</span></div>
+          <div class="row"><b>Verified venues</b><span>Checks venues against OpenStreetMap or a cited web source, and labels anything unverified.</span></div>
+          <div class="row"><b>Transparent host</b><span>Each host action appears in the feed with an icon, a label and its reason. Blocked actions are shown as blocked.</span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="tile">3</span>Safety and privacy</h2>
+        <div class="rows">
+          <div class="row guard"><b>Scam holds</b><span>Suspicious messages are held before anyone sees them, then removed or released.</span></div>
+          <div class="row guard"><b>Photo privacy</b><span>Faces of members who opted out of photos are blurred.</span></div>
+          <div class="row guard"><b>Honest labels</b><span>Simulated members, unverified venues and demo controls are labelled.</span></div>
+        </div>
+      </section>
+
+    </div>
+    <div class="col">
+
+      <section>
+        <h2><span class="tile">4</span>How it works</h2>
+        <div class="flow">
+          <span class="step">Browser</span><span class="to">→</span>
+          <span class="step">Worker</span><span class="to">→</span>
+          <span class="step host">AI host agent</span><span class="to">→</span>
+          <span class="step">D1 · R2</span>
+        </div>
+        <p class="txt">Chat is live over WebSockets, one Durable Object per community. Each host turn runs a safety pass, then the event lifecycle, then one tool call; a scheduled job drives the host when chat is quiet.</p>
+      </section>
+
+      <section>
+        <h2><span class="tile">5</span>Technology</h2>
+        <dl class="kv">
+          <dt>Interface</dt><dd>Next.js App Router on vinext, TypeScript, Tailwind</dd>
+          <dt>Runtime</dt><dd>Cloudflare Workers, Durable Objects, Cron Triggers</dd>
+          <dt>Data</dt><dd>D1 (SQLite, Drizzle ORM), R2 for media</dd>
+          <dt>Sign-in</dt><dd>Better Auth, email and anonymous demo</dd>
+          <dt>AI models</dt><dd>Muse Spark, Muse Image, SAM 3.1</dd>
+          <dt>Email</dt><dd>Cloudflare Email Sending</dd>
+        </dl>
+      </section>
+
+      <section>
+        <h2><span class="tile">6</span>Status</h2>
+        <div class="status rows">
+          <div class="row"><b>Core host, chat and meetups</b><span class="state">Done</span></div>
+          <div class="row"><b>Safety and photo privacy</b><span class="state">Done</span></div>
+          <div class="row"><b>Group onboarding and weekly planner</b><span class="state">Done</span></div>
+          <div class="row"><b>Hackathon demo</b><span class="state next">Next</span></div>
+        </div>
+      </section>
+
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span class="by"><img src="../../assets/partner/ssecka-symbol-full-colour.svg" alt="">Prepared by SSECKA IT Solutions</span>
+    <span>Contact: Name, role · you@example.com</span>
+    <span class="mono">1 / 1</span>
+  </footer>
+
+</div></body></html>
