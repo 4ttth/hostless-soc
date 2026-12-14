@@ -18,6 +18,7 @@ import {
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { fetchEvent, rsvp as sendRsvp } from "@/app/actions/chat";
+import { RemindRow } from "./remind-row";
 import { safeMapsUrl } from "@/lib/venues/checks";
 import { usePreloadedCards, type EventData, type EventRsvp } from "./card-data";
 import { useLiveEvents } from "./live";
@@ -197,6 +198,7 @@ export function EventCard({ eventId, viewerId }: { eventId: string; viewerId: st
               </span>
               {mine === "waitlist" && <span>· you&apos;re on the waitlist and move up if a spot opens</span>}
             </p>
+            {mine === "going" && event.status === "scheduled" && <RemindRow eventId={eventId} />}
           </>
         ) : (
           <p className="flex items-center gap-2 text-xs text-ink-3">

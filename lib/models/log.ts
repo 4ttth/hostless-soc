@@ -1,5 +1,6 @@
 import "server-only";
 import { model_calls } from "@/db/schema";
+import { guardSpend, recordUsage } from "@/lib/ai/budget";
 import { getDb } from "@/lib/db";
 
 // Records every model call for the admin statistics. Never fails or slows the call much: one small
@@ -24,11 +25,14 @@ async function write(entry: typeof model_calls.$inferInsert) {
 }
 
 /** Runs a model call and logs it, with tokens taken from the result when it has usage. */
-export async function logged<T>(meta: CallLog, call: () => Promise<T>, usageOf: (r: T) => Usage | undefined): Promise<T> {
+export async function logged<T>(meta: CallLog, call: () => Promise<T>, usageOf: (r: T) => Usage | undefined, estTokens = 2000): Promise<T> {
+  // F4: the spending guard is checked before, and the spend counted after, every model call.
+  await guardSpend(estTokens);
   const started = Date.now();
   try {
     const result = await call();
     const usage = usageOf(result);
+    if (usage) await recordUsage(meta.model, usage.inputTokens, usage.outputTokens);
     await write({
       ...meta,
       route: meta.route.slice(0, 60),

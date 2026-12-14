@@ -103,6 +103,10 @@ export const profiles = sqliteTable(
   (t) => [check("profiles_name_len", sql`length(${t.display_name}) between 1 and 40`)],
 );
 
+export const HOST_STATE = ["active", "resting"] as const;
+export const HOST_REST_REASONS = ["cap", "loop", "global", "manual"] as const;
+export type HostRestReason = (typeof HOST_REST_REASONS)[number];
+
 export const communities = sqliteTable(
   "communities",
   {
@@ -127,6 +131,17 @@ export const communities = sqliteTable(
     simulation_enabled: bool("simulation_enabled").notNull().default(true),
     personas_next_at: text("personas_next_at"),
     host_next_at: text("host_next_at"),
+    /** F4: 'resting' when the spending guard paused the host (cap, loop, kill switch). Chat and safety keep working. */
+    host_state: text("host_state", { enum: HOST_STATE }).notNull().default("active"),
+    host_state_reason: text("host_state_reason", { enum: HOST_REST_REASONS }),
+    /** A cap pause lifts at the next Manila midnight; a loop pause waits for an admin (null). */
+    host_resting_until: text("host_resting_until"),
+    /** F1: 'forming' until `threshold` real people have joined. */
+    status: text("status", { enum: ["forming", "active"] }).notNull().default("active"),
+    threshold: integer("threshold").notNull().default(4),
+    /** F10: 0-100 energy score and its one-word label, refreshed hourly. */
+    energy: integer("energy").notNull().default(0),
+    energy_label: text("energy_label"),
     created_at: createdAt(),
   },
   (t) => [uniqueIndex("communities_one_sandbox_per_user").on(t.sandbox_owner), index("communities_city_idx").on(t.city)],
@@ -243,6 +258,10 @@ export const events = sqliteTable(
     /** [{starts_at, venue}] aligned with the poll's options. */
     options: json<unknown[]>("options").notNull().default([]),
     confirmed_option: integer("confirmed_option"),
+    /** F2: bumped on every change so calendar entries update in place (ICS SEQUENCE). */
+    ics_sequence: integer("ics_sequence").notNull().default(0),
+    /** F9: 4-digit code shown at the meetup; members enter it to check in. */
+    checkin_code: text("checkin_code"),
     created_at: createdAt(),
   },
   (t) => [index("events_community_idx").on(t.community_id, t.starts_at)],
@@ -540,4 +559,406 @@ export const notify_state = sqliteTable(
     last_message_push_at: text("last_message_push_at").notNull(),
   },
   (t) => [primaryKey({ columns: [t.user_id, t.community_id] })],
+);
+
+// ---------------------------------------------------------------- Platform (roadmap Phase 0)
+
+/** Product analytics (H7). Props are small JSON; never message text or personal details. */
+export const analytics_events = sqliteTable(
+  "analytics_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    user_id: text("user_id"),
+    community_id: text("community_id"),
+    props: json<Record<string, unknown>>("props").notNull().default({}),
+    created_at: createdAt(),
+  },
+  (t) => [index("analytics_events_name_idx").on(t.name, t.created_at), index("analytics_events_created_idx").on(t.created_at)],
+);
+
+export const JOB_STATUS = ["queued", "running", "done", "failed"] as const;
+
+/** Durable background jobs (R2 purge, etc.), drained by the Worker's cron. Retries with backoff. */
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: id(),
+    kind: text("kind").notNull(),
+    payload: json<Record<string, unknown>>("payload").notNull().default({}),
+    status: text("status", { enum: JOB_STATUS }).notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    run_after: stamp("run_after"),
+    last_error: text("last_error"),
+    created_at: createdAt(),
+    finished_at: text("finished_at"),
+  },
+  (t) => [index("jobs_due_idx").on(t.status, t.run_after)],
+);
+
+// ---------------------------------------------------------------- F4: AI spending guard
+
+export const AI_BUCKETS = ["host", "safety", "persona", "other"] as const;
+export type AiBucket = (typeof AI_BUCKETS)[number];
+
+/**
+ * Tokens per community, Manila day, model and bucket. Every model call adds to its row (lib/ai/budget.ts).
+ * community_id is '' for calls outside a community (onboarding, scripts), so the unique key upserts.
+ */
+export const token_usage = sqliteTable(
+  "token_usage",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    community_id: text("community_id").notNull().default(""),
+    day: text("day").notNull(),
+    model: text("model").notNull(),
+    bucket: text("bucket", { enum: AI_BUCKETS }).notNull().default("other"),
+    input_tokens: integer("input_tokens").notNull().default(0),
+    output_tokens: integer("output_tokens").notNull().default(0),
+    calls: integer("calls").notNull().default(0),
+    cost_usd: real("cost_usd").notNull().default(0),
+    updated_at: stamp("updated_at"),
+  },
+  (t) => [
+    uniqueIndex("token_usage_unique").on(t.community_id, t.day, t.model, t.bucket),
+    index("token_usage_day_idx").on(t.day, t.bucket),
+  ],
+);
+
+/** Spending controls: 'global_kill', 'cap:<communityId>'. Changes are audited (admin_audit). */
+export const ai_controls = sqliteTable("ai_controls", {
+  key: text("key").primaryKey(),
+  value: json<Record<string, unknown>>("value").notNull(),
+  updated_at: stamp("updated_at"),
+});
+
+export const AI_INCIDENT_KINDS = ["cap", "loop", "spike", "manual", "global"] as const;
+
+export const ai_incidents = sqliteTable(
+  "ai_incidents",
+  {
+    id: id(),
+    community_id: text("community_id").references(() => communities.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: AI_INCIDENT_KINDS }).notNull(),
+    detail: json<Record<string, unknown>>("detail").notNull().default({}),
+    opened_at: stamp("opened_at"),
+    resolved_at: text("resolved_at"),
+    resolved_by: text("resolved_by"),
+  },
+  (t) => [index("ai_incidents_open_idx").on(t.resolved_at, t.opened_at), index("ai_incidents_community_idx").on(t.community_id, t.kind)],
+);
+
+// ---------------------------------------------------------------- Email outbox (F4 alerts, F2 reminders)
+
+export const OUTBOX_STATUS = ["queued", "sent", "failed", "skipped"] as const;
+
+/**
+ * Every email goes through here: one row per message, dedupe_key makes sends idempotent (a retry
+ * or a second trigger never mails twice). Drained every minute (lib/notify/outbox.ts).
+ */
+export const outbox = sqliteTable(
+  "outbox",
+  {
+    id: id(),
+    user_id: text("user_id").references(() => profiles.id, { onDelete: "cascade" }),
+    /** Set for recipients who aren't members (the owner's alert address, from env). */
+    to_email: text("to_email"),
+    kind: text("kind").notNull(),
+    payload: json<Record<string, unknown>>("payload").notNull().default({}),
+    dedupe_key: text("dedupe_key").notNull().unique(),
+    status: text("status", { enum: OUTBOX_STATUS }).notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    send_after: stamp("send_after"),
+    sent_at: text("sent_at"),
+    /** 'cloudflare' (Email Sending) or 'preview' (kept for the admin Outbox page only). */
+    transport: text("transport"),
+    subject: text("subject"),
+    last_error: text("last_error"),
+    created_at: createdAt(),
+  },
+  (t) => [index("outbox_due_idx").on(t.status, t.send_after), index("outbox_user_idx").on(t.user_id, t.created_at)],
+);
+
+// ---------------------------------------------------------------- F3: report, block, appeal
+
+export const REPORT_REASONS = ["scam", "harassment", "unsafe_meetup", "spam", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const reports = sqliteTable(
+  "reports",
+  {
+    id: id(),
+    reporter_id: text("reporter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    target_user_id: text("target_user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    message_id: integer("message_id"),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    reason: text("reason", { enum: REPORT_REASONS }).notNull(),
+    note: text("note"),
+    status: text("status", { enum: ["open", "actioned", "dismissed"] }).notNull().default("open"),
+    created_at: createdAt(),
+    reviewed_by: text("reviewed_by"),
+    reviewed_at: text("reviewed_at"),
+  },
+  (t) => [
+    index("reports_target_idx").on(t.community_id, t.target_user_id, t.created_at),
+    index("reports_status_idx").on(t.status, t.created_at),
+    uniqueIndex("reports_once_per_message").on(t.reporter_id, t.target_user_id, t.message_id),
+    check("reports_note_len", sql`${t.note} is null or length(${t.note}) <= 500`),
+  ],
+);
+
+export const blocks = sqliteTable(
+  "blocks",
+  {
+    blocker_id: text("blocker_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    blocked_id: text("blocked_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.blocker_id, t.blocked_id] }), index("blocks_blocked_idx").on(t.blocked_id)],
+);
+
+export const APPEAL_STATUS = ["pending_ai", "pending_human", "restored", "upheld"] as const;
+
+export const appeals = sqliteTable(
+  "appeals",
+  {
+    id: id(),
+    message_id: integer("message_id").notNull().unique(),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    status: text("status", { enum: APPEAL_STATUS }).notNull().default("pending_ai"),
+    ai_verdict: json<Record<string, unknown> | null>("ai_verdict"),
+    created_at: createdAt(),
+    decided_at: text("decided_at"),
+    decided_by: text("decided_by"),
+  },
+  (t) => [index("appeals_status_idx").on(t.status, t.created_at)],
+);
+
+// ---------------------------------------------------------------- F1: group still forming
+
+export const invite_links = sqliteTable(
+  "invite_links",
+  {
+    code: text("code").primaryKey(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    created_by: text("created_by").references(() => profiles.id, { onDelete: "set null" }),
+    uses: integer("uses").notNull().default(0),
+    max_uses: integer("max_uses").notNull().default(20),
+    expires_at: text("expires_at").notNull(),
+    created_at: createdAt(),
+  },
+  (t) => [index("invite_links_community_idx").on(t.community_id)],
+);
+
+/** "Or wait smarter": people waiting for a better-matched group in their city. */
+export const group_waitlist = sqliteTable("group_waitlist", {
+  user_id: text("user_id")
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  community_id: text("community_id").references(() => communities.id, { onDelete: "set null" }),
+  city: text("city").notNull(),
+  interests: json<string[]>("interests").notNull().default([]),
+  created_at: createdAt(),
+  notified_at: text("notified_at"),
+});
+
+// ---------------------------------------------------------------- F2: reminders outside the app
+
+export const notification_prefs = sqliteTable("notification_prefs", {
+  user_id: text("user_id")
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  email_confirmed: bool("email_confirmed").notNull().default(true),
+  email_day_before: bool("email_day_before").notNull().default(true),
+  email_2h: bool("email_2h").notNull().default(true),
+  email_changes: bool("email_changes").notNull().default(true),
+  digest_weekly: bool("digest_weekly").notNull().default(false),
+  unsub_token: text("unsub_token")
+    .notNull()
+    .unique()
+    .$defaultFn(() => crypto.randomUUID().replace(/-/g, "")),
+  updated_at: stamp("updated_at"),
+});
+
+// ---------------------------------------------------------------- F5: week ahead
+
+/** How a member plans to get to a meetup (private to them). */
+export const trip_plans = sqliteTable(
+  "trip_plans",
+  {
+    event_id: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    mode: text("mode", { enum: ["walk", "jeepney", "ride", "with_friend"] }).notNull(),
+    leave_at: text("leave_at").notNull(),
+    with_user_id: text("with_user_id"),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.event_id, t.user_id] })],
+);
+
+/**
+ * Plan ideas for the week (from the weekly planner or F6 idea detection). Members say "I'm in";
+ * at quorum the host turns it into a real meetup (events + event_rsvps own attendance from then on).
+ */
+export const plan_suggestions = sqliteTable(
+  "plan_suggestions",
+  {
+    id: id(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    week_start: text("week_start").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail"),
+    day_label: text("day_label"),
+    source: text("source", { enum: ["planner", "chat"] }).notNull().default("planner"),
+    source_message_id: integer("source_message_id"),
+    status: text("status", { enum: ["open", "promoted", "dismissed"] }).notNull().default("open"),
+    event_id: text("event_id"),
+    created_by: text("created_by"),
+    created_at: createdAt(),
+  },
+  (t) => [index("plan_suggestions_community_idx").on(t.community_id, t.week_start)],
+);
+
+export const plan_responses = sqliteTable(
+  "plan_responses",
+  {
+    suggestion_id: text("suggestion_id")
+      .notNull()
+      .references(() => plan_suggestions.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    response: text("response", { enum: ["in", "out"] }).notNull(),
+    updated_at: stamp("updated_at"),
+  },
+  (t) => [primaryKey({ columns: [t.suggestion_id, t.user_id] })],
+);
+
+// ---------------------------------------------------------------- F7: daily icebreakers
+
+export const icebreakers = sqliteTable(
+  "icebreakers",
+  {
+    id: id(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+    prompt: text("prompt").notNull(),
+    kind: text("kind", { enum: ["text", "photo", "poll"] }).notNull().default("text"),
+    options: json<string[]>("options").notNull().default([]),
+    created_at: createdAt(),
+  },
+  (t) => [uniqueIndex("icebreakers_one_per_day").on(t.community_id, t.day)],
+);
+
+export const icebreaker_answers = sqliteTable(
+  "icebreaker_answers",
+  {
+    icebreaker_id: text("icebreaker_id")
+      .notNull()
+      .references(() => icebreakers.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    body: text("body"),
+    option_index: integer("option_index"),
+    hearts: json<string[]>("hearts").notNull().default([]),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.icebreaker_id, t.user_id] }), check("icebreaker_answer_len", sql`${t.body} is null or length(${t.body}) <= 280`)],
+);
+
+// ---------------------------------------------------------------- F8: rate the host
+
+export const message_feedback = sqliteTable(
+  "message_feedback",
+  {
+    message_id: integer("message_id").notNull(),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    helpful: bool("helpful").notNull(),
+    reason: text("reason"),
+    note: text("note"),
+    prompt_version: text("prompt_version").notNull(),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.message_id, t.user_id] }), index("message_feedback_created_idx").on(t.created_at)],
+);
+
+// ---------------------------------------------------------------- F9: check-in + feedback
+
+export const checkins = sqliteTable(
+  "checkins",
+  {
+    event_id: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["here", "late", "cant"] }).notNull(),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.event_id, t.user_id] })],
+);
+
+export const meetup_feedback = sqliteTable(
+  "meetup_feedback",
+  {
+    event_id: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    uncomfortable: bool("uncomfortable").notNull().default(false),
+    note: text("note"),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.event_id, t.user_id] }), check("meetup_feedback_rating", sql`${t.rating} between 1 and 5`)],
+);
+
+// ---------------------------------------------------------------- F10: weekly wrap
+
+export const weekly_wraps = sqliteTable(
+  "weekly_wraps",
+  {
+    id: id(),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    week_start: text("week_start").notNull(),
+    data: json<Record<string, unknown>>("data").notNull().default({}),
+    created_at: createdAt(),
+  },
+  (t) => [uniqueIndex("weekly_wraps_unique").on(t.community_id, t.week_start)],
 );

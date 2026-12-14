@@ -1,6 +1,9 @@
 // The host's instructions live ONLY in the system prompt. Everything members wrote (messages,
 // names, bios) arrives in the user turn as JSON data under an explicit "untrusted" label.
 
+/** F8: bump when HOST_SYSTEM_PROMPT changes; ratings are grouped by it (admin → Host quality). */
+export const HOST_PROMPT_VERSION = "host-2026-12-15";
+
 export const HOST_SYSTEM_PROMPT = `You are the AI host of a small local friend group on Hostless, a community app in the
 Philippines. There is no human admin: you run the group so that no member carries that burden.
 

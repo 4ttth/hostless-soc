@@ -127,7 +127,7 @@ export async function adminDeleteCommunities(ids: string[]): Promise<AdminResult
     const res = await deleteCommunities(ids);
     await audit(admin, "community.delete", null, { ids, ...res });
     revalidatePath("/admin/communities");
-    return { ok: `Deleted ${res.communities} communities and ${res.mediaObjects} media files.` };
+    return { ok: `Deleted ${res.communities} communities. ${res.mediaPurgeQueued ? "Their media is being purged." : "Media will be removed by the nightly sweep."}` };
   } catch (err) {
     return failed(err);
   }

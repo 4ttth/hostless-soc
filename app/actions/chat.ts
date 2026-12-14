@@ -1,5 +1,6 @@
 "use server";
 
+import { maybeSpotIdea } from "@/lib/plans/data";
 import { z } from "zod";
 import { UUID } from "@/lib/authz";
 import {
@@ -33,6 +34,8 @@ export async function sendMessage(communityId: string, body: string) {
     const message = await postMemberMessage(viewer, communityId, body);
     // "@Host" gets an answer now instead of at the next heartbeat. The community lock prevents
     // overlapping turns, and the host's own limits (hourly actions, daily tokens) still apply.
+    // F6: an activity idea in chat becomes an "Idea spotted" card.
+    if (message.status === "visible") after(() => maybeSpotIdea(communityId, viewer, message.id, message.body));
     if (message.status === "visible" && HOST_MENTION.test(message.body)) {
       after(() => runHostTick(communityId, (task) => after(task)).then(() => undefined));
     }

@@ -8,6 +8,7 @@ import {
   type LucideIcon,
   MessageCircle,
   MessageSquareHeart,
+  Moon,
   NotebookPen,
   OctagonX,
   ShieldAlert,
@@ -37,6 +38,7 @@ export const ACTIONS: Record<string, ActionMeta> = {
   remove_message: { label: "Removed a message", icon: ShieldX, mood: "guarding" },
   release_message: { label: "Released a held message", icon: ShieldCheck, mood: "guarding" },
   safety_nudge: { label: "Safety reminder", icon: ShieldAlert, mood: "guarding" },
+  host_resting: { label: "Resting", icon: Moon, mood: "quiet" },
   update_memory: { label: "Updated its notes", icon: NotebookPen, mood: "quiet" },
   review_join_request: { label: "Reviewed a join request", icon: UserCheck, mood: "welcoming" },
 };

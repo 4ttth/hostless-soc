@@ -1,4 +1,5 @@
 import "server-only";
+import { onEventChanged } from "@/lib/notify/meetup";
 import { and, count, eq } from "drizzle-orm";
 import { event_rsvps, events as eventsTable, polls } from "@/db/schema";
 import { insertAction } from "@/lib/data/actions";
@@ -69,6 +70,7 @@ export async function runEventLifecycle(communityId: string, runId: string, now 
 
       if (decision.action === "cancel") {
         await setEvent(event.id, { status: "cancelled" });
+        await onEventChanged(event.id, "cancelled");
         await post(
           `Not enough people could make "${event.title}" this time, so I'm calling it off. I'll suggest something that fits more schedules soon!`,
           event.id,
