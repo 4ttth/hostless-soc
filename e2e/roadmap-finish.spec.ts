@@ -80,9 +80,11 @@ test("mute and unmute the daily question", async ({ browser }, testInfo) => {
 test("tablet and phone headers and the host sheet don't overflow", async ({ browser }, testInfo) => {
   const w = world();
   const page = await pageAs(browser, "kyle", testInfo);
+  // Worst case for header width: the live connection never opens, so the badge says "Connecting…".
+  await page.routeWebSocket(/\/api\/live\//, (ws) => void ws.close());
   for (const width of [375, 768, 1024]) {
     await page.setViewportSize({ width, height: 800 });
-    await open(page, `/c/${w.groups.pickleball.id}`);
+    await open(page, `/c/${w.groups.startups.id}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `page overflow at ${width}`).toBeLessThanOrEqual(0);
     const clipped = await page.getByRole("heading", { level: 1 }).evaluate((h) => h.scrollWidth - h.clientWidth);
@@ -95,4 +97,13 @@ test("tablet and phone headers and the host sheet don't overflow", async ({ brow
       await page.getByRole("button", { name: "Close" }).click();
     }
   }
+  // "Host resting" is the other wide badge.
+  fixture("resting", { groupId: w.groups.runners.id });
+  for (const width of [375, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, `/c/${w.groups.runners.id}`);
+    const clipped = await page.getByRole("heading", { level: 1 }).evaluate((h) => h.scrollWidth - h.clientWidth);
+    expect(clipped, `resting group name clipped at ${width}`).toBeLessThanOrEqual(0);
+  }
+  fixture("resume", { groupId: w.groups.runners.id });
 });

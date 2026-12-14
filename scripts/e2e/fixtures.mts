@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { checkins, event_rsvps, events, icebreaker_answers, icebreakers, messages, outbox, plan_suggestions, profiles } from "../../db/schema";
 import { buildWeeklyWraps } from "../../lib/energy/data";
 import { publishDueSuggestions } from "../../lib/plans/anonymous";
-import { pauseCommunity } from "../../lib/ai/budget";
+import { pauseCommunity, resumeCommunity } from "../../lib/ai/budget";
 import { manilaDay } from "../../lib/ai/budget-core";
 import { getDb } from "../../lib/db";
 import { manilaWeekStart } from "../../lib/time";
@@ -21,6 +21,11 @@ export const FIXTURES: Record<string, Fixture> = {
   /** F4: put a group's host to rest (as if it hit its daily cap). */
   resting: async ({ groupId }) => {
     await pauseCommunity(String(groupId), "cap", { note: "Reached its daily cap (e2e)" });
+    return { ok: true };
+  },
+  /** Undo `resting`, so later specs don't see the paused host or the admin alert. */
+  resume: async ({ groupId }) => {
+    await resumeCommunity(String(groupId), "admin");
     return { ok: true };
   },
   /** F5/F9: a scheduled meetup starting in `startsInMin` minutes with some people going. */

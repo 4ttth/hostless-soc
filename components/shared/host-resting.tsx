@@ -7,7 +7,7 @@ export function HostRestingBadge() {
   return (
     <span className="flex items-center gap-1.5 rounded-full px-2 py-1 text-xs text-muted-foreground">
       <span className="size-1.5 rounded-full bg-subtle-foreground" aria-hidden />
-      Host resting
+      <span className="sr-only lg:not-sr-only">Host resting</span>
     </span>
   );
 }
