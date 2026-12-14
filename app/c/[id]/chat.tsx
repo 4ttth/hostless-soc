@@ -1,5 +1,6 @@
 "use client";
 
+import { TIME_ZONE } from "@/lib/time";
 import { Camera, Ellipsis, ShieldAlert, ShieldX, SendHorizontal, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HostOrb } from "@/components/orb";
@@ -18,7 +19,8 @@ import { PollCard } from "./poll-card";
 import { MessageActionsSheet, type ActionTarget } from "./message-actions";
 import { HeldNotice } from "./held-notice";
 import { RateHost } from "./rate-host";
-import { SuggestionCard, type SuggestionData } from "./suggestion-card";
+import { IdeaSpotted } from "./idea-spotted";
+import type { SuggestionData } from "./suggestion-card";
 
 export type { ChatMessage };
 
@@ -30,7 +32,7 @@ export type ChatMember = {
   isPersona: boolean;
 };
 
-const timeFmt = new Intl.DateTimeFormat("en-PH", { hour: "numeric", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat("en-PH", { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit" });
 
 export function Chat({
   communityId,
@@ -425,58 +427,60 @@ function MessageItem({
   const openActions = () => canAct && onActions({ messageId: message.id, senderId: message.sender_id!, senderName: name });
 
   return (
-    <li
-      className={`group relative flex gap-3 ${grouped ? "-mt-3.5" : ""} ${enter}`}
-      onPointerDown={(e) => {
-        if (e.pointerType === "touch") pressTimer.current = setTimeout(openActions, 500);
-      }}
-      onPointerUp={() => clearTimeout(pressTimer.current)}
-      onPointerLeave={() => clearTimeout(pressTimer.current)}
-      onContextMenu={(e) => {
-        if (canAct) {
-          e.preventDefault();
-          openActions();
-        }
-      }}
-    >
-      {canAct && (
-        <button
-          type="button"
-          aria-label={`Message actions for ${name}`}
-          onClick={openActions}
-          className="absolute top-0 right-0 flex size-8 items-center justify-center rounded-full text-ink-3 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-raised focus-visible:opacity-100"
-        >
-          <Ellipsis className="size-4" aria-hidden />
-        </button>
-      )}
-      <div className="w-8 shrink-0 pt-0.5">{!grouped && <Avatar name={name} url={sender?.avatarUrl ?? null} hue={hue} />}</div>
-      <div className="min-w-0 flex-1">
-        {!grouped && (
-          <p className="text-sm">
-            <span className="font-semibold">{mine ? "You" : name}</span>
-            {sender?.isPersona && (
-              <span className="ml-2 inline-flex items-center gap-1 text-xs text-ink-3">
-                <Sparkles className="size-3" strokeWidth={1.75} aria-hidden />
-                simulated
-              </span>
-            )}
-            <time className="tabular ml-2 text-xs text-ink-3">{time}</time>
-          </p>
+    <>
+      <li
+        className={`group relative flex gap-3 ${grouped ? "-mt-3.5" : ""} ${enter}`}
+        onPointerDown={(e) => {
+          if (e.pointerType === "touch") pressTimer.current = setTimeout(openActions, 500);
+        }}
+        onPointerUp={() => clearTimeout(pressTimer.current)}
+        onPointerLeave={() => clearTimeout(pressTimer.current)}
+        onContextMenu={(e) => {
+          if (canAct) {
+            e.preventDefault();
+            openActions();
+          }
+        }}
+      >
+        {canAct && (
+          <button
+            type="button"
+            aria-label={`Message actions for ${name}`}
+            onClick={openActions}
+            className="absolute top-0 right-0 flex size-8 items-center justify-center rounded-full text-ink-3 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-raised focus-visible:opacity-100"
+          >
+            <Ellipsis className="size-4" aria-hidden />
+          </button>
         )}
-        {removed ? (
-          <p className="mt-1 inline-flex items-center gap-2 rounded-lg border border-dashed border-guard/50 px-3 py-1.5 text-sm text-guard-ink">
-            <ShieldX className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-            Removed by the host for safety
-          </p>
-        ) : (
-          <p className={`mt-0.5 whitespace-pre-wrap break-words ${held ? "text-ink-2" : ""}`}>
-            <MessageText body={message.body} members={mentionList} viewerId={viewerId} />
-          </p>
-        )}
-        {message.photo_id && !removed && <PhotoCard photoId={message.photo_id} />}
-        {held && mine && <HeldNotice messageId={message.id} onEdit={onEditHeld} />}
-        {idea && !held && !removed && <SuggestionCard s={idea} viewer={viewerPerson} compact />}
-      </div>
-    </li>
+        <div className="w-8 shrink-0 pt-0.5">{!grouped && <Avatar name={name} url={sender?.avatarUrl ?? null} hue={hue} />}</div>
+        <div className="min-w-0 flex-1">
+          {!grouped && (
+            <p className="text-sm">
+              <span className="font-semibold">{mine ? "You" : name}</span>
+              {sender?.isPersona && (
+                <span className="ml-2 inline-flex items-center gap-1 text-xs text-ink-3">
+                  <Sparkles className="size-3" strokeWidth={1.75} aria-hidden />
+                  simulated
+                </span>
+              )}
+              <time className="tabular ml-2 text-xs text-ink-3">{time}</time>
+            </p>
+          )}
+          {removed ? (
+            <p className="mt-1 inline-flex items-center gap-2 rounded-lg border border-dashed border-guard/50 px-3 py-1.5 text-sm text-guard-ink">
+              <ShieldX className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+              Removed by the host for safety
+            </p>
+          ) : (
+            <p className={`mt-0.5 whitespace-pre-wrap break-words ${held ? "text-ink-2" : ""}`}>
+              <MessageText body={message.body} members={mentionList} viewerId={viewerId} />
+            </p>
+          )}
+          {message.photo_id && !removed && <PhotoCard photoId={message.photo_id} />}
+          {held && mine && <HeldNotice messageId={message.id} onEdit={onEditHeld} />}
+        </div>
+      </li>
+      {idea && !held && !removed && <IdeaSpotted s={idea} viewer={viewerPerson} time={time} fresh={fresh} />}
+    </>
   );
 }
