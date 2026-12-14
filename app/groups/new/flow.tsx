@@ -213,7 +213,7 @@ export function NewGroupFlow({ defaultCity, suggested }: { defaultCity: string; 
           {step === "interests" && (
             <>
               <Title>What&apos;s it about?</Title>
-              <p data-anim className="-mt-3 text-ink-2">Swipe to spin, tap to pick up to {MAX}. They help the right people find the group.</p>
+              <p data-anim className="-mt-3 text-ink-2">Spin it and tap up to {MAX}. They help the right people find the group.</p>
               <InterestSphere
                 options={sphereOptions}
                 selected={draft.interests}

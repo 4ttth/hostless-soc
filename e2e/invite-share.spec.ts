@@ -53,8 +53,8 @@ test("share sheet shows the invite link and a QR code, and a new person joins th
   await next();
   await guest.getByRole("button", { name: "Angeles" }).click();
   await next();
-  await guest.getByRole("button", { name: "Find or add an interest" }).click();
-  const find = guest.getByPlaceholder(/Find one, or type your own/);
+  // The interest search is always visible now (no button to open it).
+  const find = guest.getByRole("textbox", { name: "Find or add an interest" });
   for (const tag of ["pickleball", "photography"]) {
     await find.fill(tag);
     await find.press("Enter");

@@ -159,6 +159,13 @@
   --ease-flow: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Nothing should scroll sideways (the breathing orb's halo and ripples spill past the edges).
+   clip, not hidden: it makes no scroll container, so sticky headers keep working. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--ground);
   color: var(--ink);

@@ -1,38 +1,17 @@
 "use client";
 
-import { LoaderCircle, Plus, Search, X } from "lucide-react";
+import { Check, LoaderCircle, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { pop } from "@/components/onboarding/kit";
 import { hueFor } from "@/lib/ui/hue";
 
-// Interests as bubbles floating on a slowly turning sphere. Swipe or drag to spin it; tap a bubble to
-// pick it. The "+" bubble in the middle finds one by name or adds your own. Bubbles are real buttons
-// (keyboard focus turns the sphere to face them), positioned in 3D each frame without React renders.
-
-type Vec = [number, number, number];
-type Mat = [number, number, number, number, number, number, number, number, number];
-
-const IDENTITY: Mat = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-
-function mul(a: Mat, b: Mat): Mat {
-  return [
-    a[0] * b[0] + a[1] * b[3] + a[2] * b[6], a[0] * b[1] + a[1] * b[4] + a[2] * b[7], a[0] * b[2] + a[1] * b[5] + a[2] * b[8],
-    a[3] * b[0] + a[4] * b[3] + a[5] * b[6], a[3] * b[1] + a[4] * b[4] + a[5] * b[7], a[3] * b[2] + a[4] * b[5] + a[5] * b[8],
-    a[6] * b[0] + a[7] * b[3] + a[8] * b[6], a[6] * b[1] + a[7] * b[4] + a[8] * b[7], a[6] * b[2] + a[7] * b[5] + a[8] * b[8],
-  ];
-}
-const rotY = (t: number): Mat => [Math.cos(t), 0, Math.sin(t), 0, 1, 0, -Math.sin(t), 0, Math.cos(t)];
-const rotX = (t: number): Mat => [1, 0, 0, 0, Math.cos(t), -Math.sin(t), 0, Math.sin(t), Math.cos(t)];
-const apply = (m: Mat, v: Vec): Vec => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
-
-/** Evenly spread points on a unit sphere (Fibonacci lattice). */
-function lattice(n: number): Vec[] {
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  return Array.from({ length: n }, (_, i) => {
-    const y = n === 1 ? 0 : 1 - (i / (n - 1)) * 2;
-    const r = Math.sqrt(1 - y * y);
-    return [Math.cos(golden * i) * r, y, Math.sin(golden * i) * r] as Vec;
-  });
-}
+// Interests as bubbles riding the bands of a slowly turning globe. Each band of latitude drifts at
+// its own pace, alternating direction, so the globe seems to swirl. Drag sideways to spin it, up or
+// down to tilt it; hover slows it so a mouse can aim; tap a bubble to pick it. A search field above
+// finds one by name or adds your own.
+//
+// Kept light for phones: one rAF loop, no blur, styles written only when they change, and the loop
+// sleeps while the globe is off screen or the tab is hidden.
 
 /** A stable shuffle (seeded), so the order looks random but doesn't jump between renders. */
 function shuffled<T>(items: readonly T[], seed: number): T[] {
@@ -43,6 +22,32 @@ function shuffled<T>(items: readonly T[], seed: number): T[] {
     const j = s % (i + 1);
     [out[i], out[j]] = [out[j], out[i]];
   }
+  return out;
+}
+
+/** Bands evenly spaced in height (so rows never crowd at the poles), top to bottom. */
+const BAND_Y = [-0.84, -0.63, -0.42, -0.21, 0, 0.21, 0.42, 0.63, 0.84];
+/** Drift per band in rad/s; alternating signs make neighbouring bands turn against each other. */
+const BAND_SPEED = [0.05, -0.065, 0.08, -0.06, 0.07, -0.075, 0.06, -0.07, 0.05];
+const TILT = -0.22; // the globe leans its top toward you a little, so the bands read as rings
+
+type Bubble = { tag: string; band: number; base: number };
+type Written = { t: string; o: string; z: string; p: string };
+
+/** Spread the tags over the bands in proportion to each band's circumference. */
+function layout(tags: string[]): Bubble[] {
+  const weights = BAND_Y.map((y) => Math.sqrt(1 - y * y));
+  const total = weights.reduce((a, b) => a + b, 0);
+  const counts = weights.map((w) => Math.max(1, Math.floor((w / total) * tags.length)));
+  // Hand out what rounding left over, widest bands first.
+  const order = weights.map((w, i) => [w, i] as const).sort((a, b) => b[0] - a[0]);
+  for (let k = 0, left = tags.length - counts.reduce((a, b) => a + b, 0); left > 0; k++, left--) counts[order[k % order.length][1]]++;
+  const out: Bubble[] = [];
+  let next = 0;
+  counts.forEach((n, band) => {
+    const shift = band * 0.7; // stagger bands so bubbles don't line up in columns
+    for (let j = 0; j < n && next < tags.length; j++) out.push({ tag: tags[next++], band, base: (j / n) * Math.PI * 2 + shift });
+  });
   return out;
 }
 
@@ -64,11 +69,18 @@ export function InterestSphere({
   seed?: number;
 }) {
   const stage = useRef<HTMLDivElement>(null);
-  const bubbles = useRef<(HTMLButtonElement | null)[]>([]);
-  const items = useMemo(() => shuffled(options, seed), [options, seed]);
-  const points = useMemo(() => lattice(items.length), [items.length]);
-  const motion = useRef({ m: IDENTITY, vx: 0, vy: 0, dragging: false, moved: false, lastX: 0, lastY: 0, focus: -1 });
-  const [adding, setAdding] = useState(false);
+  const els = useRef<(HTMLButtonElement | null)[]>([]);
+  const bubbles = useMemo(() => layout(shuffled(options, seed)), [options, seed]);
+  const motion = useRef({
+    bands: BAND_SPEED.map(() => 0), // each band's own drift angle
+    spin: 0, // the whole globe's turn (from dragging)
+    spinVel: 0,
+    tilt: TILT,
+    hover: false,
+    drag: null as null | { x: number; y: number; t: number; id: number; moved: boolean },
+    focus: -1,
+  });
+  const swiped = useRef(false);
   const [typed, setTyped] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -78,90 +90,139 @@ export function InterestSphere({
     const el = stage.current;
     if (!el) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
+    const m = motion.current;
+    const written: Written[] = bubbles.map(() => ({ t: "", o: "", z: "", p: "" }));
     let size = { w: el.clientWidth, h: el.clientHeight };
     const ro = new ResizeObserver(() => (size = { w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
-    const start = performance.now();
+
+    let raf = 0;
+    let last = performance.now();
+    let visible = true;
+    let pace = 1; // eases toward 0.15 under the mouse, so bubbles hold still enough to click
 
     const frame = (now: number) => {
-      const s = motion.current;
-      const t = (now - start) / 1000;
-      if (s.focus >= 0) {
-        // Turn the focused bubble toward the viewer.
-        const [x, y, z] = apply(s.m, points[s.focus]);
-        s.m = mul(rotX(Math.atan2(y, Math.hypot(x, z)) * 0.12), mul(rotY(-Math.atan2(x, z) * 0.12), s.m));
-      } else if (!s.dragging) {
-        if (!reduce) s.vx += (0.0025 - s.vx) * 0.02; // drift back to a slow spin
-        s.m = mul(rotX(s.vy), mul(rotY(s.vx), s.m));
-        s.vy *= 0.94;
-        if (reduce) s.vx *= 0.9;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      pace += ((m.hover || m.focus >= 0 ? 0.15 : 1) - pace) * Math.min(1, dt * 4);
+      if (!reduce) m.bands.forEach((_, b) => (m.bands[b] += BAND_SPEED[b] * pace * dt));
+      if (!m.drag) {
+        m.spin += m.spinVel * dt;
+        m.spinVel *= Math.pow(0.08, dt); // a fling coasts, then settles
+        m.tilt += (TILT - m.tilt) * Math.min(1, dt * 2.5); // and the tilt springs back
       }
-      const R = Math.min(size.w, size.h) * 0.42;
+      if (m.focus >= 0) {
+        // Keyboard focus: turn the focused bubble's band so it faces you.
+        const f = bubbles[m.focus];
+        const angle = f.base + m.bands[f.band] + m.spin;
+        const off = Math.atan2(Math.sin(angle), Math.cos(angle));
+        m.bands[f.band] -= off * Math.min(1, dt * 6);
+      }
+
+      // Round-ish, not stretched to the card: a phone gets a slightly tall globe, a wide card a slightly wide one.
+      const ry = Math.min(size.h * 0.46, size.w * 0.46 * 1.2);
+      const rx = Math.min(size.w * 0.46, ry * 1.3);
       const cx = size.w / 2;
       const cy = size.h / 2;
-      points.forEach((p, i) => {
-        const b = bubbles.current[i];
-        if (!b) return;
-        const [x, y, z] = apply(s.m, p);
+      const ct = Math.cos(m.tilt);
+      const st = Math.sin(m.tilt);
+      bubbles.forEach((b, i) => {
+        const node = els.current[i];
+        if (!node) return;
+        const y0 = BAND_Y[b.band];
+        const ring = Math.sqrt(1 - y0 * y0);
+        const a = b.base + m.bands[b.band] + m.spin;
+        const x = Math.sin(a) * ring;
+        const z0 = Math.cos(a) * ring;
+        // Tilt around the horizontal axis.
+        const y = y0 * ct - z0 * st;
+        const z = y0 * st + z0 * ct;
         const depth = (z + 1) / 2; // 0 back … 1 front
-        const wobble = reduce ? 0 : Math.sin(t * 0.9 + i * 1.7) * 3;
-        const scale = 0.55 + depth * 0.55;
-        b.style.transform = `translate(-50%, -50%) translate3d(${(cx + x * R).toFixed(1)}px, ${(cy + y * R + wobble).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-        b.style.opacity = (0.18 + depth * 0.82).toFixed(2);
-        b.style.zIndex = String(1 + Math.round(depth * 100));
-        b.style.pointerEvents = z < -0.25 ? "none" : "auto";
+        const scale = 0.5 + depth * 0.55;
+        const t = `translate3d(${(cx + x * rx).toFixed(1)}px,${(cy + y * ry).toFixed(1)}px,0) translate(-50%,-50%) scale(${scale.toFixed(3)})`;
+        const o = (0.12 + depth * depth * 0.88).toFixed(2);
+        const zi = String(1 + Math.round(depth * 40));
+        const p = z < -0.15 ? "none" : "auto";
+        const w = written[i];
+        if (w.t !== t) node.style.transform = w.t = t;
+        if (w.o !== o) node.style.opacity = w.o = o;
+        if (w.z !== zi) node.style.zIndex = w.z = zi;
+        if (w.p !== p) node.style.pointerEvents = w.p = p;
       });
-      raf = requestAnimationFrame(frame);
+      raf = visible && !document.hidden ? requestAnimationFrame(frame) : 0;
     };
+    const wake = () => {
+      if (!raf && visible && !document.hidden) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      wake();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", wake);
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", wake);
     };
-  }, [points]);
+  }, [bubbles]);
 
   const onPointerDown = (e: React.PointerEvent) => {
-    const s = motion.current;
-    s.dragging = true;
-    s.moved = false;
-    s.focus = -1;
-    s.lastX = e.clientX;
-    s.lastY = e.clientY;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const m = motion.current;
+    m.drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, moved: false };
+    m.spinVel = 0;
+    swiped.current = false;
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    const s = motion.current;
-    if (!s.dragging) return;
-    const dx = e.clientX - s.lastX;
-    const dy = e.clientY - s.lastY;
-    if (!s.moved && Math.hypot(dx, dy) < 5) return;
-    if (!s.moved) {
-      s.moved = true;
+    const m = motion.current;
+    const d = m.drag;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    if (!d.moved) {
+      d.moved = true;
+      swiped.current = true;
+      m.focus = -1;
       stage.current?.setPointerCapture(e.pointerId);
     }
-    s.lastX = e.clientX;
-    s.lastY = e.clientY;
-    s.vx = dx * 0.006;
-    s.vy = -dy * 0.006;
-    s.m = mul(rotX(s.vy), mul(rotY(s.vx), s.m));
+    const rx = Math.min((stage.current?.clientWidth ?? 300) * 0.46, (stage.current?.clientHeight ?? 300) * 0.6);
+    const turn = dx / rx;
+    m.spin += turn;
+    m.spinVel = (turn / Math.max(8, e.timeStamp - d.t)) * 1000;
+    m.tilt = Math.max(-0.75, Math.min(0.45, m.tilt + dy * 0.006));
+    d.x = e.clientX;
+    d.y = e.clientY;
+    d.t = e.timeStamp;
   };
   const onPointerUp = (e: React.PointerEvent) => {
-    const s = motion.current;
-    s.dragging = false;
+    const m = motion.current;
+    if (!m.drag || m.drag.id !== e.pointerId) return;
+    m.drag = null;
+    m.spinVel = Math.max(-6, Math.min(6, m.spinVel));
     if (stage.current?.hasPointerCapture(e.pointerId)) stage.current.releasePointerCapture(e.pointerId);
+    // The click that ends a swipe has fired by now; let the next tap (or Enter) through.
+    setTimeout(() => (swiped.current = false), 0);
   };
 
   const pick = (tag: string, el: HTMLElement) => {
-    if (motion.current.moved) return; // that was a swipe, not a tap
+    if (swiped.current) return; // that was a swipe, not a tap
     if (!selected.includes(tag) && full) {
       setNote(`You can pick up to ${max}. Tap one of your picks below to swap it out.`);
       return;
     }
     setNote(null);
+    if (!selected.includes(tag) && el.firstElementChild instanceof HTMLElement) pop(el.firstElementChild);
     onToggle(tag, el.getBoundingClientRect());
   };
 
-  // The "+" panel: finds listed interests by name, or adds your own.
+  // Search: finds listed interests by name, or adds your own.
   const q = typed.trim().toLowerCase();
   const matches = q ? options.filter((o) => o.toLowerCase().includes(q) && !selected.includes(o)).slice(0, 6) : [];
   const exact = options.some((o) => o.toLowerCase() === q);
@@ -175,126 +236,119 @@ export function InterestSphere({
     setChecking(false);
     if (!res.ok) return setNote(res.reason);
     setTyped("");
-    setAdding(false);
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div data-anim className="flex flex-col gap-2">
+        <label className="flex items-center gap-2 rounded-2xl border border-seam bg-raised/80 px-3.5 focus-within:border-host-ink">
+          <Search className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} aria-hidden />
+          <span className="sr-only">Find or add an interest</span>
+          <input
+            data-noenter="1"
+            value={typed}
+            maxLength={60}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (matches[0] && (exact || !onAddCustom)) {
+                  onToggle(matches[0], e.currentTarget.getBoundingClientRect());
+                  setTyped("");
+                } else void addTyped();
+              }
+              if (e.key === "Escape") setTyped("");
+            }}
+            placeholder={onAddCustom ? "Find one, or add your own (e.g. ukulele)" : "Find an interest"}
+            className="min-w-0 flex-1 bg-transparent py-3 text-base placeholder:text-ink-3 focus:outline-none sm:text-sm"
+          />
+          {typed && (
+            <button type="button" onClick={() => setTyped("")} className="text-ink-3 hover:text-ink" aria-label="Clear">
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </label>
+        {(matches.length > 0 || (q && !exact && onAddCustom)) && (
+          <div className="flex flex-wrap gap-1.5">
+            {matches.map((m) => (
+              <button
+                key={m}
+                type="button"
+                disabled={full}
+                onClick={(e) => {
+                  onToggle(m, e.currentTarget.getBoundingClientRect());
+                  setTyped("");
+                }}
+                className="rounded-full border border-seam bg-raised/80 px-3 py-1.5 text-sm hover:border-seam-strong disabled:opacity-40"
+              >
+                {m}
+              </button>
+            ))}
+            {q && !exact && onAddCustom && (
+              <button
+                type="button"
+                onClick={addTyped}
+                disabled={checking}
+                className="flex items-center gap-1.5 rounded-full bg-host px-3 py-1.5 text-sm font-medium text-on-host disabled:opacity-60"
+              >
+                {checking ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : <Plus className="size-3.5" aria-hidden />}
+                Add &ldquo;{typed.trim()}&rdquo;
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
       <div
         ref={stage}
         data-anim
         role="group"
-        aria-label="Interests. Drag to spin; tap to pick."
+        aria-label="Interests. Drag to spin the globe; tap to pick."
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="relative h-[min(52vh,26rem)] w-full cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing"
+        onPointerEnter={(e) => e.pointerType === "mouse" && (motion.current.hover = true)}
+        onPointerLeave={() => (motion.current.hover = false)}
+        className="relative -mx-6 h-[min(50vh,25rem)] cursor-grab sm:mx-0 touch-pan-y overflow-hidden select-none [contain:layout_paint] active:cursor-grabbing"
       >
-        {items.map((tag, i) => {
-          const on = selected.includes(tag);
-          const hue = hueFor(tag);
+        {/* The globe's faint body: a soft lit disc behind the bubbles, painted once. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-1/2 aspect-square h-[92%] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle_at_38%_30%,rgb(255_255_255/0.55),color-mix(in_oklab,var(--host)_14%,transparent)_45%,transparent_70%)] dark:bg-[radial-gradient(circle_at_38%_30%,rgb(255_255_255/0.08),color-mix(in_oklab,var(--host)_10%,transparent)_45%,transparent_70%)]"
+        />
+        {bubbles.map((b, i) => {
+          const on = selected.includes(b.tag);
           return (
             <button
-              key={tag}
+              key={b.tag}
               ref={(el) => {
-                bubbles.current[i] = el;
+                els.current[i] = el;
               }}
               type="button"
               aria-pressed={on}
-              onClick={(e) => pick(tag, e.currentTarget)}
-              onFocus={() => {
-                motion.current.focus = i;
-                motion.current.moved = false;
+              onClick={(e) => pick(b.tag, e.currentTarget)}
+              onFocus={(e) => {
+                // Only keyboard focus turns the globe; a mouse click must not move the bubble mid-click.
+                if (e.currentTarget.matches(":focus-visible")) motion.current.focus = i;
               }}
               onBlur={() => (motion.current.focus = -1)}
-              style={{ ["--hue" as string]: hue }}
-              className={`absolute top-0 left-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] whitespace-nowrap will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-host-ink ${
-                on
-                  ? "bg-[radial-gradient(circle_at_30%_25%,rgb(255_255_255/0.85),var(--hue)_60%)] font-semibold text-[#0d1a05] shadow-[0_0_22px_-2px_var(--hue)]"
-                  : "border border-white/40 bg-[radial-gradient(circle_at_30%_22%,rgb(255_255_255/0.7),rgb(255_255_255/0.12)_45%,color-mix(in_oklab,var(--hue)_22%,transparent))] text-ink shadow-[inset_0_-6px_14px_-8px_color-mix(in_oklab,var(--hue)_60%,transparent)] backdrop-blur-[1px] dark:border-white/15 dark:bg-[radial-gradient(circle_at_30%_22%,rgb(255_255_255/0.22),rgb(255_255_255/0.04)_45%,color-mix(in_oklab,var(--hue)_28%,transparent))]"
-              }`}
+              style={{ ["--hue" as string]: hueFor(b.tag) }}
+              className="absolute top-0 left-0 rounded-full will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-host-ink"
             >
-              {tag}
+              <span
+                className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs sm:px-3.5 sm:text-[0.8125rem] whitespace-nowrap transition-[background,box-shadow,color] duration-300 ${
+                  on
+                    ? "bg-[radial-gradient(circle_at_30%_25%,rgb(255_255_255/0.8),var(--hue)_62%)] font-semibold text-[#0d1a05] shadow-[0_0_22px_-4px_var(--hue)]"
+                    : "border border-white/50 bg-[radial-gradient(circle_at_30%_20%,rgb(255_255_255/0.8),rgb(255_255_255/0.25)_48%,color-mix(in_oklab,var(--hue)_26%,transparent))] text-ink shadow-[inset_0_-6px_14px_-8px_color-mix(in_oklab,var(--hue)_65%,transparent)] dark:border-white/15 dark:bg-[radial-gradient(circle_at_30%_20%,rgb(255_255_255/0.2),rgb(255_255_255/0.04)_48%,color-mix(in_oklab,var(--hue)_30%,transparent))]"
+                }`}
+              >
+                {on && <Check className="size-3" strokeWidth={2.75} aria-hidden />}
+                {b.tag}
+              </span>
             </button>
           );
         })}
-
-        {/* The middle bubble: find or add an interest. */}
-        <button
-          type="button"
-          onClick={() => {
-            if (motion.current.moved) return;
-            setAdding((a) => !a);
-            setNote(null);
-          }}
-          aria-expanded={adding}
-          className="absolute top-1/2 left-1/2 z-[120] grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-host text-on-host shadow-[0_0_30px_-4px_var(--host)] transition-transform hover:scale-110 active:scale-95"
-          aria-label={adding ? "Close" : "Find or add an interest"}
-        >
-          {adding ? <X className="size-5" strokeWidth={2.25} aria-hidden /> : <Plus className="size-6" strokeWidth={2.25} aria-hidden />}
-        </button>
-
-        {adding && (
-          <div
-            className="enter absolute inset-x-3 bottom-3 z-[130] flex flex-col gap-2 rounded-2xl border border-seam bg-raised/95 p-3 shadow-xl backdrop-blur"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <label className="flex items-center gap-2 rounded-xl border border-seam bg-ground px-3 focus-within:border-host-ink">
-              <Search className="size-4 text-ink-3" strokeWidth={1.75} aria-hidden />
-              <span className="sr-only">Find or add an interest</span>
-              <input
-                autoFocus
-                data-noenter="1"
-                value={typed}
-                maxLength={60}
-                onChange={(e) => setTyped(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (matches[0] && (exact || !onAddCustom)) {
-                      const el = e.currentTarget;
-                      onToggle(matches[0], el.getBoundingClientRect());
-                      setTyped("");
-                    } else void addTyped();
-                  }
-                  if (e.key === "Escape") setAdding(false);
-                }}
-                placeholder="Find one, or type your own (e.g. ukulele)"
-                className="min-w-0 flex-1 bg-transparent py-2 text-sm placeholder:text-ink-3 focus:outline-none"
-              />
-            </label>
-            {(matches.length > 0 || (q && !exact && onAddCustom)) && (
-              <div className="flex flex-wrap gap-1.5">
-                {matches.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    disabled={full}
-                    onClick={(e) => {
-                      onToggle(m, e.currentTarget.getBoundingClientRect());
-                      setTyped("");
-                    }}
-                    className="rounded-full border border-seam px-3 py-1 text-sm hover:border-seam-strong disabled:opacity-40"
-                  >
-                    {m}
-                  </button>
-                ))}
-                {q && !exact && onAddCustom && (
-                  <button
-                    type="button"
-                    onClick={addTyped}
-                    disabled={checking}
-                    className="flex items-center gap-1.5 rounded-full bg-host px-3 py-1 text-sm font-medium text-on-host disabled:opacity-60"
-                  >
-                    {checking ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : <Plus className="size-3.5" aria-hidden />}
-                    Add &ldquo;{typed.trim()}&rdquo;
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {note && (

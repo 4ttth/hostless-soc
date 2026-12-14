@@ -160,7 +160,9 @@ export class OnboardingEngine {
   constructor(private canvas: HTMLCanvasElement) {
     this.dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Phones: fewer pixels and triangles keep the scene smooth next to the rest of the page.
+    const phone = window.matchMedia("(pointer: coarse)").matches;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, phone ? 1.5 : 2));
     this.renderer.setClearColor(0x000000, 0);
 
     this.camera.position.set(0, 0, PHASE_CAMERA.intro.z);
@@ -170,7 +172,7 @@ export class OnboardingEngine {
     const blending = this.dark ? THREE.AdditiveBlending : THREE.NormalBlending;
 
     this.orb = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1, 48),
+      new THREE.IcosahedronGeometry(1, phone ? 20 : 48),
       new THREE.ShaderMaterial({
         vertexShader: ORB_VERTEX,
         fragmentShader: ORB_FRAGMENT,
@@ -259,8 +261,17 @@ export class OnboardingEngine {
     this.camera.updateProjectionMatrix();
     // Wide screens: the host sits in the left half, beside the form. Narrow: above it, smaller.
     const wide = this.width >= 1024;
-    this.stage.position.set(wide ? -2.6 * Math.min(1.25, this.camera.aspect / 1.6) : 0, wide ? 0 : 2.3, 0);
-    this.stage.scale.setScalar(wide ? 1 : 0.62);
+    if (wide) {
+      this.stage.position.set(-2.6 * Math.min(1.25, this.camera.aspect / 1.6), 0, 0);
+      this.stage.scale.setScalar(1);
+    } else {
+      // Keep the whole orb (and its halo) inside the top of the screen: place it from the visible
+      // height at the camera's distance, not at a fixed height that clips on tall phones.
+      const halfH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * PHASE_CAMERA.intro.z;
+      const halfW = halfH * this.camera.aspect;
+      this.stage.position.set(0, halfH * 0.5, 0);
+      this.stage.scale.setScalar(Math.min(0.62, halfW * 0.42, halfH * 0.22));
+    }
   }
 
   start() {
