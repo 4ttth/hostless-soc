@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte } from "drizzle-orm";
 import { outbox, user } from "@/db/schema";
 import { track } from "@/lib/analytics/track";
 import { getDb } from "@/lib/db";
@@ -58,7 +58,8 @@ export async function cancelQueued(prefix: string) {
   await db
     .update(outbox)
     .set({ status: "skipped", last_error: "superseded" })
-    .where(and(eq(outbox.status, "queued"), sql`${outbox.dedupe_key} like ${prefix.replace(/[%_]/g, "") + "%"}`));
+    // A range, not LIKE: D1 rejects LIKE patterns over 50 bytes, and "meetup:<event>:<user>:" is longer.
+    .where(and(eq(outbox.status, "queued"), gte(outbox.dedupe_key, prefix), lt(outbox.dedupe_key, `${prefix}\uffff`)));
 }
 
 function transportMode(email: SendEmail | null | undefined): "cloudflare" | "preview" {

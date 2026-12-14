@@ -31,6 +31,7 @@ export function WrapStory({ data, groupName, names }: { data: WrapData; groupNam
   const slides = [
     {
       title: "Your week",
+      line: data.lines?.week,
       body: (
         <ul className="flex flex-col gap-1">
           {stats.map((s) => (
@@ -41,6 +42,7 @@ export function WrapStory({ data, groupName, names }: { data: WrapData; groupNam
     },
     {
       title: data.quote ? "Most-loved answer" : "Your meetups",
+      line: data.quote ? data.lines?.best : undefined,
       body: data.quote ? (
         <figure>
           <blockquote className="text-lg font-semibold text-foreground">“{data.quote.body}”</blockquote>
@@ -55,6 +57,7 @@ export function WrapStory({ data, groupName, names }: { data: WrapData; groupNam
     },
     {
       title: "Next up",
+      line: data.lines?.next,
       body: (
         <div className="flex flex-col gap-3">
           {data.photoIds?.length ? (
@@ -89,6 +92,7 @@ export function WrapStory({ data, groupName, names }: { data: WrapData; groupNam
         <AnimatePresence mode="wait">
           <motion.div key={i} variants={slideUp} initial="hidden" animate="show" exit="exit">
             <h3 className="text-lg font-semibold tracking-tight">{slides[i].title}</h3>
+            {slides[i].line && <p className="text-sm italic text-muted-foreground">{slides[i].line}</p>}
             <div className="mt-1 text-muted-foreground">{slides[i].body}</div>
           </motion.div>
         </AnimatePresence>
