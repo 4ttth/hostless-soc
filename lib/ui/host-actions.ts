@@ -29,6 +29,7 @@ export const ACTIONS: Record<string, ActionMeta> = {
   introduce_members: { label: "Welcomed new members", icon: HandHeart, mood: "welcoming" },
   start_topic: { label: "Started a topic", icon: Sparkles, mood: "posting" },
   create_poll: { label: "Opened a poll", icon: Vote, mood: "planning" },
+  start_planning: { label: "Started planning a meetup", icon: CalendarPlus, mood: "planning" },
   propose_event: { label: "Proposed a meetup", icon: CalendarPlus, mood: "planning" },
   confirm_event: { label: "Confirmed a meetup", icon: CalendarCheck, mood: "planning" },
   cancel_event: { label: "Called off a meetup", icon: CalendarX, mood: "planning" },

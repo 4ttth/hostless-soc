@@ -132,6 +132,18 @@ describe("computeSignals", () => {
     expect(answered.eventPlanningDue).toBe(false);
   });
 
+  it("treats a hand-off from the fast model (planRequested) as members asking", () => {
+    const base = { isDemo: false, members: trio, communityCreatedAt: now - 10 * MIN };
+    // No planning word at all: the fast model read the request from context.
+    const messages = [msg(1, 1, { isPersona: false, body: "@Host tara Saturday, sino G?" })];
+    const handedOff = computeSignals(input({ ...base, messages, planRequested: true }));
+    expect(handedOff.eventRequested).toBe(true);
+    expect(handedOff.eventPlanningDue).toBe(true);
+    expect(computeSignals(input({ ...base, messages })).eventPlanningDue).toBe(false);
+    // The usual limits still apply.
+    expect(computeSignals(input({ ...base, messages, planRequested: true, activeEvent: true })).eventPlanningDue).toBe(false);
+  });
+
   it("still respects group size, the active event and the failure backoff when asked", () => {
     const messages = [msg(1, 1, { isPersona: false, body: "@Host, plan a meetup please" })];
     const base = { isDemo: false, communityCreatedAt: now - 10 * MIN, messages };
@@ -169,7 +181,7 @@ describe("worthATurn", () => {
 });
 
 describe("hostLane", () => {
-  const quiet = { eventPlanningDue: false, eventRequested: false, hostMentioned: false };
+  const quiet = { eventPlanningDue: false, hostMentioned: false };
   const none = { hasOpenSafetyFlags: false, pendingPromotions: 0 };
 
   it("sends plain chat turns (answers, welcomes, topics) to the fast lane", () => {
@@ -177,15 +189,18 @@ describe("hostLane", () => {
     expect(hostLane({ ...quiet, hostMentioned: true }, none)).toBe("chat");
   });
 
-  it("answers an @Host question quickly even when routine planning is due", () => {
+  it("sends every @Host to the fast lane first, even when planning is due", () => {
+    // The fast model tells "plan a meetup" from "what to bring to the meetup", and hands off if needed.
     expect(hostLane({ ...quiet, hostMentioned: true, eventPlanningDue: true }, none)).toBe("chat");
   });
 
   it("keeps planning on the full lane", () => {
     expect(hostLane({ ...quiet, eventPlanningDue: true }, none)).toBe("full");
-    expect(hostLane({ ...quiet, eventRequested: true }, none)).toBe("full");
-    expect(hostLane({ ...quiet, hostMentioned: true, eventRequested: true, eventPlanningDue: true }, none)).toBe("full");
     expect(hostLane(quiet, { ...none, pendingPromotions: 1 })).toBe("full");
+  });
+
+  it("plans right away after the fast model hands off a meetup request", () => {
+    expect(hostLane({ ...quiet, hostMentioned: true }, { ...none, planRequested: true })).toBe("full");
   });
 
   it("keeps safety work on the full lane, @Host or not", () => {
