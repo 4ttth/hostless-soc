@@ -8,6 +8,7 @@ import { drainOutbox } from "@/lib/notify/outbox";
 import { assignCodes } from "@/lib/checkin/data";
 import { runWeeklyPlanner } from "@/lib/plans/data";
 import { postDailyQuestions } from "@/lib/icebreakers/data";
+import { buildWeeklyWraps, refreshEnergy } from "@/lib/energy/data";
 import { registerScheduled } from "./run";
 
 registerScheduled("outbox", () => drainOutbox(25));
@@ -15,3 +16,5 @@ registerScheduled("spend_check", () => spendCheck());
 registerScheduled("checkin", () => assignCodes());
 registerScheduled("weekly_planner", () => runWeeklyPlanner());
 registerScheduled("icebreaker_post", () => postDailyQuestions());
+registerScheduled("energy", () => refreshEnergy());
+registerScheduled("weekly_wrap", () => buildWeeklyWraps());

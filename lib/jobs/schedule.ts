@@ -28,10 +28,8 @@ export function dueJobs(scheduledTime: number): JobName[] {
   const due: JobName[] = ["outbox", "jobs"];
   if (minute % 2 === 0) due.push("host_heartbeat", "checkin");
   if (minute % 5 === 0) due.push("spend_check");
-  if (minute % 10 === 0) due.push("plan_lifecycle");
-  if (minute === 0) due.push("icebreaker_post", "energy", "meetup_feedback");
+  if (minute === 0) due.push("icebreaker_post", "energy");
   if (minute === 0 && weekday === 1 && hour === 6) due.push("weekly_planner");
-  if (minute === 0 && weekday === 1 && hour === 5) due.push("icebreaker_batch");
   if (minute === 0 && weekday === 0 && hour === 18) due.push("weekly_wrap");
   if (minute === 0 && hour === 3) due.push("r2_orphan_sweep");
   return due;
