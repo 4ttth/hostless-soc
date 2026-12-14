@@ -36,6 +36,13 @@
       "when": 1797265645287,
       "tag": "0005_phase1",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797269272753,
+      "tag": "0006_phases2to5",
+      "breakpoints": true
     }
   ]
 }

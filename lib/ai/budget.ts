@@ -166,7 +166,8 @@ export async function detectLoop(communityId: string): Promise<boolean> {
   const recent = await db
     .select({ sender_type: messages.sender_type })
     .from(messages)
-    .where(eq(messages.community_id, communityId))
+    // Only the last hour: daily icebreakers and quiet forming groups are not loops.
+    .where(and(eq(messages.community_id, communityId), gte(messages.created_at, new Date(Date.now() - 3600_000).toISOString())))
     .orderBy(desc(messages.created_at), desc(messages.id))
     .limit(LOOP_THRESHOLD + 5);
   const streak = hostStreak(recent.map((m) => m.sender_type));

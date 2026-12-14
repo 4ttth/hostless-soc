@@ -16,6 +16,7 @@ import { PhotoCard } from "./photo-card";
 import { PhotoDialog } from "./photo-dialog";
 import { PollCard } from "./poll-card";
 import { MessageActionsSheet, type ActionTarget } from "./message-actions";
+import { HeldNotice } from "./held-notice";
 
 export type { ChatMessage };
 
@@ -235,6 +236,11 @@ export function Chat({
                 action={m.sender_type === "host" ? actionFor(actions, m) : null}
                 fresh={arrived.has(m.id)}
                 onActions={(t) => setActionTarget(t)}
+                onEditHeld={(body) => {
+                  setMessages((ms) => ms.filter((x) => x.id !== m.id));
+                  setDraft(body);
+                  inputRef.current?.focus();
+                }}
                 grouped={
                   i > 0 &&
                   messages[i - 1].sender_id === m.sender_id &&
@@ -340,6 +346,7 @@ function MessageItem({
   hue,
   action,
   onActions,
+  onEditHeld,
 }: {
   message: ChatMessage;
   sender?: ChatMember;
@@ -351,6 +358,7 @@ function MessageItem({
   hue: string;
   action: ActionMeta | null;
   onActions: (t: ActionTarget) => void;
+  onEditHeld: (body: string) => void;
 }) {
   const time = timeFmt.format(new Date(message.created_at));
   const enter = fresh ? "enter" : "";
@@ -448,12 +456,7 @@ function MessageItem({
           </p>
         )}
         {message.photo_id && !removed && <PhotoCard photoId={message.photo_id} />}
-        {held && (
-          <p className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-guard/50 px-3 py-1.5 text-xs text-guard-ink">
-            <ShieldAlert className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-            Held, only you can see this. The host is checking it for safety.
-          </p>
-        )}
+        {held && mine && <HeldNotice messageId={message.id} onEdit={onEditHeld} />}
       </div>
     </li>
   );
