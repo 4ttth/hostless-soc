@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Mockup: a social profile using the header, avatar and a feed post. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../assets/brand.css"><link rel="stylesheet" href="../assets/mockup.css">
+<style>
+  .frame { width: 760px; height: 1040px; border-radius: 24px; overflow: hidden; background: #fff; color: #0f1419;
+    box-shadow: 0 0 0 1px #d5ddd8, 0 60px 120px -40px rgba(20,30,25,.45); position: relative; }
+  .hdr img { width: 100%; display: block; }
+  .av { position: absolute; left: 28px; top: 178px; width: 128px; height: 128px; border-radius: 50%; border: 5px solid #fff; overflow: hidden; }
+  .av img { width: 100%; height: 100%; }
+  .follow { position: absolute; right: 24px; top: 270px; border: 1px solid #cfd9de; border-radius: 99px; padding: 9px 18px; font-weight: 600; font-size: 15px; }
+  .info { padding: 92px 28px 0; }
+  .info b { font-size: 22px; font-weight: 700; } .info .h { color: #536471; font-size: 15px; }
+  .bio { margin-top: 12px; font-size: 15.5px; line-height: 1.45; }
+  .tabs { display: flex; margin-top: 22px; border-bottom: 1px solid #eff3f4; font-size: 15px; color: #536471; }
+  .tabs span { flex: 1; text-align: center; padding: 14px 0; } .tabs .on { color: #0f1419; font-weight: 600; box-shadow: inset 0 -4px 0 #c8f560; }
+  .post { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 16px 28px; }
+  .post .pa { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; } .post .pa img { width: 100%; }
+  .post .t { font-size: 15px; } .post .t span { color: #536471; }
+  .post .img { margin-top: 12px; border-radius: 16px; overflow: hidden; border: 1px solid #eff3f4; } .post .img img { width: 100%; display: block; }
+</style></head>
+<body><div class="scene sand">
+  <div class="frame">
+    <div class="hdr"><img src="../exports/social/x-header-1500x500.png"></div>
+    <div class="av"><img src="../exports/social/profile-avatar-800.png"></div>
+    <span class="follow">Follow</span>
+    <div class="info"><b>Hostless</b><div class="h">@hostless</div>
+      <div class="bio">Communities run by an AI host, safe to meet in person. Built for Mindcraft: Human by Design.</div></div>
+    <div class="tabs"><span class="on">Posts</span><span>Replies</span><span>Media</span></div>
+    <div class="post"><span class="pa"><img src="../exports/social/profile-avatar-800.png"></span>
+      <div><div class="t"><b>Hostless</b> <span>@hostless · 2h</span></div><div class="t" style="margin-top:4px">Every host decision comes with its reason.</div>
+      <div class="img"><img src="../exports/social/og-image-1200x630.png"></div></div></div>
+  </div>
+  <div class="caption"><img src="../logo/svg/hostless-mark.svg" width="18">Social profile · header, avatar, link preview</div>
+</div></body></html>

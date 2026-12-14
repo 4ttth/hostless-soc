@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- A3 event / recruitment poster (prints to PDF). Edit headline, details and the three steps. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../../assets/brand.css">
+<style>
+  @page { size: 297mm 420mm; margin: 0; }
+  body { width: 1191px; height: 1684px; }
+  .canvas { width: 1191px; height: 1684px; padding: 100px; display: flex; flex-direction: column; }
+  h1 { font-size: 132px; line-height: .98; letter-spacing: -0.05em; font-weight: 600; max-width: 9ch; position: relative; }
+  .sub { margin-top: 36px; font-size: 38px; line-height: 1.35; color: var(--ink-2-dark); max-width: 19ch; position: relative; }
+  .steps { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--seam-dark); position: relative; }
+  .steps div { padding: 36px 32px 0 0; font-size: 28px; line-height: 1.35; color: var(--ink-2-dark); }
+  .steps b { display: block; color: var(--ink-dark); font-weight: 600; font-size: 32px; margin-bottom: 10px; letter-spacing: -0.02em; }
+  .steps .n { color: var(--host); font-size: 26px; display: block; margin-bottom: 18px; }
+  .foot { margin-top: 80px; display: flex; justify-content: space-between; align-items: center; position: relative; }
+  .foot .pill { padding: 26px 44px; font-size: 32px; }
+</style></head>
+<body><div class="canvas night">
+  <span class="halo" style="width:1600px;height:1600px;left:231px;top:-20px"></span>
+  <span class="ripple" style="width:960px;height:960px;left:551px;top:300px;opacity:.22"></span>
+  <span class="ripple" style="width:1200px;height:1200px;left:431px;top:180px;opacity:.1"></span>
+  <img class="big-orb" src="../../logo/svg/hostless-mark.svg" style="width:700px;height:700px;left:681px;top:430px">
+  <h1>Meet people who like what you like.</h1>
+  <p class="sub">Small local groups, run by an AI host that plans the meetups and keeps everyone safe.</p>
+  <div class="steps">
+    <div><span class="n mono">01</span><b>Pick interests</b>Film, hiking, board games, coffee.</div>
+    <div><span class="n mono">02</span><b>Get matched</b>A group of 6–12 people in your city.</div>
+    <div><span class="n mono">03</span><b>Show up</b>The host picks a time and a real public venue.</div>
+  </div>
+  <div class="foot"><div class="lockup" style="--h:52px"><img src="../../logo/svg/hostless-mark.svg" alt="">Hostless</div><span class="pill pill-host">Try the demo →</span></div>
+</div></body></html>
