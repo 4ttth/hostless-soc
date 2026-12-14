@@ -1,3 +1,10 @@
-// Imports every module that registers background jobs or scheduled runners, so the Worker entry
-// gets them all with one import. Each feature adds its line here.
+// Imports every module that registers background jobs, email kinds or scheduled runners, so the
+// Worker entry gets them all with one import. Each feature adds its line here.
 import "@/lib/media-purge";
+import "@/lib/notify/owner-alert";
+import { spendCheck } from "@/lib/ai/budget";
+import { drainOutbox } from "@/lib/notify/outbox";
+import { registerScheduled } from "./run";
+
+registerScheduled("outbox", () => drainOutbox(25));
+registerScheduled("spend_check", () => spendCheck());

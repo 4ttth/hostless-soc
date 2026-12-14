@@ -8,6 +8,8 @@ export type Platform = {
   MEDIA: R2Bucket;
   /** Live rooms (Durable Objects). Null in scripts: nobody is connected there. */
   rooms: DurableObjectNamespace<CommunityRoom> | null;
+  /** Cloudflare Email Sending. Null in scripts (mail stays in the outbox preview). */
+  email?: SendEmail | null;
 };
 
 let injected: Platform | null = null;
@@ -26,5 +28,6 @@ export async function platform(): Promise<Platform> {
     DB: cf.env.DB,
     MEDIA: cf.env.MEDIA,
     rooms: cf.exports.CommunityRoom as unknown as DurableObjectNamespace<CommunityRoom>,
+    email: (cf.env as { SEND_EMAIL?: SendEmail }).SEND_EMAIL ?? null,
   };
 }

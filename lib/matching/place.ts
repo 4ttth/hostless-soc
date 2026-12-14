@@ -1,11 +1,11 @@
 import "server-only";
-import { and, count, eq, isNull } from "drizzle-orm";
-import { communities, community_memory, memberships, nowIso, profiles } from "@/db/schema";
+import { and, count, eq, inArray, isNull, or } from "drizzle-orm";
+import { blocks, communities, community_memory, memberships, nowIso, profiles } from "@/db/schema";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { CITIES, type City } from "@/lib/taxonomy";
 import { generateIdentity } from "./identity";
-import { chooseCommunity, groupInterests, pickPersonas, type CandidatePersona } from "./score";
+import { chooseCommunity, groupInterests, pickPersonas, withoutBlocked, type CandidatePersona } from "./score";
 
 export type Placement = {
   communityId: string;
@@ -64,7 +64,7 @@ async function joinExisting(
     )
     .groupBy(communities.id);
 
-  const target = chooseCommunity(seeker, rows);
+  const target = chooseCommunity(seeker, withoutBlocked(rows, await blockedCommunities(userId)));
   if (!target) return null;
 
   await db.insert(memberships).values({ community_id: target, user_id: userId, joined_at: nowIso() });
@@ -140,4 +140,17 @@ async function createCommunity(
   });
 
   return { communityId: community.id };
+}
+
+/** Communities with someone this user blocked, or who blocked them. */
+async function blockedCommunities(userId: string): Promise<Set<string>> {
+  const db = await getDb();
+  const pairs = await db
+    .select({ a: blocks.blocker_id, b: blocks.blocked_id })
+    .from(blocks)
+    .where(or(eq(blocks.blocker_id, userId), eq(blocks.blocked_id, userId)));
+  const others = pairs.map((p) => (p.a === userId ? p.b : p.a));
+  if (!others.length) return new Set();
+  const rows = await db.select({ id: memberships.community_id }).from(memberships).where(inArray(memberships.user_id, others));
+  return new Set(rows.map((r) => r.id));
 }

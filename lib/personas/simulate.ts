@@ -1,4 +1,5 @@
 import "server-only";
+import { withAiScope } from "@/lib/ai/scope";
 import { registerMockFixture, text } from "@/lib/models";
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { communities, messages as messagesTable, nowIso, poll_votes, polls } from "@/db/schema";
@@ -72,7 +73,11 @@ async function loadPersonas(communityId: string): Promise<{ personas: Persona[];
 }
 
 /** Claims a turn and asks Muse Spark for the next persona messages. Posting is separate (see postPlanned). */
-export async function planPersonaTurn(communityId: string): Promise<PlanResult> {
+export function planPersonaTurn(communityId: string): Promise<PlanResult> {
+  return withAiScope({ communityId, bucket: "persona" }, () => planTurn(communityId));
+}
+
+async function planTurn(communityId: string): Promise<PlanResult> {
   const db = await getDb();
 
   if (!(await demoModeOn())) return { messages: [], skipped: "demo mode off" };

@@ -103,6 +103,10 @@ export const profiles = sqliteTable(
   (t) => [check("profiles_name_len", sql`length(${t.display_name}) between 1 and 40`)],
 );
 
+export const HOST_STATE = ["active", "resting"] as const;
+export const HOST_REST_REASONS = ["cap", "loop", "global", "manual"] as const;
+export type HostRestReason = (typeof HOST_REST_REASONS)[number];
+
 export const communities = sqliteTable(
   "communities",
   {
@@ -127,6 +131,11 @@ export const communities = sqliteTable(
     simulation_enabled: bool("simulation_enabled").notNull().default(true),
     personas_next_at: text("personas_next_at"),
     host_next_at: text("host_next_at"),
+    /** F4: 'resting' when the spending guard paused the host (cap, loop, kill switch). Chat and safety keep working. */
+    host_state: text("host_state", { enum: HOST_STATE }).notNull().default("active"),
+    host_state_reason: text("host_state_reason", { enum: HOST_REST_REASONS }),
+    /** A cap pause lifts at the next Manila midnight; a loop pause waits for an admin (null). */
+    host_resting_until: text("host_resting_until"),
     created_at: createdAt(),
   },
   (t) => [uniqueIndex("communities_one_sandbox_per_user").on(t.sandbox_owner), index("communities_city_idx").on(t.city)],
@@ -575,4 +584,157 @@ export const jobs = sqliteTable(
     finished_at: text("finished_at"),
   },
   (t) => [index("jobs_due_idx").on(t.status, t.run_after)],
+);
+
+// ---------------------------------------------------------------- F4: AI spending guard
+
+export const AI_BUCKETS = ["host", "safety", "persona", "other"] as const;
+export type AiBucket = (typeof AI_BUCKETS)[number];
+
+/**
+ * Tokens per community, Manila day, model and bucket. Every model call adds to its row (lib/ai/budget.ts).
+ * community_id is '' for calls outside a community (onboarding, scripts), so the unique key upserts.
+ */
+export const token_usage = sqliteTable(
+  "token_usage",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    community_id: text("community_id").notNull().default(""),
+    day: text("day").notNull(),
+    model: text("model").notNull(),
+    bucket: text("bucket", { enum: AI_BUCKETS }).notNull().default("other"),
+    input_tokens: integer("input_tokens").notNull().default(0),
+    output_tokens: integer("output_tokens").notNull().default(0),
+    calls: integer("calls").notNull().default(0),
+    cost_usd: real("cost_usd").notNull().default(0),
+    updated_at: stamp("updated_at"),
+  },
+  (t) => [
+    uniqueIndex("token_usage_unique").on(t.community_id, t.day, t.model, t.bucket),
+    index("token_usage_day_idx").on(t.day, t.bucket),
+  ],
+);
+
+/** Spending controls: 'global_kill', 'cap:<communityId>'. Changes are audited (admin_audit). */
+export const ai_controls = sqliteTable("ai_controls", {
+  key: text("key").primaryKey(),
+  value: json<Record<string, unknown>>("value").notNull(),
+  updated_at: stamp("updated_at"),
+});
+
+export const AI_INCIDENT_KINDS = ["cap", "loop", "spike", "manual", "global"] as const;
+
+export const ai_incidents = sqliteTable(
+  "ai_incidents",
+  {
+    id: id(),
+    community_id: text("community_id").references(() => communities.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: AI_INCIDENT_KINDS }).notNull(),
+    detail: json<Record<string, unknown>>("detail").notNull().default({}),
+    opened_at: stamp("opened_at"),
+    resolved_at: text("resolved_at"),
+    resolved_by: text("resolved_by"),
+  },
+  (t) => [index("ai_incidents_open_idx").on(t.resolved_at, t.opened_at), index("ai_incidents_community_idx").on(t.community_id, t.kind)],
+);
+
+// ---------------------------------------------------------------- Email outbox (F4 alerts, F2 reminders)
+
+export const OUTBOX_STATUS = ["queued", "sent", "failed", "skipped"] as const;
+
+/**
+ * Every email goes through here: one row per message, dedupe_key makes sends idempotent (a retry
+ * or a second trigger never mails twice). Drained every minute (lib/notify/outbox.ts).
+ */
+export const outbox = sqliteTable(
+  "outbox",
+  {
+    id: id(),
+    user_id: text("user_id").references(() => profiles.id, { onDelete: "cascade" }),
+    /** Set for recipients who aren't members (the owner's alert address, from env). */
+    to_email: text("to_email"),
+    kind: text("kind").notNull(),
+    payload: json<Record<string, unknown>>("payload").notNull().default({}),
+    dedupe_key: text("dedupe_key").notNull().unique(),
+    status: text("status", { enum: OUTBOX_STATUS }).notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    send_after: stamp("send_after"),
+    sent_at: text("sent_at"),
+    /** 'cloudflare' (Email Sending) or 'preview' (kept for the admin Outbox page only). */
+    transport: text("transport"),
+    subject: text("subject"),
+    last_error: text("last_error"),
+    created_at: createdAt(),
+  },
+  (t) => [index("outbox_due_idx").on(t.status, t.send_after), index("outbox_user_idx").on(t.user_id, t.created_at)],
+);
+
+// ---------------------------------------------------------------- F3: report, block, appeal
+
+export const REPORT_REASONS = ["scam", "harassment", "unsafe_meetup", "spam", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const reports = sqliteTable(
+  "reports",
+  {
+    id: id(),
+    reporter_id: text("reporter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    target_user_id: text("target_user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    message_id: integer("message_id"),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    reason: text("reason", { enum: REPORT_REASONS }).notNull(),
+    note: text("note"),
+    status: text("status", { enum: ["open", "actioned", "dismissed"] }).notNull().default("open"),
+    created_at: createdAt(),
+    reviewed_by: text("reviewed_by"),
+    reviewed_at: text("reviewed_at"),
+  },
+  (t) => [
+    index("reports_target_idx").on(t.community_id, t.target_user_id, t.created_at),
+    index("reports_status_idx").on(t.status, t.created_at),
+    uniqueIndex("reports_once_per_message").on(t.reporter_id, t.target_user_id, t.message_id),
+    check("reports_note_len", sql`${t.note} is null or length(${t.note}) <= 500`),
+  ],
+);
+
+export const blocks = sqliteTable(
+  "blocks",
+  {
+    blocker_id: text("blocker_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    blocked_id: text("blocked_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.blocker_id, t.blocked_id] }), index("blocks_blocked_idx").on(t.blocked_id)],
+);
+
+export const APPEAL_STATUS = ["pending_ai", "pending_human", "restored", "upheld"] as const;
+
+export const appeals = sqliteTable(
+  "appeals",
+  {
+    id: id(),
+    message_id: integer("message_id").notNull().unique(),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    community_id: text("community_id")
+      .notNull()
+      .references(() => communities.id, { onDelete: "cascade" }),
+    status: text("status", { enum: APPEAL_STATUS }).notNull().default("pending_ai"),
+    ai_verdict: json<Record<string, unknown> | null>("ai_verdict"),
+    created_at: createdAt(),
+    decided_at: text("decided_at"),
+    decided_by: text("decided_by"),
+  },
+  (t) => [index("appeals_status_idx").on(t.status, t.created_at)],
 );

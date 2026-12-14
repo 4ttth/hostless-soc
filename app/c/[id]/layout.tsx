@@ -10,6 +10,8 @@ import { GroupTabs } from "./group-tabs";
 import { LiveBadge } from "./host-panel";
 import { HostPulseProvider } from "./host-pulse";
 import { LiveProvider } from "./live";
+import { LiveRefresh } from "./live-refresh";
+import { HostRestingBadge } from "@/components/shared/host-resting";
 
 /** The group shell: header, tabs, and the live connection shared by every tab. */
 export default async function GroupLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
@@ -20,6 +22,7 @@ export default async function GroupLayout({ children, params }: { children: Reac
   return (
     <LiveProvider communityId={community.id}>
       <HostPulseProvider communityId={community.id} initialActions={g.actions} memberIds={g.members.map((m) => m.id)}>
+        <LiveRefresh />
         <div className="flex h-dvh flex-col">
           <header className="flex h-16 shrink-0 items-center gap-3 border-b border-seam px-4 sm:px-6">
             <Link href="/home" aria-label="My groups" className="shrink-0">
@@ -35,7 +38,7 @@ export default async function GroupLayout({ children, params }: { children: Reac
               </p>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
-              <LiveBadge />
+              {community.host_state === "resting" ? <HostRestingBadge /> : <LiveBadge />}
               <NotifyToggle vapidKey={process.env.VAPID_PUBLIC_KEY ?? null} compact />
               {g.role && !community.sandbox_owner && (
                 <GroupMenu

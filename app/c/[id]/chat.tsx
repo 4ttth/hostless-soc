@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ShieldAlert, ShieldX, SendHorizontal, Sparkles } from "lucide-react";
+import { Camera, Ellipsis, ShieldAlert, ShieldX, SendHorizontal, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HostOrb } from "@/components/orb";
 import { fetchMessages, fetchProfiles, sendMessage } from "@/app/actions/chat";
@@ -15,6 +15,7 @@ import { MentionMenu, MessageText, TypingBar, type MentionOption } from "./menti
 import { PhotoCard } from "./photo-card";
 import { PhotoDialog } from "./photo-dialog";
 import { PollCard } from "./poll-card";
+import { MessageActionsSheet, type ActionTarget } from "./message-actions";
 
 export type { ChatMessage };
 
@@ -55,6 +56,7 @@ export function Chat({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
   const [arrived, setArrived] = useState<Set<number>>(() => new Set());
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -232,6 +234,7 @@ export function Chat({
                 hue={m.sender_id ? hueOf(m.sender_id) : "var(--seam-strong)"}
                 action={m.sender_type === "host" ? actionFor(actions, m) : null}
                 fresh={arrived.has(m.id)}
+                onActions={(t) => setActionTarget(t)}
                 grouped={
                   i > 0 &&
                   messages[i - 1].sender_id === m.sender_id &&
@@ -296,6 +299,17 @@ export function Chat({
           </div>
         </div>
       </form>
+      <MessageActionsSheet
+        target={actionTarget}
+        communityId={communityId}
+        onClose={() => setActionTarget(null)}
+        onReply={(name) => {
+          setDraft((d) => `@${name} ${d}`);
+          inputRef.current?.focus();
+        }}
+        onBlocked={(uid) => setMessages((ms) => ms.filter((x) => x.sender_id !== uid))}
+        onUnblocked={() => window.location.reload()}
+      />
       <PhotoDialog
         communityId={communityId}
         viewerId={viewerId}
@@ -325,6 +339,7 @@ function MessageItem({
   fresh,
   hue,
   action,
+  onActions,
 }: {
   message: ChatMessage;
   sender?: ChatMember;
@@ -335,6 +350,7 @@ function MessageItem({
   fresh: boolean;
   hue: string;
   action: ActionMeta | null;
+  onActions: (t: ActionTarget) => void;
 }) {
   const time = timeFmt.format(new Date(message.created_at));
   const enter = fresh ? "enter" : "";
@@ -378,8 +394,35 @@ function MessageItem({
   const removed = message.status === "removed";
   const held = message.status === "held";
 
+  const canAct = !mine && !removed && !!message.sender_id;
+  const openActions = () => canAct && onActions({ messageId: message.id, senderId: message.sender_id!, senderName: name });
+  let pressTimer: ReturnType<typeof setTimeout> | undefined;
+
   return (
-    <li className={`flex gap-3 ${grouped ? "-mt-3.5" : ""} ${enter}`}>
+    <li
+      className={`group relative flex gap-3 ${grouped ? "-mt-3.5" : ""} ${enter}`}
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") pressTimer = setTimeout(openActions, 500);
+      }}
+      onPointerUp={() => clearTimeout(pressTimer)}
+      onPointerLeave={() => clearTimeout(pressTimer)}
+      onContextMenu={(e) => {
+        if (canAct) {
+          e.preventDefault();
+          openActions();
+        }
+      }}
+    >
+      {canAct && (
+        <button
+          type="button"
+          aria-label={`Message actions for ${name}`}
+          onClick={openActions}
+          className="absolute top-0 right-0 flex size-8 items-center justify-center rounded-full text-ink-3 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-raised focus-visible:opacity-100"
+        >
+          <Ellipsis className="size-4" aria-hidden />
+        </button>
+      )}
       <div className="w-8 shrink-0 pt-0.5">{!grouped && <Avatar name={name} url={sender?.avatarUrl ?? null} hue={hue} />}</div>
       <div className="min-w-0 flex-1">
         {!grouped && (
@@ -408,7 +451,7 @@ function MessageItem({
         {held && (
           <p className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-guard/50 px-3 py-1.5 text-xs text-guard-ink">
             <ShieldAlert className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-            Held for a safety check. Only you can see it until the host reviews it.
+            Held, only you can see this. The host is checking it for safety.
           </p>
         )}
       </div>

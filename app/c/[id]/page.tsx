@@ -1,3 +1,4 @@
+import { HostRestingCard } from "@/components/shared/host-resting";
 import { CommunityIntro } from "./banner";
 import { Chat } from "./chat";
 import { DemoControls } from "./demo-controls";
@@ -21,14 +22,17 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
           simulate={g.demo && community.simulation_enabled}
           intro={<CommunityIntro communityId={community.id} description={community.description} />}
           dock={
-            g.demo && community.sandbox_owner === userId ? (
-              <DemoControls
-                communityId={community.id}
-                simulationEnabled={community.simulation_enabled}
-                viewerId={userId}
-                members={members.map((m) => ({ id: m.id, name: m.name }))}
-              />
-            ) : undefined
+            <>
+              {community.host_state === "resting" && <HostRestingCard untilTomorrow={!!community.host_resting_until} />}
+              {g.demo && community.sandbox_owner === userId && (
+                <DemoControls
+                  communityId={community.id}
+                  simulationEnabled={community.simulation_enabled}
+                  viewerId={userId}
+                  members={members.map((m) => ({ id: m.id, name: m.name }))}
+                />
+              )}
+            </>
           }
           viewerId={userId}
           members={members}

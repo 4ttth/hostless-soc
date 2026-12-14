@@ -68,3 +68,16 @@ export function groupInterests(memberInterests: string[][], limit = 4): string[]
     .slice(0, limit)
     .map(([i]) => i);
 }
+
+/** F3: drop groups where the seeker and a member blocked each other (pairs are never grouped again). */
+export function withoutBlocked<T extends { id: string }>(candidates: T[], blockedCommunityIds: ReadonlySet<string>): T[] {
+  return candidates.filter((c) => !blockedCommunityIds.has(c.id));
+}
+
+/** F3 auto-mute: 3+ open reports from distinct reporters within 7 days. */
+export const AUTO_MUTE_REPORTERS = 3;
+export function shouldAutoMute(reports: { reporter_id: string; created_at: string; status: string }[], now = Date.now()): boolean {
+  const since = now - 7 * 86_400_000;
+  const reporters = new Set(reports.filter((r) => r.status === "open" && Date.parse(r.created_at) >= since).map((r) => r.reporter_id));
+  return reporters.size >= AUTO_MUTE_REPORTERS;
+}
