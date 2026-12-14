@@ -2,6 +2,7 @@
 // Worker entry gets them all with one import. Each feature adds its line here.
 import "@/lib/media-purge";
 import "@/lib/notify/owner-alert";
+import "@/lib/notify/meetup";
 import { spendCheck } from "@/lib/ai/budget";
 import { drainOutbox } from "@/lib/notify/outbox";
 import { registerScheduled } from "./run";

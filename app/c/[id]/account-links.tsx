@@ -1,4 +1,4 @@
-import { LogOut, UserRound, UsersRound } from "lucide-react";
+import { Bell, LogOut, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 
@@ -15,6 +15,10 @@ export function AccountLinks() {
       <Link href="/onboarding" className={headerLink}>
         <UserRound className="size-4" strokeWidth={1.75} aria-hidden />
         Profile
+      </Link>
+      <Link href="/settings/notifications" className={headerLink}>
+        <Bell className="size-4" strokeWidth={1.75} aria-hidden />
+        Notifications
       </Link>
       <form action={signOut}>
         <button type="submit" className={headerLink}>
