@@ -206,8 +206,9 @@ export function LiveBadge() {
   return (
     <span className="flex items-center gap-1.5 px-2 text-xs text-ink-2" aria-live="polite">
       <span className={`size-1.5 rounded-full ${live ? "bg-host-ink" : "bg-seam-strong"}`} aria-hidden />
-      {/* Phones: the dot only, so "Connecting…" never squeezes the group name (text stays for screen readers). */}
-      <span className="sr-only sm:not-sr-only">{live ? "Live" : "Connecting…"}</span>
+      {/* "Connecting…" is for screen readers only: shown, it squeezed the group name until the socket opened.
+          Visible text is "Live" alone, from sm up; phones get the dot. */}
+      {live ? <span className="sr-only sm:not-sr-only">Live</span> : <span className="sr-only">Connecting…</span>}
     </span>
   );
 }
