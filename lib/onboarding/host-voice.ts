@@ -1,4 +1,6 @@
-// Pre-recorded lines for the onboarding host (ElevenLabs, eleven_multilingual_v2). Each step has
+// Pre-recorded lines for the onboarding host (ElevenLabs). Takes 1 and 2 use eleven_v4 with mood
+// tags ([warmly], [happy], [curious], [excited], [softly]) for a livelier read; take 3 uses
+// eleven_multilingual_v2. The tags are not spoken and are left out of the text below. Each step has
 // three takes, one per voice: take 1 = Francisco (4XgbiOOXS72nK419EF11), take 2 = Kyle
 // (RqTAxplItFwTHc895WcE), take 3 = Micah (vejyPliX34CBZsf5cOEP). One take is picked at random per visit.
 // Clips are leveled to -16 LUFS after download so every voice sits at the same loudness.
