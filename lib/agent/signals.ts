@@ -162,14 +162,19 @@ export function worthATurn(s: Signals, hasOpenSafetyFlags: boolean): boolean {
 }
 
 /**
- * Which model runs this host turn. "chat": nothing to plan and no safety work, so the fast model
- * answers (@Host replies, welcomes, topics, reminders, notes) with the chat tools only. "full":
- * planning a meetup or acting on a safety flag, which stays on Muse Spark with every tool.
+ * Which model runs this host turn. "chat": the fast model with the chat tools only (@Host replies,
+ * welcomes, topics, reminders, notes). "full": the Meta model with every tool, for safety work,
+ * a meetup members asked for, and routine planning. An @Host question that isn't a meetup request
+ * gets the quick answer even when routine planning is due; planning takes a later turn.
  */
 export type HostLane = "chat" | "full";
 
-export function hostLane(s: Pick<Signals, "eventPlanningDue" | "eventRequested">, opts: { hasOpenSafetyFlags: boolean; pendingPromotions: number }): HostLane {
+export function hostLane(
+  s: Pick<Signals, "eventPlanningDue" | "eventRequested" | "hostMentioned">,
+  opts: { hasOpenSafetyFlags: boolean; pendingPromotions: number },
+): HostLane {
   if (opts.hasOpenSafetyFlags || opts.pendingPromotions > 0) return "full";
-  if (s.eventPlanningDue || s.eventRequested) return "full";
-  return "chat";
+  if (s.eventRequested) return "full";
+  if (s.hostMentioned) return "chat";
+  return s.eventPlanningDue ? "full" : "chat";
 }
