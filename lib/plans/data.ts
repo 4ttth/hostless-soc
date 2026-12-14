@@ -9,7 +9,7 @@ import { isEnabled } from "@/lib/flags";
 import { publishRefresh } from "@/lib/live/publish";
 import { enqueueEmail, cancelQueued } from "@/lib/notify/outbox";
 import { manilaWeekStart } from "@/lib/time";
-import { detectIdea, PLAN_QUORUM, weeklyIdeas } from "./core";
+import { detectIdea, ideaPromotedNote, PLAN_QUORUM, weeklyIdeas } from "./core";
 
 // F5 Week ahead + F6 smart decisions. Suggestions collect "I'm in" until quorum; then the host is
 // asked to plan it (propose_event → poll → confirmed event). From then on event_rsvps owns attendance.
@@ -57,7 +57,7 @@ export async function respond(userId: string, suggestionId: string, response: "i
   if (s.status === "open" && Number(n) >= PLAN_QUORUM) {
     const promoted = await db.update(plan_suggestions).set({ status: "promoted" }).where(and(eq(plan_suggestions.id, suggestionId), eq(plan_suggestions.status, "open"))).returning({ id: plan_suggestions.id });
     if (promoted.length) {
-      await insertMessage({ community_id: s.community_id, sender_type: "host", sender_id: null, body: `${n} of you are in for "${s.title}". I'll find a time and a public place and post a quick poll.` });
+      await insertMessage({ community_id: s.community_id, sender_type: "host", sender_id: null, body: ideaPromotedNote(s.title, Number(n)) });
       await track("plan_promoted", { source: s.source }, { communityId: s.community_id });
     }
   }

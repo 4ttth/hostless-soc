@@ -1,5 +1,6 @@
 "use client";
 
+import { TIME_ZONE } from "@/lib/time";
 import {
   CalendarHeart,
   Eye,
@@ -71,7 +72,7 @@ export function HostStage({ members, size = 300 }: { members: PanelMember[]; siz
   );
 }
 
-const timeFmt = new Intl.DateTimeFormat("en-PH", { hour: "numeric", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat("en-PH", { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit" });
 
 function ActivityFeed() {
   const { actions, fresh } = useHostPulse();

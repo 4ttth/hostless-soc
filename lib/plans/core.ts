@@ -1,5 +1,7 @@
 // Pure F5/F6 rules (unit-tested in core.test.ts).
 
+import { INTERESTS } from "@/lib/taxonomy";
+
 export const PLAN_QUORUM = 3;
 
 const IDEAS: Record<string, string> = {
@@ -55,6 +57,60 @@ export function detectIdea(body: string): string | null {
     .trim();
   const title = cleaned.length > 60 ? `${cleaned.slice(0, 57).trimEnd()}…` : cleaned;
   return title.replace(/[.!]+$/, "");
+}
+
+/** Everyday words for an activity, mapped to the interest they mean. */
+const ACTIVITY_ALIASES: Record<string, string> = {
+  hike: "hiking",
+  hikes: "hiking",
+  run: "running",
+  jog: "running",
+  bike: "cycling",
+  ride: "cycling",
+  swim: "swimming",
+  kape: "coffee",
+  boardgames: "board games",
+  karaoke: "karaoke",
+  videoke: "karaoke",
+  beach: "beach trips",
+  camp: "camping",
+  surf: "surfing",
+  thrift: "thrifting",
+};
+
+// Longest first so "board games" wins over "games"; "ai" is skipped (too easy to match by accident).
+const IDEA_INTERESTS = [...INTERESTS].filter((i) => i !== "ai").sort((a, b) => b.length - a.length);
+
+/** F6: the activity an idea is about ("hiking"), or null when the message doesn't name one. */
+export function ideaActivity(text: string): string | null {
+  const lower = text.toLowerCase();
+  const named = IDEA_INTERESTS.find((i) => new RegExp(`(^|[^a-z])${i}([^a-z]|$)`).test(lower));
+  if (named) return named;
+  const word = lower.match(/[a-z]+/g)?.find((w) => ACTIVITY_ALIASES[w]);
+  return word ? ACTIVITY_ALIASES[word] : null;
+}
+
+/** "Mika", "Mika and Rafa", "Mika, Rafa and Kyle". */
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/** F6: what the host says on an "Idea spotted" card. */
+export function ideaPrompt(title: string, names: string[]): string {
+  const activity = ideaActivity(title);
+  const who = joinNames(names);
+  if (activity && names.length > 1) return `Looks like ${activity} is something several of you want to do: ${who}. Should I organize a ${activity} meetup?`;
+  if (activity) return `Looks like ${who || "someone"} is up for ${activity}. Anyone else in? Should I organize a ${activity} meetup?`;
+  const are = names.length > 1 ? "are" : "is";
+  return `Sounds like a plan is brewing: \u201c${title}\u201d. ${who ? `${who} ${are} in. ` : ""}Should I organize it?`;
+}
+
+/** F6: the host's note when an idea reaches quorum and it starts planning. */
+export function ideaPromotedNote(title: string, inCount: number): string {
+  const activity = ideaActivity(title);
+  const what = activity ? `a ${activity} meetup` : `\u201c${title}\u201d`;
+  return `${inCount} of you are in for ${what}. I'll find a time and a public place and post a quick poll.`;
 }
 
 export type TrackerStep = "idea" | "interest" | "time" | "place" | "confirmed";
