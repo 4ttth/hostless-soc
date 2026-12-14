@@ -1,26 +1,28 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { acceptInvite, FormingError } from "@/lib/groups/forming";
-import { currentUser } from "@/lib/session";
+import { INVITE_CODE_PATTERN, INVITE_COOKIE } from "@/constants/invites";
+import { currentUser, isOnboarded } from "@/lib/session";
 
-// F1 invite links. Signed out: remember the code and sign in first (home sends you back here).
+// F1 invite links (shared as a link or a QR code). Signed out, or not onboarded yet: remember the code,
+// then sign up / sign in and onboard first. Onboarding (or /home for returning users) joins the group.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  if (!/^[a-z0-9]{6,16}$/.test(code)) return NextResponse.redirect(new URL("/home", request.url));
+  if (!INVITE_CODE_PATTERN.test(code)) return NextResponse.redirect(new URL("/home", request.url));
   const user = await currentUser(request.headers);
-  if (!user) {
-    const res = NextResponse.redirect(new URL("/login", request.url));
-    res.cookies.set("hostless_invite", code, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 7 * 86_400, secure: request.nextUrl.protocol === "https:" });
+  if (!user || !(await isOnboarded(user.id))) {
+    const res = NextResponse.redirect(new URL(user ? "/onboarding" : "/login", request.url));
+    res.cookies.set(INVITE_COOKIE, code, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 7 * 86_400, secure: request.nextUrl.protocol === "https:" });
     return res;
   }
   try {
     const communityId = await acceptInvite(user.id, code);
     const res = NextResponse.redirect(new URL(`/c/${communityId}`, request.url));
-    res.cookies.delete("hostless_invite");
+    res.cookies.delete(INVITE_COOKIE);
     return res;
   } catch (err) {
     if (!(err instanceof FormingError)) console.error("invite failed", err);
     const res = NextResponse.redirect(new URL("/home?invite=expired", request.url));
-    res.cookies.delete("hostless_invite");
+    res.cookies.delete(INVITE_COOKIE);
     return res;
   }
 }
