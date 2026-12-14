@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, type FullConfig } from "@playwright/test";
+import { chromium, type FullConfig, type Page } from "@playwright/test";
 import { AUTH_DIR, runWorld, type World } from "./helpers";
 
 const PASSWORD = "e2e-password-123";
@@ -16,13 +16,29 @@ export default async function globalSetup(config: FullConfig) {
   const browser = await chromium.launch();
   for (const key of SIGNED_IN) {
     const page = await browser.newPage({ baseURL });
-    await page.goto("/login");
-    await page.getByLabel("Email").fill(world.people[key].email);
-    await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: /^sign in$/i }).click();
-    await page.waitForURL(/\/home/, { timeout: 30_000 });
+    await signIn(page, world.people[key].email);
     await page.context().storageState({ path: join(AUTH_DIR, `${key}.json`) });
     await page.close();
   }
   await browser.close();
+}
+
+/**
+ * On a cold dev server Vite may still be bundling dependencies and reload the page mid sign-in,
+ * so wait for hydration before clicking and retry a few times.
+ */
+async function signIn(page: Page, email: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await page.goto("/login");
+      await page.locator("html[data-hydrated]").waitFor({ state: "attached", timeout: 60_000 });
+      await page.getByLabel("Email").fill(email);
+      await page.getByLabel("Password").fill(PASSWORD);
+      await page.getByRole("button", { name: /^sign in$/i }).click();
+      await page.waitForURL(/\/home/, { timeout: 30_000 });
+      return;
+    } catch (err) {
+      if (attempt >= 4) throw err;
+    }
+  }
 }
