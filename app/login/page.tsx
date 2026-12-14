@@ -1,11 +1,16 @@
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, UsersRound } from "lucide-react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { HostOrb } from "@/components/orb";
+import { INVITE_CODE_PATTERN, INVITE_COOKIE } from "@/constants/invites";
+import { peekInvite } from "@/lib/groups/forming";
 import { AuthForm } from "./auth-form";
 import { LoginScene } from "./scene";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;
+  const code = (await cookies()).get(INVITE_COOKIE)?.value;
+  const invite = code && INVITE_CODE_PATTERN.test(code) ? await peekInvite(code) : null;
   return (
     <main className="relative flex min-h-dvh flex-1 flex-col">
       <LoginScene />
@@ -22,6 +27,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.03em]">Meet people near you, safely</h1>
               <p className="text-ink-2">Sign in, or create an account and your AI host will get to know you next.</p>
             </div>
+            {invite && (
+              <p className="flex items-start gap-2 rounded-xl border border-host/40 bg-host/10 px-3.5 py-2.5 text-sm">
+                <UsersRound className="mt-0.5 size-4 shrink-0 text-host-ink" strokeWidth={1.75} aria-hidden />
+                <span>
+                  You&apos;re invited to <strong className="font-semibold">{invite.groupName}</strong>. Create an account or sign in, and you&apos;ll join right after setting up your profile.
+                </span>
+              </p>
+            )}
             {typeof error === "string" && (
               <p role="alert" className="flex items-start gap-2 rounded-xl border border-guard/40 px-3.5 py-2.5 text-sm text-guard-ink">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden />

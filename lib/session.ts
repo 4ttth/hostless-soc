@@ -27,6 +27,13 @@ export async function requireUserId(): Promise<string> {
   return (await requireUser()).id;
 }
 
+/** Whether this user has finished onboarding (profile saved at least once). */
+export async function isOnboarded(userId: string): Promise<boolean> {
+  const db = await getDb();
+  const [p] = await db.select({ onboarded: profiles.onboarded_at }).from(profiles).where(eq(profiles.id, userId));
+  return Boolean(p?.onboarded);
+}
+
 /** Signed in AND finished onboarding; anyone else goes to /onboarding first (e.g. right after sign-up). */
 export async function requireOnboardedUserId(): Promise<string> {
   const user = await requireUser();
