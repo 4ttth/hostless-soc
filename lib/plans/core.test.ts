@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectIdea, ideaActivity, ideaPromotedNote, ideaPrompt, joinNames, trackerStep, weeklyIdeas, ideaDeclined, publishDelayMs, shouldReplaceIdea } from "./core";
+import { detectIdea, ideaActivity, ideaPromotedNote, ideaPrompt, joinNames, trackerStep, weeklyIdeas, ideaDeclined, publishDelayMs, shouldReplaceIdea, openDecision } from "./core";
 
 describe("weeklyIdeas", () => {
   it("uses top interests at the most common free slot", () => {
@@ -80,5 +80,18 @@ describe("private suggestions and idea rules", () => {
   it("rotates interests across later weeks", () => {
     expect(weeklyIdeas(["hiking", "coffee"], [], 1, 0)[0].title).toBe("Easy morning hike");
     expect(weeklyIdeas(["hiking", "coffee"], [], 1, 1)[0].title).toBe("Coffee and catch-up");
+  });
+});
+
+describe("openDecision", () => {
+  const now = Date.parse("2026-12-15T00:00:00Z");
+  const meetup = { id: "e", title: "Walk", status: "scheduled", starts_at: "2026-12-16T00:00:00Z", rsvps: [] as { user_id: string }[] };
+  const idea = { id: "i", title: "Coffee", status: "open", later: false, mine: null as string | null, day_label: null };
+  it("asks about an unanswered meetup before an idea", () => {
+    expect(openDecision([meetup], [idea], "me", now)?.id).toBe("e");
+    expect(openDecision([{ ...meetup, rsvps: [{ user_id: "me" }] }], [idea], "me", now)?.id).toBe("i");
+  });
+  it("asks nothing once everything is answered, past or for a later week", () => {
+    expect(openDecision([{ ...meetup, starts_at: "2026-12-14T00:00:00Z" }], [{ ...idea, mine: "in" }, { ...idea, later: true }], "me", now)).toBeNull();
   });
 });

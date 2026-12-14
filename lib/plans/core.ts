@@ -156,3 +156,20 @@ export function trackerStep(s: { inCount: number; eventStatus: string | null; ha
   if (s.inCount > 1) return 1;
   return 0;
 }
+
+export type OpenDecision = { kind: "event"; id: string; title: string; startsAt: string } | { kind: "idea"; id: string; title: string; dayLabel: string | null };
+
+/** The one question Week ahead asks: the soonest meetup you haven't answered, else this week's first unanswered idea. */
+export function openDecision(
+  events: { id: string; title: string; status: string; starts_at: string | null; rsvps: { user_id: string }[] }[],
+  ideas: { id: string; title: string; status: string; later: boolean; mine: string | null; day_label: string | null }[],
+  viewerId: string,
+  now: number,
+): OpenDecision | null {
+  const meetup = events
+    .filter((e) => e.status === "scheduled" && e.starts_at && Date.parse(e.starts_at) > now && !e.rsvps.some((r) => r.user_id === viewerId))
+    .sort((a, b) => Date.parse(a.starts_at!) - Date.parse(b.starts_at!))[0];
+  if (meetup) return { kind: "event", id: meetup.id, title: meetup.title, startsAt: meetup.starts_at! };
+  const idea = ideas.find((s) => s.status === "open" && !s.later && s.mine === null);
+  return idea ? { kind: "idea", id: idea.id, title: idea.title, dayLabel: idea.day_label } : null;
+}

@@ -56,3 +56,17 @@ export async function setRsvp(communityId: string, eventId: string, userId: stri
   if (promoted) await enqueuePromoted(eventId, promoted);
   return results[2].results[0]?.status ?? choice;
 }
+
+/** Undo a first-time answer: remove it (not "can't go"), and let the waitlist move up. */
+export async function clearRsvp(communityId: string, eventId: string, userId: string): Promise<void> {
+  const { DB } = await platform();
+  const now = new Date().toISOString();
+  const results = await DB.batch<{ user_id: string }>([
+    DB.prepare("delete from event_rsvps where event_id = ?1 and user_id = ?2").bind(eventId, userId),
+    DB.prepare(PROMOTE).bind(eventId, now),
+  ]);
+  await publishEvent(communityId, eventId);
+  await syncMeetupEmails(eventId);
+  const promoted = results[1].results[0]?.user_id;
+  if (promoted) await enqueuePromoted(eventId, promoted);
+}

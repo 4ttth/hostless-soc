@@ -19,3 +19,14 @@ export function dropDeadKinds(rates: { kind: string; posted: number; answers: nu
   const dead = rates.filter((r) => r.posted >= 4 && r.answers === 0).map((r) => r.kind);
   return dead.length < 2 ? dead : dead.slice(0, 1);
 }
+
+/** What the question writer may see: the host's notes, recent chat (no names) and past questions. */
+export function icebreakerContext(input: { interests: string[]; notes: string; recent: string[]; asked: string[] }) {
+  const clip = (s: string, n: number) => s.replace(/\s+/g, " ").trim().slice(0, n);
+  return {
+    interests: input.interests,
+    host_notes: clip(input.notes, 600),
+    recent_topics: input.recent.map((m) => clip(m, 140)).filter(Boolean).slice(0, 20),
+    already_asked: input.asked.slice(0, 14),
+  };
+}

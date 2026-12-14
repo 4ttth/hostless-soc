@@ -3,9 +3,10 @@
 import { Check, Lightbulb, X } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
-import { respondToSuggestion } from "@/app/actions/plans";
+import { respondToSuggestion, undoSuggestionResponse } from "@/app/actions/plans";
 import { AttendeeStack, type Person } from "@/components/shared/attendee-stack";
 import { Button } from "@/components/ui/button";
+import { undoToast } from "@/components/shared/undo-toast";
 import { PLAN_QUORUM, TRACKER_STEPS, trackerStep } from "@/lib/plans/core";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +49,13 @@ export function SuggestionCard({ s, viewer, compact = false }: { s: SuggestionDa
     start(async () => {
       setState(r);
       const res = await respondToSuggestion(s.id, r);
-      if (res.error) toast.error(res.error);
+      if (res.error) return void toast.error(res.error);
+      if (r === "in" && (res.inCount ?? 0) < PLAN_QUORUM) {
+        undoToast("You're in.", () => start(async () => {
+          const undone = await undoSuggestionResponse(s.id);
+          if (undone.error) toast.error(undone.error);
+        }));
+      }
     });
   const chatIdea = s.source === "chat";
   const open = s.status === "open";
