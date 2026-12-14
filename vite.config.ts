@@ -15,6 +15,8 @@ export default defineConfig({
   plugins: [
     vinext(),
     cloudflare({
+      // End-to-end tests run against their own local database and bucket (e2e/README.md).
+      persistState: process.env.HOSTLESS_E2E ? { path: ".cloudflare/e2e" } : true,
       viteEnvironment: {
         name: "rsc",
         childEnvironments: ["ssr"],

@@ -38,8 +38,9 @@ export default defineConfig({
     exports: {
       CommunityRoom: exports.durableObject({ storage: "sqlite" }),
     },
-    // The AI host's heartbeat: wake every active community every 2 minutes.
-    triggers: [triggers.scheduled({ schedule: "*/2 * * * *" })],
+    // One cron every minute; lib/jobs/schedule.ts decides which jobs are due (host heartbeat every
+    // 2 min, email outbox every minute, weekly planner on Mondays, ...).
+    triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     observability: { enabled: true },
   }),
 });

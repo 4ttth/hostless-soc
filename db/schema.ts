@@ -541,3 +541,38 @@ export const notify_state = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.user_id, t.community_id] })],
 );
+
+// ---------------------------------------------------------------- Platform (roadmap Phase 0)
+
+/** Product analytics (H7). Props are small JSON; never message text or personal details. */
+export const analytics_events = sqliteTable(
+  "analytics_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    user_id: text("user_id"),
+    community_id: text("community_id"),
+    props: json<Record<string, unknown>>("props").notNull().default({}),
+    created_at: createdAt(),
+  },
+  (t) => [index("analytics_events_name_idx").on(t.name, t.created_at), index("analytics_events_created_idx").on(t.created_at)],
+);
+
+export const JOB_STATUS = ["queued", "running", "done", "failed"] as const;
+
+/** Durable background jobs (R2 purge, etc.), drained by the Worker's cron. Retries with backoff. */
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: id(),
+    kind: text("kind").notNull(),
+    payload: json<Record<string, unknown>>("payload").notNull().default({}),
+    status: text("status", { enum: JOB_STATUS }).notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    run_after: stamp("run_after"),
+    last_error: text("last_error"),
+    created_at: createdAt(),
+    finished_at: text("finished_at"),
+  },
+  (t) => [index("jobs_due_idx").on(t.status, t.run_after)],
+);

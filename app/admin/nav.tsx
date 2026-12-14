@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Database, FlaskConical, Gauge, History, Settings, ShieldAlert, UsersRound } from "lucide-react";
+import { Bot, Database, Flag, FlaskConical, Gauge, History, Settings, ShieldAlert, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -10,6 +10,7 @@ const LINKS = [
   ["/admin/models", "Models & usage", Bot],
   ["/admin/safety", "Safety & requests", ShieldAlert],
   ["/admin/demo", "Demo", FlaskConical],
+  ["/admin/features", "Features", Flag],
   ["/admin/settings", "Settings", Settings],
   ["/admin/db", "Database", Database],
   ["/admin/audit", "Audit log", History],
