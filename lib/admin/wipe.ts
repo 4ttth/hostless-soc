@@ -1,12 +1,12 @@
 import "server-only";
 import { eq, inArray } from "drizzle-orm";
-import { communities, events, profiles, user } from "@/db/schema";
+import { communities, profiles, user } from "@/db/schema";
 import { getDb } from "@/lib/db";
-import { platform } from "@/lib/platform";
+import { eventIdsOf, queueMediaPurge } from "@/lib/media-purge";
 
 // Bulk clean-up for the admin console and scripts/wipe.mts. Deleting a community cascades to its
 // memberships, messages, polls, events, photos, memory, host runs/actions, flags, requests, invites.
-// Its media in R2 (banner, invites, photos) is deleted too.
+// Its media in R2 (banner, invites, photos) is purged by a queued job (lib/media-purge.ts).
 
 const BATCH = 40; // D1 caps bound parameters per statement
 
@@ -16,43 +16,26 @@ function chunks<T>(xs: T[], n = BATCH): T[][] {
   return out;
 }
 
-async function deleteMediaFor(communityIds: string[], eventIds: string[]) {
-  const { MEDIA } = await platform();
-  const keys: string[] = [];
-  const prefixes = [
-    ...communityIds.map((id) => `banners/${id}.`),
-    ...communityIds.flatMap((id) => [`photos/original/${id}/`, `photos/public/${id}/`]),
-    ...eventIds.map((id) => `invites/${id}.`),
-  ];
-  for (const prefix of prefixes) {
-    let cursor: string | undefined;
-    do {
-      const page = await MEDIA.list({ prefix, cursor });
-      keys.push(...page.objects.map((o) => o.key));
-      cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
-  }
-  for (const batch of chunks(keys, 1000)) await MEDIA.delete(batch);
-  return keys.length;
-}
+export type WipeResult = { communities: number; profiles: number; accounts: number; mediaPurgeQueued: boolean };
 
-export type WipeResult = { communities: number; profiles: number; accounts: number; mediaObjects: number };
-
-export async function deleteCommunities(ids: string[]): Promise<{ communities: number; mediaObjects: number }> {
-  if (!ids.length) return { communities: 0, mediaObjects: 0 };
+/**
+ * Deletes communities (rows cascade) and queues the purge of their R2 media (H4). The queue
+ * retries on failure, and the nightly orphan sweep catches anything a purge missed.
+ */
+export async function deleteCommunities(ids: string[]): Promise<{ communities: number; mediaPurgeQueued: boolean }> {
+  if (!ids.length) return { communities: 0, mediaPurgeQueued: false };
   const db = await getDb();
-  const eventIds: string[] = [];
-  for (const batch of chunks(ids)) {
-    eventIds.push(...(await db.select({ id: events.id }).from(events).where(inArray(events.community_id, batch))).map((e) => e.id));
-  }
-  let mediaObjects = 0;
-  try {
-    mediaObjects = await deleteMediaFor(ids, eventIds);
-  } catch (err) {
-    console.error("media clean-up failed (rows still deleted)", err);
-  }
+  const eventIds = await eventIdsOf(ids);
   for (const batch of chunks(ids)) await db.delete(communities).where(inArray(communities.id, batch));
-  return { communities: ids.length, mediaObjects };
+  let mediaPurgeQueued = true;
+  try {
+    await queueMediaPurge(ids, eventIds);
+  } catch (err) {
+    // Rows are gone either way; the nightly sweep removes the media.
+    console.error("queueing media purge failed", err);
+    mediaPurgeQueued = false;
+  }
+  return { communities: ids.length, mediaPurgeQueued };
 }
 
 /** Demo sandboxes only. */
@@ -88,5 +71,5 @@ export async function wipeAll(): Promise<WipeResult> {
   const c = await deleteCommunities(all.map((r) => r.id));
   const personas = await deletePersonas();
   const accounts = await deleteAnonymousAccounts();
-  return { communities: c.communities, profiles: personas, accounts, mediaObjects: c.mediaObjects };
+  return { communities: c.communities, profiles: personas, accounts, mediaPurgeQueued: c.mediaPurgeQueued };
 }

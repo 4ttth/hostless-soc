@@ -29,7 +29,8 @@ export async function connectScriptPlatform() {
   const proxy = await getPlatformProxy<{ DB: D1Database; MEDIA: R2Bucket }>({
     configPath,
     envFiles: [],
-    persist: { path: join(process.cwd(), ".cloudflare", "state", "v3") },
+    // HOSTLESS_STATE_DIR points scripts at another local state (the E2E database, see e2e/README.md).
+    persist: { path: process.env.HOSTLESS_STATE_DIR ?? join(process.cwd(), ".cloudflare", "state", "v3") },
     remoteBindings: isRemote,
   });
   setPlatform({ DB: proxy.env.DB, MEDIA: proxy.env.MEDIA, rooms: null });

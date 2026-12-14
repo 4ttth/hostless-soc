@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ShieldAlert, ShieldX, SendHorizontal, Sparkles } from "lucide-react";
+import { Camera, Ellipsis, ShieldAlert, ShieldX, SendHorizontal, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HostOrb } from "@/components/orb";
 import { fetchMessages, fetchProfiles, sendMessage } from "@/app/actions/chat";
@@ -15,6 +15,10 @@ import { MentionMenu, MessageText, TypingBar, type MentionOption } from "./menti
 import { PhotoCard } from "./photo-card";
 import { PhotoDialog } from "./photo-dialog";
 import { PollCard } from "./poll-card";
+import { MessageActionsSheet, type ActionTarget } from "./message-actions";
+import { HeldNotice } from "./held-notice";
+import { RateHost } from "./rate-host";
+import { SuggestionCard, type SuggestionData } from "./suggestion-card";
 
 export type { ChatMessage };
 
@@ -33,6 +37,8 @@ export function Chat({
   simulate,
   intro,
   dock,
+  ideas = {},
+  ratings = {},
   viewerId,
   members: initialMembers,
   initialMessages,
@@ -44,6 +50,10 @@ export function Chat({
   intro: ReactNode;
   /** Demo director controls (sandbox owner only). */
   dock?: ReactNode;
+  /** F6: "Idea spotted" cards, keyed by the message that floated the idea. */
+  ideas?: Record<number, SuggestionData>;
+  /** F8: the viewer's ratings of host replies. */
+  ratings?: Record<number, boolean>;
   viewerId: string;
   members: ChatMember[];
   initialMessages: ChatMessage[];
@@ -55,6 +65,7 @@ export function Chat({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
   const [arrived, setArrived] = useState<Set<number>>(() => new Set());
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -232,6 +243,15 @@ export function Chat({
                 hue={m.sender_id ? hueOf(m.sender_id) : "var(--seam-strong)"}
                 action={m.sender_type === "host" ? actionFor(actions, m) : null}
                 fresh={arrived.has(m.id)}
+                onActions={(t) => setActionTarget(t)}
+                idea={ideas[m.id]}
+                rating={ratings[m.id] ?? null}
+                viewerPerson={{ id: viewerId, name: "You", avatarUrl: members.get(viewerId)?.avatarUrl ?? null, hue: hueOf(viewerId) }}
+                onEditHeld={(body) => {
+                  setMessages((ms) => ms.filter((x) => x.id !== m.id));
+                  setDraft(body);
+                  inputRef.current?.focus();
+                }}
                 grouped={
                   i > 0 &&
                   messages[i - 1].sender_id === m.sender_id &&
@@ -296,6 +316,17 @@ export function Chat({
           </div>
         </div>
       </form>
+      <MessageActionsSheet
+        target={actionTarget}
+        communityId={communityId}
+        onClose={() => setActionTarget(null)}
+        onReply={(name) => {
+          setDraft((d) => `@${name} ${d}`);
+          inputRef.current?.focus();
+        }}
+        onBlocked={(uid) => setMessages((ms) => ms.filter((x) => x.sender_id !== uid))}
+        onUnblocked={() => window.location.reload()}
+      />
       <PhotoDialog
         communityId={communityId}
         viewerId={viewerId}
@@ -325,6 +356,11 @@ function MessageItem({
   fresh,
   hue,
   action,
+  onActions,
+  onEditHeld,
+  idea,
+  viewerPerson,
+  rating,
 }: {
   message: ChatMessage;
   sender?: ChatMember;
@@ -335,7 +371,13 @@ function MessageItem({
   fresh: boolean;
   hue: string;
   action: ActionMeta | null;
+  onActions: (t: ActionTarget) => void;
+  onEditHeld: (body: string) => void;
+  idea?: SuggestionData;
+  rating: boolean | null;
+  viewerPerson: { id: string; name: string; avatarUrl: string | null; hue: string };
 }) {
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const time = timeFmt.format(new Date(message.created_at));
   const enter = fresh ? "enter" : "";
 
@@ -369,6 +411,7 @@ function MessageItem({
           </p>
           {message.poll_id && <PollCard pollId={message.poll_id} viewerId={viewerId} />}
           {message.event_id && !message.poll_id && <EventCard eventId={message.event_id} viewerId={viewerId} />}
+          {action?.label === "Replied" && <RateHost messageId={message.id} initial={rating} />}
         </div>
       </li>
     );
@@ -378,8 +421,34 @@ function MessageItem({
   const removed = message.status === "removed";
   const held = message.status === "held";
 
+  const canAct = !mine && !removed && !!message.sender_id;
+  const openActions = () => canAct && onActions({ messageId: message.id, senderId: message.sender_id!, senderName: name });
+
   return (
-    <li className={`flex gap-3 ${grouped ? "-mt-3.5" : ""} ${enter}`}>
+    <li
+      className={`group relative flex gap-3 ${grouped ? "-mt-3.5" : ""} ${enter}`}
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") pressTimer.current = setTimeout(openActions, 500);
+      }}
+      onPointerUp={() => clearTimeout(pressTimer.current)}
+      onPointerLeave={() => clearTimeout(pressTimer.current)}
+      onContextMenu={(e) => {
+        if (canAct) {
+          e.preventDefault();
+          openActions();
+        }
+      }}
+    >
+      {canAct && (
+        <button
+          type="button"
+          aria-label={`Message actions for ${name}`}
+          onClick={openActions}
+          className="absolute top-0 right-0 flex size-8 items-center justify-center rounded-full text-ink-3 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-raised focus-visible:opacity-100"
+        >
+          <Ellipsis className="size-4" aria-hidden />
+        </button>
+      )}
       <div className="w-8 shrink-0 pt-0.5">{!grouped && <Avatar name={name} url={sender?.avatarUrl ?? null} hue={hue} />}</div>
       <div className="min-w-0 flex-1">
         {!grouped && (
@@ -405,12 +474,8 @@ function MessageItem({
           </p>
         )}
         {message.photo_id && !removed && <PhotoCard photoId={message.photo_id} />}
-        {held && (
-          <p className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-guard/50 px-3 py-1.5 text-xs text-guard-ink">
-            <ShieldAlert className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-            Held for a safety check. Only you can see it until the host reviews it.
-          </p>
-        )}
+        {held && mine && <HeldNotice messageId={message.id} onEdit={onEditHeld} />}
+        {idea && !held && !removed && <SuggestionCard s={idea} viewer={viewerPerson} compact />}
       </div>
     </li>
   );

@@ -1,15 +1,18 @@
 import "server-only";
+import { eq } from "drizzle-orm";
+import { blocks } from "@/db/schema";
+import { getDb } from "@/lib/db";
 import { platform } from "@/lib/platform";
 import type { Audience, LiveEvent } from "./room";
 
 // Server → live room fan-out. Called after a change is committed; never fails the change itself
 // (a member who misses an event still sees it on their next load).
 
-async function send(communityId: string, event: LiveEvent, audience: Audience = "all") {
+async function send(communityId: string, event: LiveEvent, audience: Audience = "all", exclude: string[] = []) {
   try {
     const { rooms } = await platform();
     if (!rooms) return;
-    await rooms.getByName(communityId).publish(event, audience);
+    await rooms.getByName(communityId).publish(event, audience, exclude);
   } catch (err) {
     console.error("live publish failed", communityId, event.type, err);
   }
@@ -35,7 +38,18 @@ export function publishMessage(row: MessageEventRow) {
     if (!row.sender_id) return Promise.resolve();
     return send(row.community_id, { type: "message", message }, { userId: row.sender_id });
   }
-  return send(row.community_id, { type: "message", message });
+  return blockersOf(row.sender_id).then((exclude) => send(row.community_id, { type: "message", message }, "all", exclude));
+}
+
+/** People who blocked this sender: their sockets never get the sender's messages (F3). */
+async function blockersOf(senderId: string | null): Promise<string[]> {
+  if (!senderId) return [];
+  try {
+    const db = await getDb();
+    return (await db.select({ id: blocks.blocker_id }).from(blocks).where(eq(blocks.blocked_id, senderId))).map((r) => r.id);
+  } catch {
+    return [];
+  }
 }
 
 export const publishPoll = (communityId: string, pollId: string) => send(communityId, { type: "poll", pollId });
@@ -57,3 +71,7 @@ export async function onlineUsers(communityId: string): Promise<string[]> {
     return [];
   }
 }
+
+/** Tell everyone (or one member) to re-render: host state, plans, check-ins. */
+export const publishRefresh = (communityId: string, scope: string, audience: Audience = "all") =>
+  send(communityId, { type: "refresh", scope }, audience);

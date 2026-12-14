@@ -8,7 +8,8 @@ const PUBLIC_PATHS = ["/", "/login", "/sw.js", "/manifest.webmanifest"];
 // every page, action and route still verifies the session itself (lib/session.ts).
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (!PUBLIC_PATHS.includes(path) && !getSessionCookie(request, { cookiePrefix: "hostless" })) {
+  const publicPrefix = path.startsWith("/i/") || path.startsWith("/unsubscribe/") || path.startsWith("/cant/");
+  if (!PUBLIC_PATHS.includes(path) && !publicPrefix && !getSessionCookie(request, { cookiePrefix: "hostless" })) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

@@ -1,4 +1,5 @@
 import "server-only";
+import { syncMeetupEmails } from "@/lib/notify/meetup";
 import { publishEvent } from "@/lib/live/publish";
 import { platform } from "@/lib/platform";
 
@@ -38,5 +39,7 @@ export async function setRsvp(communityId: string, eventId: string, userId: stri
     DB.prepare(STATUS).bind(eventId, userId),
   ]);
   await publishEvent(communityId, eventId);
+  // F2: reminders follow attendance (also covers waitlist promotions done by PROMOTE above).
+  await syncMeetupEmails(eventId);
   return results[2].results[0]?.status ?? choice;
 }

@@ -34,12 +34,18 @@ export default defineConfig({
       // Web Push (PWA notifications). The public key is public by design; the private key signs requests.
       VAPID_PUBLIC_KEY: bindings.text("BJn5-YiESVm8SLrdQ9qRdZ41vAEMYJUstA6wgOAmR_HWkftjtys_BXHEpKPoHDjqNV5nF3tEsidI24n_6Wz51Vo"),
       VAPID_PRIVATE_KEY: bindings.secret(),
+      // Email (reminders, owner alerts) through Cloudflare Email Sending, from a verified domain.
+      // EMAIL_FROM is the sender ("Hostless <host@domain>"); OWNER_ALERT_EMAIL gets spend/safety alerts.
+      SEND_EMAIL: bindings.sendEmail(),
+      EMAIL_FROM: bindings.secret(),
+      OWNER_ALERT_EMAIL: bindings.secret(),
     },
     exports: {
       CommunityRoom: exports.durableObject({ storage: "sqlite" }),
     },
-    // The AI host's heartbeat: wake every active community every 2 minutes.
-    triggers: [triggers.scheduled({ schedule: "*/2 * * * *" })],
+    // One cron every minute; lib/jobs/schedule.ts decides which jobs are due (host heartbeat every
+    // 2 min, email outbox every minute, weekly planner on Mondays, ...).
+    triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     observability: { enabled: true },
   }),
 });

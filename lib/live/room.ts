@@ -10,7 +10,9 @@ export type LiveEvent =
   | { type: "event"; eventId: string }
   | { type: "action"; action: Record<string, unknown> }
   /** Someone is typing (a member, "host" while the AI host thinks, or a simulated member). Never stored. */
-  | { type: "typing"; userId: string; active: boolean };
+  | { type: "typing"; userId: string; active: boolean }
+  /** Server state the page renders changed (host resting, plan updated, ...): re-render the route. */
+  | { type: "refresh"; scope: string };
 
 const TYPING_EVERY_MS = 1500;
 
@@ -33,8 +35,11 @@ export class CommunityRoom extends DurableObject {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  async publish(event: LiveEvent, audience: Audience = "all"): Promise<number> {
-    const sockets = audience === "all" ? this.ctx.getWebSockets() : this.ctx.getWebSockets(`user:${audience.userId}`);
+  /** `exclude`: members who must not get this event (they blocked its sender, F3). */
+  async publish(event: LiveEvent, audience: Audience = "all", exclude: string[] = []): Promise<number> {
+    const all = audience === "all" ? this.ctx.getWebSockets() : this.ctx.getWebSockets(`user:${audience.userId}`);
+    const skip = new Set(exclude.map((id) => `user:${id}`));
+    const sockets = skip.size ? all.filter((ws) => !this.ctx.getTags(ws).some((t) => skip.has(t))) : all;
     const data = JSON.stringify(event);
     let sent = 0;
     for (const ws of sockets) {
