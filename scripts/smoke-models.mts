@@ -27,6 +27,7 @@ const checks: Check[] = [
   {
     name: "Muse Spark: single tool call",
     run: async () => {
+      const started = Date.now();
       const r = await metaText.chat({
         messages: [
           { role: "system", content: "You host a hiking group. Use a tool to act." },
@@ -51,7 +52,43 @@ const checks: Check[] = [
         reasoningEffort: "low",
       });
       if (!r.toolCalls.length) throw new Error(`No tool call. Content: ${r.content}`);
-      return r.toolCalls.map((t) => `${t.name}(${t.arguments})`).join("; ");
+      return `${r.toolCalls.map((t) => `${t.name}(${t.arguments})`).join("; ")} in ${Date.now() - started} ms`;
+    },
+  },
+  {
+    name: "Fast model: host reply tool call (host_reply route)",
+    run: async () => {
+      if (!fastModelConfigured()) return "skipped: fast model not configured (host replies use Muse Spark)";
+      const started = Date.now();
+      // Same shape as the host's post_message tool: length limits included, so this also checks that
+      // schemas written for Muse Spark are accepted as strict fast-model tools.
+      const r = await fastText.chat({
+        messages: [
+          { role: "system", content: "You host a hiking group. Answer members who call you with @Host by using a tool." },
+          { role: "user", content: 'Ana wrote: "@Host what should I bring for a beginner hike?"' },
+        ],
+        tools: [
+          {
+            name: "post_message",
+            description: "Say something to the group: answer a question, encourage, follow up.",
+            parameters: {
+              type: "object",
+              properties: {
+                text: { type: "string", minLength: 1, maxLength: 700 },
+                reason: { type: "string", minLength: 5, maxLength: 300 },
+              },
+              required: ["text", "reason"],
+              additionalProperties: false,
+            },
+          },
+        ],
+        singleToolCall: true,
+        reasoningEffort: "low",
+        maxTokens: 6000,
+        route: "host_reply",
+      });
+      if (!r.toolCalls.length) throw new Error(`No tool call. Content: ${r.content}`);
+      return `${r.toolCalls.map((t) => `${t.name}(${t.arguments.slice(0, 120)}…)`).join("; ")} in ${Date.now() - started} ms (${r.usage.inputTokens} in / ${r.usage.outputTokens} out)`;
     },
   },
   {

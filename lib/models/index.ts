@@ -1,21 +1,24 @@
 import "server-only";
+import { AiPausedError } from "@/lib/ai/budget";
 import { fastModelConfigured, fastText } from "./fast";
 import { logged } from "./log";
 import { imageModel, metaImage, metaSam, metaText, samModel, textModel } from "./meta";
 import { mockImage, mockSam, mockText } from "./mock";
-import type { ImageModel, SegmentationModel, TextModel } from "./types";
+import type { ImageModel, JsonOptions, SegmentationModel, TextModel } from "./types";
 
 // The ONLY entry point for model calls. Swapping provider or model = change here or in env.
 
 const mockMode = () => process.env.MODELS_MODE === "mock";
 
 /**
- * Structured calls (by schema name) that run on the fast model instead of Muse Spark: high-volume
- * work where reasoning depth adds little. Everything else, the host agent's decisions, the safety
- * second review, community naming and venue search, stays on Muse Spark.
- * Override with FAST_MODEL_ROUTES (comma-separated schema names, or "none" for all-Muse).
+ * Calls that run on the fast model instead of Muse Spark, by structured schema name or chat route:
+ * high-volume or latency-sensitive work where reasoning depth adds little. That covers the host's
+ * quick chat turns ("host_reply": answering @Host, welcomes, topics, reminders) and the safety second
+ * review. The host's planning and safety decisions ("host_turn"), community naming and venue search
+ * stay on Muse Spark. A fast call that fails or is declined is retried once on Muse Spark.
+ * Override with FAST_MODEL_ROUTES (comma-separated names, or "none" for all-Muse).
  */
-const DEFAULT_FAST_ROUTES = ["persona_turn", "safety_labels", "interest_tag"];
+const DEFAULT_FAST_ROUTES = ["persona_turn", "safety_labels", "safety_second_review", "interest_tag", "host_reply"];
 
 function fastRoutes(): Set<string> {
   const env = process.env.FAST_MODEL_ROUTES?.trim();
@@ -38,19 +41,37 @@ function routesToFast(schemaName: string): boolean {
 const usage = (r: { usage?: { inputTokens: number; outputTokens: number } }) => r.usage;
 const noUsage = () => undefined;
 
-/** Muse Spark (host agent, safety review, naming, venues) + the fast model for the fast routes. */
+/**
+ * Tries the fast model, then Muse Spark if it fails or declines, so a fast-model outage slows a
+ * reply down instead of dropping it. Spending-guard stops are not retried: Muse would stop too.
+ */
+async function fastThenMuse<T>(route: string, fast: () => Promise<T>, muse: () => Promise<T>): Promise<T> {
+  try {
+    return await fast();
+  } catch (err) {
+    if (err instanceof AiPausedError) throw err;
+    console.warn(`[models] fast model failed on ${route}, retrying on Muse Spark:`, err instanceof Error ? err.message : err);
+    return muse();
+  }
+}
+
+const fastModelName = () => process.env.FAST_TEXT_MODEL ?? "fast";
+
+/** Muse Spark (host planning and safety decisions, naming, venues) + the fast model for the fast routes. */
 export const text: TextModel = {
-  chat: (opts) =>
-    mockMode()
-      ? logged({ provider: "mock", model: "mock", op: "chat", route: opts.route ?? "chat" }, () => mockText.chat(opts), usage)
-      : logged({ provider: "meta", model: textModel(), op: "chat", route: opts.route ?? "chat" }, () => metaText.chat(opts), usage),
-  json: (opts) => {
-    if (mockMode()) return logged({ provider: "mock", model: "mock", op: "json", route: opts.schemaName }, () => mockText.json(opts), usage);
-    if (routesToFast(opts.schemaName)) {
-      const model = process.env.FAST_TEXT_MODEL ?? "fast";
-      return logged({ provider: "fast", model, op: "json", route: opts.schemaName }, () => fastText.json(opts), usage);
-    }
-    return logged({ provider: "meta", model: textModel(), op: "json", route: opts.schemaName }, () => metaText.json(opts), usage);
+  chat: (opts) => {
+    const route = opts.route ?? "chat";
+    if (mockMode()) return logged({ provider: "mock", model: "mock", op: "chat", route }, () => mockText.chat(opts), usage);
+    const muse = () => logged({ provider: "meta", model: textModel(), op: "chat", route }, () => metaText.chat(opts), usage);
+    if (!routesToFast(route)) return muse();
+    return fastThenMuse(route, () => logged({ provider: "fast", model: fastModelName(), op: "chat", route }, () => fastText.chat(opts), usage), muse);
+  },
+  json: <T>(opts: JsonOptions) => {
+    const route = opts.schemaName;
+    if (mockMode()) return logged({ provider: "mock", model: "mock", op: "json", route }, () => mockText.json<T>(opts), usage);
+    const muse = () => logged({ provider: "meta", model: textModel(), op: "json", route }, () => metaText.json<T>(opts), usage);
+    if (!routesToFast(route)) return muse();
+    return fastThenMuse(route, () => logged({ provider: "fast", model: fastModelName(), op: "json", route }, () => fastText.json<T>(opts), usage), muse);
   },
   webJson: (opts) =>
     mockMode()
@@ -58,9 +79,9 @@ export const text: TextModel = {
       : logged({ provider: "meta", model: textModel(), op: "web", route: opts.schemaName }, () => metaText.webJson(opts), usage),
 };
 
-/** Which provider a structured call would use right now (for logs and tests). */
-export function providerFor(schemaName: string): "mock" | "fast-model" | "muse-spark" {
-  return mockMode() ? "mock" : routesToFast(schemaName) ? "fast-model" : "muse-spark";
+/** Which provider a structured call or chat route would try first right now (for logs and tests). */
+export function providerFor(route: string): "mock" | "fast-model" | "muse-spark" {
+  return mockMode() ? "mock" : routesToFast(route) ? "fast-model" : "muse-spark";
 }
 
 /** Muse Image: community banners and event invites. */

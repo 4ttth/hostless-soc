@@ -26,8 +26,9 @@ function fade(el: HTMLAudioElement, to: number, ms = 600) {
   fades.set(el, id);
   const tick = (now: number) => {
     if (fades.get(el) !== id) return;
-    const t = Math.min(1, (now - start) / ms);
-    el.volume = from + (to - from) * t;
+    // A frame's timestamp can be a little earlier than `start`: clamp, or volume goes below 0 and throws.
+    const t = Math.min(1, Math.max(0, (now - start) / ms));
+    el.volume = Math.min(1, Math.max(0, from + (to - from) * t));
     if (t < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

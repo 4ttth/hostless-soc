@@ -5,7 +5,13 @@ export type ChatRole = "system" | "user" | "assistant" | "tool";
 
 export type ChatMessage =
   | { role: "system" | "user"; content: string }
-  | { role: "assistant"; content: string | null; toolCalls?: ToolCall[] }
+  | {
+      role: "assistant";
+      content: string | null;
+      toolCalls?: ToolCall[];
+      /** The provider's own reply blocks (ChatResult.raw), replayed as-is to the same provider. */
+      raw?: unknown;
+    }
   | { role: "tool"; toolCallId: string; content: string };
 
 export type ToolDefinition = {
@@ -28,6 +34,11 @@ export type ChatResult = {
   content: string | null;
   toolCalls: ToolCall[];
   usage: Usage;
+  /**
+   * The provider's reply blocks, for a follow-up turn (e.g. after a rejected tool call). The fast
+   * model needs its thinking blocks passed back unchanged; other providers ignore this.
+   */
+  raw?: unknown;
 };
 
 /** Muse Spark always reasons; lower effort is faster and cheaper. */
