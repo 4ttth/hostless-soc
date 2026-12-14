@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { respondToPlan } from "@/app/actions/plans";
+import { respondToPlan, undoPlanResponse } from "@/app/actions/plans";
 import { DecisionDock } from "@/components/shared/decision-dock";
 import { undoToast } from "@/components/shared/undo-toast";
 
@@ -25,7 +25,17 @@ export function PlanDock({ eventId, title, context, mine }: { eventId: string; t
       router.refresh();
       if (!quiet) {
         const label = r.status === "waitlist" ? "You're on the waitlist" : choice === "going" ? "You're going" : "Marked as can't go";
-        undoToast(label, () => previous && previous !== choice && send(previous as "going" | "not_going", choice, true));
+        undoToast(label, () => {
+          if (previous === choice) return;
+          if (previous) return send(previous as "going" | "not_going", choice, true);
+          // First answer: undo removes it rather than recording "can't go".
+          start(async () => {
+            const undone = await undoPlanResponse(eventId);
+            if (undone.error) return void toast.error(undone.error);
+            setStatus(null);
+            router.refresh();
+          });
+        });
       }
     });
   const going = status === "going" || status === "waitlist";

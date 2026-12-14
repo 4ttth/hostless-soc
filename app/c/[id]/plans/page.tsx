@@ -4,11 +4,15 @@ import { AttendeeStack } from "@/components/shared/attendee-stack";
 import { DateTile } from "@/components/shared/date-tile";
 import { FillMeter } from "@/components/shared/fill-meter";
 import { EmptyState, SectionLabel } from "@/components/shared/states";
+import { openDecision } from "@/lib/plans/core";
 import { suggestionsFor, weekEvents } from "@/lib/plans/data";
 import { dayAndTime, TIME_ZONE } from "@/lib/time";
 import { loadGroup } from "../group-data";
 import { SuggestionCard } from "../suggestion-card";
 import { SuggestPlanButton } from "../suggest-sheet";
+import { WeekDecision } from "./week-decision";
+
+const currentTime = () => Date.now();
 
 /** F5 Week ahead: this week's meetups, then ideas collecting "I'm in". */
 export default async function WeekAheadPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,10 +30,11 @@ export default async function WeekAheadPage({ params }: { params: Promise<{ id: 
   const chip = new Intl.DateTimeFormat("en-PH", { timeZone: TIME_ZONE, month: "short", day: "numeric" });
   const upcoming = evs.filter((e) => e.status !== "done");
   const nextId = upcoming.find((e) => e.status === "scheduled")?.id;
+  const decision = openDecision(upcoming, ideas, g.userId, currentTime());
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-10 sm:px-8">
-      <div className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
+    <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 sm:px-8">
+      <div className="mx-auto flex min-h-full w-full max-w-[680px] flex-col gap-6">
         <section className="flex flex-col gap-3">
           <SectionLabel>This week</SectionLabel>
           {upcoming.length === 0 ? (
@@ -91,6 +96,17 @@ export default async function WeekAheadPage({ params }: { params: Promise<{ id: 
               ))}
             </ul>
           </section>
+        )}
+        {decision ? (
+          <div className="mt-auto">
+          <WeekDecision
+            key={decision.id}
+            decision={decision}
+            context={decision.kind === "event" ? dayAndTime(Date.parse(decision.startsAt)) : (decision.dayLabel ?? "Idea for this week")}
+          />
+          </div>
+        ) : (
+          <div className="pb-10" />
         )}
       </div>
     </main>

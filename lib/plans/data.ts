@@ -94,6 +94,16 @@ export async function respond(userId: string, suggestionId: string, response: "i
   return { inCount: n };
 }
 
+/** Undo an "I'm in" / "Not for me" while the idea is still open (not once the host is planning it). */
+export async function withdraw(userId: string, suggestionId: string) {
+  const db = await getDb();
+  const [s] = await db.select({ community_id: plan_suggestions.community_id, status: plan_suggestions.status }).from(plan_suggestions).where(eq(plan_suggestions.id, suggestionId));
+  if (!s || s.status === "pending" || !(await isMember(userId, s.community_id))) throw new PlanError("Not found.");
+  if (s.status !== "open") throw new PlanError("Too late to undo: the host has moved on with this one.");
+  await db.delete(plan_responses).where(and(eq(plan_responses.suggestion_id, suggestionId), eq(plan_responses.user_id, userId)));
+  await publishRefresh(s.community_id, "plans");
+}
+
 /** Promoted suggestions still waiting for the host's proposal (a tick signal). */
 export async function pendingPromotions(communityId: string) {
   const db = await getDb();
