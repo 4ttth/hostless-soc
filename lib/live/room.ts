@@ -12,7 +12,9 @@ export type LiveEvent =
   /** Someone is typing (a member, "host" while the AI host thinks, or a simulated member). Never stored. */
   | { type: "typing"; userId: string; active: boolean }
   /** Server state the page renders changed (host resting, plan updated, ...): re-render the route. */
-  | { type: "refresh"; scope: string };
+  | { type: "refresh"; scope: string }
+  /** F10: someone tapped the orb. Never stored. */
+  | { type: "wave"; userId: string };
 
 const TYPING_EVERY_MS = 1500;
 

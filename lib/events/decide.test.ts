@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decidePoll, nextScheduleStep } from "./decide";
+import { decidePoll, nextScheduleStep, pollClosesAt, quorumFor } from "./decide";
 
 const H = 3600_000;
 const now = Date.parse("2026-10-30T10:00:00Z");
@@ -36,5 +36,25 @@ describe("nextScheduleStep", () => {
   });
   it("skips a missed reminder once the event has ended", () => {
     expect(nextScheduleStep(now, now - 4 * H, null, false, false)).toBe("follow_up");
+  });
+});
+
+describe("quorumFor", () => {
+  it("fits small groups without going below the deadline minimum", () => {
+    expect(quorumFor(2)).toBe(3);
+    expect(quorumFor(3)).toBe(3);
+    expect(quorumFor(12)).toBe(4);
+  });
+});
+
+describe("pollClosesAt", () => {
+  const now = 1_000_000_000;
+  const hour = 3600_000;
+  it("closes after a day when every option is later", () => {
+    expect(pollClosesAt(now, [now + 72 * hour])).toBe(now + 24 * hour);
+  });
+  it("closes before an option that is sooner than that", () => {
+    expect(pollClosesAt(now, [now + 72 * hour, now + 10 * hour])).toBe(now + 8 * hour);
+    expect(pollClosesAt(now, [now + hour])).toBe(now + hour);
   });
 });

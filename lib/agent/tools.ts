@@ -1,3 +1,4 @@
+import { pollClosesAt } from "@/lib/events/decide";
 import "server-only";
 import { z } from "zod";
 import type { ToolDefinition } from "@/lib/models";
@@ -270,7 +271,7 @@ export async function executeTool(name: ToolName, rawArgs: unknown, ctx: ToolCon
             community_id: ctx.communityId,
             question: `When and where should we do "${args.title}"?`,
             options: labels,
-            closes_at: new Date(ctx.now + 24 * 3600_000).toISOString(),
+            closes_at: new Date(pollClosesAt(ctx.now, options.map((o) => Date.parse(o.starts_at)))).toISOString(),
             event_id: event.id,
           })
           .returning({ id: polls.id });

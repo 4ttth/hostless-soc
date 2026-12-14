@@ -8,6 +8,7 @@ import { UUID } from "@/lib/authz";
 import { eventDetail } from "@/lib/plans/data";
 import { dayAndTime } from "@/lib/time";
 import { loadGroup } from "../../group-data";
+import { PollCard } from "../../poll-card";
 import { CheckinPanel } from "./checkin-panel";
 import { PlanDock } from "./plan-dock";
 import { TripSheet } from "./trip-sheet";
@@ -69,6 +70,12 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
           <AttendeeStack people={going.map((r) => person(r.user_id))} openSlot={going.length < e.capacity} />
           <FillMeter value={going.length} target={e.capacity} label={`${going.length} of ${e.capacity} going`} />
         </section>
+        {e.status === "polling" && e.pollId && (
+          <section aria-labelledby="poll-title">
+            <h3 id="poll-title" className="text-sm font-semibold">Vote for a time and place</h3>
+            <PollCard pollId={e.pollId} viewerId={g.userId} />
+          </section>
+        )}
         {e.status === "scheduled" && at && <CheckinPanel eventId={e.id} startsAt={e.starts_at!} endsAt={e.ends_at} going={mine === "going"} />}
         {e.status === "scheduled" && mine === "going" && at && (
           <div className="flex flex-col gap-2">

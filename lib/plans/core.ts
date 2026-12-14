@@ -1,5 +1,6 @@
 // Pure F5/F6 rules (unit-tested in core.test.ts).
 
+import { SUGGESTION_LIMITS } from "@/constants/suggestions";
 import { INTERESTS } from "@/lib/taxonomy";
 
 export const PLAN_QUORUM = 3;
@@ -28,15 +29,38 @@ const SLOT_LABEL: Record<string, string> = {
 };
 
 /** The weekly planner's ideas: the group's top interests at the slot most members are free. */
-export function weeklyIdeas(interests: string[], availability: string[][], max = 2): { title: string; day_label: string }[] {
+export function weeklyIdeas(interests: string[], availability: string[][], max = 2, offset = 0): { title: string; day_label: string }[] {
   const counts = new Map<string, number>();
   for (const slots of availability) for (const s of slots) counts.set(s, (counts.get(s) ?? 0) + 1);
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([s]) => s);
   const slots = ranked.length ? ranked : ["weekend_mornings"];
   const titles = interests.map((i) => IDEAS[i] ?? `${i[0]?.toUpperCase() ?? ""}${i.slice(1)} meetup`).filter((t, i, a) => a.indexOf(t) === i);
   if (!titles.length) titles.push("Coffee and catch-up");
-  return titles.slice(0, max).map((title, i) => ({ title, day_label: SLOT_LABEL[slots[i % slots.length]] ?? "This weekend" }));
+  // `offset` rotates through the group's interests so later weeks don't repeat the first one.
+  return Array.from({ length: Math.min(max, titles.length) }, (_, i) => ({
+    title: titles[(offset + i) % titles.length],
+    day_label: SLOT_LABEL[slots[(offset + i) % slots.length]] ?? "This weekend",
+  }));
 }
+
+/** How long a private suggestion waits before the host posts it. `random` is 0..1. */
+export function publishDelayMs(random: number): number {
+  const { minDelayMinutes: min, maxDelayMinutes: max } = SUGGESTION_LIMITS;
+  return Math.round((min + random * (max - min)) * 60_000);
+}
+
+/** F5: an idea most people passed on gets swapped for another one. */
+export function shouldReplaceIdea(ins: number, outs: number): boolean {
+  const total = ins + outs;
+  return total >= PLAN_QUORUM && outs / total >= 0.6;
+}
+
+/** F6: a chat idea is dropped once two people say "Not now" and nobody but its author said yes. */
+export function ideaDeclined(ins: number, outs: number): boolean {
+  return outs >= 2 && ins <= 1;
+}
+
+export const IDEA_COOLDOWN_MS = 14 * 86_400_000;
 
 const IDEA_PATTERNS = [
   /\b(we|let'?s)\s+(should|could)\s+(\w+\s+){0,4}(go|try|do|have|play|hike|run|walk|eat|watch|meet)/i,

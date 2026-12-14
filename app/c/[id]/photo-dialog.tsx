@@ -28,6 +28,7 @@ export function PhotoDialog({
   initial,
   open,
   onClose,
+  onShared,
 }: {
   communityId: string;
   viewerId: string;
@@ -35,6 +36,8 @@ export function PhotoDialog({
   initial?: UploadResult | null;
   open: boolean;
   onClose: () => void;
+  /** Called with the photo once it's shared (e.g. to use it as an icebreaker answer). */
+  onShared?: (photoId: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [uploaded, setUploaded] = useState<UploadResult | null>(null);
@@ -250,7 +253,10 @@ export function PhotoDialog({
                     Object.fromEntries(upload.faces.map((f) => [f.id, tags[f.id] || null])),
                   );
                   if (res.error) setError(res.error);
-                  else reset();
+                  else {
+                    onShared?.(upload.photoId);
+                    reset();
+                  }
                 })
               }
               className="flex w-full items-center justify-center gap-2 rounded-full bg-host px-5 py-2.5 font-semibold text-on-host transition-opacity hover:opacity-90 disabled:opacity-60"
