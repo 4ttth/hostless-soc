@@ -176,7 +176,11 @@ export async function detectLoop(communityId: string): Promise<boolean> {
   return true;
 }
 
-/** Cron (every 5 min): trip the global switch on a spike or at 80% of the daily budget. */
+/**
+ * Cron (every 5 min): trips the global switch at 80% of the daily budget. A spike only alerts the
+ * owner (one email per spike, the incident closes itself once the hour is back to normal); pausing
+ * is their call, from the Spending page.
+ */
 export async function spendCheck(): Promise<string> {
   if (await globalKillOn()) return "already off";
   const db = await getDb();
@@ -193,10 +197,25 @@ export async function spendCheck(): Promise<string> {
     await setGlobalKill(true, "auto", "80% of the daily budget");
     return "tripped: threshold";
   }
-  if (isSpike(Number(h.t), Number(d.t) - Number(h.t), budget)) {
-    await setGlobalKill(true, "auto", "spend spike");
-    return "tripped: spike";
+  const lastHour = Number(h.t);
+  const trailing = Number(d.t) - lastHour;
+  if (isSpike(lastHour, trailing, budget)) {
+    const usualHour = Math.round(trailing / 24);
+    await openIncident("spike", null, {
+      reason: "spend spike",
+      lastHourTokens: lastHour,
+      usualHourTokens: usualHour,
+      note:
+        `The last hour used ${lastHour.toLocaleString("en-US")} tokens, against a usual ${usualHour.toLocaleString("en-US")} per hour. ` +
+        "Hosts keep running. If this looks wrong, pause all AI from the Spending page.",
+    });
+    return "alert: spike";
   }
+  // The spike is over: close its incident so the next one alerts again.
+  await db
+    .update(ai_incidents)
+    .set({ resolved_at: nowIso(), resolved_by: "auto" })
+    .where(and(eq(ai_incidents.kind, "spike"), isNull(ai_incidents.community_id), isNull(ai_incidents.resolved_at)));
   return "ok";
 }
 
