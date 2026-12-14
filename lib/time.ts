@@ -68,6 +68,13 @@ export function dayChip(target: number, now = Date.now()): string {
   return `${formatters.weekday.format(target)} · ${rel}`;
 }
 
+/** "Today · 7:00 PM" / "Saturday · Dec 20 · 7:00 PM": always with the time. */
+export function dayAndTime(target: number, now = Date.now()): string {
+  const chip = dayChip(target, now);
+  const time = formatters.time.format(target);
+  return chip.endsWith(time) ? chip : `${chip} · ${time}`;
+}
+
 /** "Started 5 min ago" / "Starts in 10 min" for the meetup time bar. */
 export function minutesPhrase(target: number, now = Date.now()): string {
   const mins = Math.round((now - target) / 60_000);

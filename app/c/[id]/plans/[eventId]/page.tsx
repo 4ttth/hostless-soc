@@ -6,7 +6,7 @@ import { DateTile } from "@/components/shared/date-tile";
 import { FillMeter } from "@/components/shared/fill-meter";
 import { UUID } from "@/lib/authz";
 import { eventDetail } from "@/lib/plans/data";
-import { dayChip, formatters } from "@/lib/time";
+import { dayAndTime } from "@/lib/time";
 import { loadGroup } from "../../group-data";
 import { CheckinPanel } from "./checkin-panel";
 import { PlanDock } from "./plan-dock";
@@ -32,7 +32,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const mine = e.rsvps.find((r) => r.user_id === g.userId)?.status ?? null;
   const at = e.starts_at ? Date.parse(e.starts_at) : null;
   const friend = going.map((r) => g.members.find((m) => m.id === r.user_id)).find((m) => m && m.id !== g.userId) ?? null;
-  const when = at ? `${dayChip(at)} · ${formatters.time.format(at)}` : "Time not set yet";
+  const when = at ? dayAndTime(at) : "Time not set yet";
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 sm:px-8">

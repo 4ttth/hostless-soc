@@ -30,7 +30,7 @@ export default async function MembersPage({ params }: { params: Promise<{ id: st
           Members · <span className="tabular">{g.members.length}</span>
         </SectionLabel>
         {people.length === 0 ? (
-          <EmptyState icon={UsersRound} title="It's just you for now" body="Invite a friend from the Group menu to get things started." />
+          <EmptyState icon={<UsersRound className="size-5" strokeWidth={1.75} aria-hidden />} title="It's just you for now" body="Invite a friend from the Group menu to get things started." />
         ) : (
           <RosterList people={people} />
         )}

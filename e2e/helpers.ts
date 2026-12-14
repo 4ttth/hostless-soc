@@ -63,6 +63,8 @@ export async function shot(page: Page, name: string, testInfo: TestInfo) {
 
 /** axe-core: no serious or critical violations on this screen. */
 export async function expectAccessible(page: Page, include?: string) {
+  // Let entrance animations (opacity fades) settle so contrast is measured on the final frame.
+  await page.waitForTimeout(800);
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]);
   if (include) builder = builder.include(include);
   const results = await builder.analyze();

@@ -5,7 +5,7 @@ import { DateTile } from "@/components/shared/date-tile";
 import { FillMeter } from "@/components/shared/fill-meter";
 import { EmptyState, SectionLabel } from "@/components/shared/states";
 import { suggestionsFor, weekEvents } from "@/lib/plans/data";
-import { dayChip, formatters } from "@/lib/time";
+import { dayAndTime } from "@/lib/time";
 import { loadGroup } from "../group-data";
 import { SuggestionCard } from "../suggestion-card";
 
@@ -28,7 +28,7 @@ export default async function WeekAheadPage({ params }: { params: Promise<{ id: 
         <section className="flex flex-col gap-3">
           <SectionLabel>This week</SectionLabel>
           {upcoming.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="Nothing planned yet" body="Say “I'm in” to an idea below. At 3 people the host finds a time and a public place." />
+            <EmptyState icon={<CalendarDays className="size-5" strokeWidth={1.75} aria-hidden />} title="Nothing planned yet" body="Say “I'm in” to an idea below. At 3 people the host finds a time and a public place." />
           ) : (
             <ul className="flex flex-col gap-3">
               {upcoming.map((e) => {
@@ -41,7 +41,7 @@ export default async function WeekAheadPage({ params }: { params: Promise<{ id: 
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">{e.title}</p>
                         <p className="text-sm text-muted-foreground">
-                          {at ? `${dayChip(at)} · ${formatters.time.format(at)}` : "Voting on a time"}
+                          {at ? dayAndTime(at) : "Voting on a time"}
                           {e.venue_name ? ` · ${e.venue_name}` : ""}
                         </p>
                         {e.status === "scheduled" ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCw, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { HostOrb } from "@/components/orb";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,8 @@ export function EmptyState({
   action,
   className,
 }: {
-  icon?: LucideIcon;
+  /** A Lucide icon (client callers) or an already-rendered icon element (server pages can't pass functions). */
+  icon?: LucideIcon | ReactElement;
   orb?: boolean;
   title: string;
   body?: ReactNode;
@@ -28,7 +29,7 @@ export function EmptyState({
         <HostOrb size={56} halo={false} still />
       ) : Icon ? (
         <span className="flex size-12 items-center justify-center rounded-2xl border border-border text-primary-ink">
-          <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+          {isValidElement(Icon) ? Icon : <Icon className="size-5" strokeWidth={1.75} aria-hidden />}
         </span>
       ) : null}
       <h2 className="text-[1.0625rem] font-semibold tracking-tight">{title}</h2>
