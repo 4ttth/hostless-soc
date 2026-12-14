@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "deploy": "vite build && cf deploy",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "vinext typegen && tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "cf d1 migrations apply 05da8100-0e38-4194-9696-3ecd513bb958 --local --dir migrations",
