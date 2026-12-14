@@ -3,10 +3,11 @@
 import { Check, Clock, EyeOff, LoaderCircle, MapPin, Pencil, Sparkles, UserRound } from "lucide-react";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { addCustomInterest, saveProfile } from "@/app/actions/profile";
-import { SoundToggle, useHostAudio } from "@/components/onboarding/host-audio";
+import { SoundToggle, useHostAudio, useNavigateAfterLine } from "@/components/onboarding/host-audio";
 import { InterestSphere } from "@/components/onboarding/interest-sphere";
 import { Chip, field, NextButton, pop, StepFrame, StepNav, Title, useSteps, type StepMeta } from "@/components/onboarding/kit";
 import { OnboardingScene, type Phase } from "@/components/onboarding/scene";
+import { SIGNUP_VOICE } from "@/lib/onboarding/host-voice";
 import { hueFor } from "@/lib/ui/hue";
 import {
   AVAILABILITY,
@@ -47,7 +48,9 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
   const [draft, setDraft] = useState<ProfileDraft>(initial);
   const [custom, setCustom] = useState<string[]>(initial.interests.filter((i) => !isCanonicalInterest(i)));
   const [cityPulse, setCityPulse] = useState(0);
-  const [state, action, pending] = useActionState(saveProfile, undefined);
+  const [state, action, submitting] = useActionState(saveProfile, undefined);
+  // Still "pending" after the server answers, while the host finishes its line before we navigate.
+  const pending = submitting || !!state?.redirectTo;
   const origins = useRef(new Map<string, { x: number; y: number }>());
 
   const flow = useSteps(steps, (s) => {
@@ -58,7 +61,8 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
     return null;
   });
   const { step, go, index, error, last } = flow;
-  const sound = useHostAudio(pending ? null : step);
+  const sound = useHostAudio(SIGNUP_VOICE, pending ? (editing ? null : "matching") : step);
+  useNavigateAfterLine(state?.redirectTo, sound.lineDone);
 
   const set = <K extends keyof ProfileDraft>(k: K, v: ProfileDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const full = draft.interests.length >= MAX_INTERESTS;
