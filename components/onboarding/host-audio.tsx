@@ -1,11 +1,12 @@
 "use client";
 
 import { Volume2, VolumeX } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { HOST_LINES, MUSIC_SRC, voiceClip, type VoiceStep } from "@/lib/onboarding/host-voice";
+import { MUSIC_SRC, recordedTakes, voiceClip, type VoiceScript } from "@/lib/onboarding/host-voice";
 
 // Onboarding sound: a quiet ambient loop under everything, and the host speaking one of three
-// pre-recorded lines when each step opens. Browsers block audio until the person interacts, so
+// pre-recorded lines when each step opens (sign-up and "Start a group" each have their own script). Browsers block audio until the person interacts, so
 // playback starts on the first tap or key press if autoplay is refused. The mute choice persists.
 
 // The files carry the real balance (voice clips at -16 LUFS, music at -30 LUFS), because iOS
@@ -14,6 +15,8 @@ const MUSIC_VOLUME = 0.8;
 const MUSIC_DUCKED = 0.35;
 const VOICE_VOLUME = 1;
 const VOICE_DELAY_MS = 450;
+/** The longest a submit waits for the host to finish its line before moving on. */
+const LINE_WAIT_CAP_MS = 7000;
 const STORAGE_KEY = "hostless:onboarding-sound";
 
 // The latest fade per element wins, so a duck and a lift never fight over the volume.
@@ -34,8 +37,6 @@ function fade(el: HTMLAudioElement, to: number, ms = 600) {
   requestAnimationFrame(tick);
 }
 
-const isVoiceStep = (s: string): s is VoiceStep => Object.hasOwn(HOST_LINES, s);
-
 // The saved on/off choice, read as an external store (localStorage isn't there during server render).
 const CHANGE_EVENT = "hostless:onboarding-sound-change";
 const subscribeMuted = (cb: () => void) => {
@@ -48,13 +49,23 @@ const subscribeMuted = (cb: () => void) => {
 };
 const readMuted = () => localStorage.getItem(STORAGE_KEY) === "off";
 
-/** Plays the music and the step's voice line; returns the mute state and a toggle. */
-export function useHostAudio(step: string | null) {
+/**
+ * Plays the music and the step's voice line from `script`; returns the mute state, a toggle, and
+ * `lineDone()`, which resolves once the current line has finished (at once if nothing is speaking).
+ */
+export function useHostAudio(script: VoiceScript, step: string | null) {
   const muted = useSyncExternalStore(subscribeMuted, readMuted, () => false);
   const [unlocked, setUnlocked] = useState(false);
   const music = useRef<HTMLAudioElement | null>(null);
   const voice = useRef<HTMLAudioElement | null>(null);
   const lastTake = useRef<Record<string, number>>({});
+  // True from the moment a line is queued until it ends, fails or is stopped.
+  const speaking = useRef(false);
+  const waiters = useRef(new Set<() => void>());
+  const settle = useCallback(() => {
+    speaking.current = false;
+    for (const done of [...waiters.current]) done();
+  }, []);
 
   // Create the elements once; tear them down when leaving onboarding.
   useEffect(() => {
@@ -71,15 +82,20 @@ export function useHostAudio(step: string | null) {
     v.addEventListener("play", duck);
     v.addEventListener("ended", lift);
     v.addEventListener("pause", lift);
+    v.addEventListener("ended", settle);
+    v.addEventListener("error", settle);
     return () => {
       v.removeEventListener("play", duck);
       v.removeEventListener("ended", lift);
       v.removeEventListener("pause", lift);
+      v.removeEventListener("ended", settle);
+      v.removeEventListener("error", settle);
+      settle();
       m.pause();
       v.pause();
       music.current = voice.current = null;
     };
-  }, []);
+  }, [settle]);
 
   // Try to start right away; if the browser refuses, wait for the first interaction.
   useEffect(() => {
@@ -117,23 +133,46 @@ export function useHostAudio(step: string | null) {
     fade(m, voice.current && !voice.current.paused ? MUSIC_DUCKED : MUSIC_VOLUME, 1500);
   }, [muted, unlocked]);
 
-  // Each step speaks one of its three lines (never the same take twice in a row).
+  // Each step speaks one of its recorded takes (never the same take twice in a row when there's a choice).
   useEffect(() => {
     const v = voice.current;
     if (!v) return;
     v.pause();
-    if (muted || !unlocked || !step || !isVoiceStep(step)) return;
+    settle();
+    if (muted || !unlocked || !step) return;
+    const takes = recordedTakes(script, step);
+    if (takes.length === 0) return;
     const prev = lastTake.current[step];
-    const options = [1, 2, 3].filter((n) => n !== prev);
+    const options = takes.length > 1 ? takes.filter((n) => n !== prev) : takes;
     const take = options[Math.floor(Math.random() * options.length)];
     lastTake.current[step] = take;
+    speaking.current = true;
     const t = setTimeout(() => {
-      v.src = voiceClip(step, take);
+      v.src = voiceClip(script, step, take);
       v.volume = VOICE_VOLUME;
-      v.play().catch(() => {});
+      v.play().catch(settle);
     }, VOICE_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [step, muted, unlocked]);
+    return () => {
+      clearTimeout(t);
+      settle();
+    };
+  }, [script, step, muted, unlocked, settle]);
+
+  /** Resolves when the current line ends, or after a cap so a stuck clip never holds up the flow. */
+  const lineDone = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        if (!speaking.current) return resolve();
+        const finish = () => {
+          clearTimeout(cap);
+          waiters.current.delete(finish);
+          resolve();
+        };
+        const cap = setTimeout(finish, LINE_WAIT_CAP_MS);
+        waiters.current.add(finish);
+      }),
+    [],
+  );
 
   const toggle = useCallback(() => {
     localStorage.setItem(STORAGE_KEY, readMuted() ? "on" : "off");
@@ -141,7 +180,22 @@ export function useHostAudio(step: string | null) {
     setUnlocked(true);
   }, []);
 
-  return { muted, toggle };
+  return { muted, toggle, lineDone };
+}
+
+/** Once the server says where to go, let the host finish its line, then navigate there. */
+export function useNavigateAfterLine(to: string | undefined, lineDone: () => Promise<void>) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!to) return;
+    let live = true;
+    lineDone().then(() => {
+      if (live) router.push(to);
+    });
+    return () => {
+      live = false;
+    };
+  }, [to, lineDone, router]);
 }
 
 export function SoundToggle({ muted, onToggle }: { muted: boolean; onToggle: () => void }) {

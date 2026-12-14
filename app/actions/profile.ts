@@ -22,7 +22,8 @@ import {
   TAG_PATTERN,
 } from "@/lib/taxonomy";
 
-export type ProfileState = { error?: string } | undefined;
+/** `redirectTo`: the community to open. The client navigates, so the host can finish its line first. */
+export type ProfileState = { error?: string; redirectTo?: string } | undefined;
 
 const profileInput = z.object({
   display_name: z.string().trim().min(1, "Add a display name").max(40),
@@ -81,7 +82,8 @@ export async function addCustomInterest(raw: string): Promise<NormalizeResult> {
 /** For onboarded users without a community (e.g. matching failed earlier). */
 export async function findMyCommunity(): Promise<void> {
   const user = await requireUser();
-  await goToCommunity(user.id, user.isDemo);
+  const res = await goToCommunity(user.id, user.isDemo);
+  if (res.redirectTo) redirect(res.redirectTo);
 }
 
 /** F1: someone who opened an invite link or QR before signing up joins that group, not a matched one. */
@@ -100,9 +102,9 @@ async function joinPendingInvite(userId: string): Promise<string | null> {
   }
 }
 
-async function goToCommunity(userId: string, isDemo: boolean): Promise<ProfileState> {
+async function goToCommunity(userId: string, isDemo: boolean): Promise<NonNullable<ProfileState>> {
   const invited = await joinPendingInvite(userId);
-  if (invited) redirect(`/c/${invited}`);
+  if (invited) return { redirectTo: `/c/${invited}` };
   let communityId: string;
   try {
     const placement = await placeUser(userId, isDemo);
@@ -111,5 +113,5 @@ async function goToCommunity(userId: string, isDemo: boolean): Promise<ProfileSt
     console.error("placeUser failed", err);
     return { error: "We couldn't find your community just now. Try again in a moment." };
   }
-  redirect(`/c/${communityId}`);
+  return { redirectTo: `/c/${communityId}` };
 }
