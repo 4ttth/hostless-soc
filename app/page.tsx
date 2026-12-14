@@ -1,13 +1,17 @@
 import { ArrowRight, LogIn } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { startDemo } from "@/app/actions/auth";
 import { HostOrb } from "@/components/orb";
 import { OrbShowcase } from "@/components/orb-showcase";
 import { demoModeOn } from "@/lib/config";
+import { currentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function Landing() {
+  // Signed in already: skip the pitch (/home sends anyone mid-onboarding on to /onboarding).
+  if (await currentUser()) redirect("/home");
   const demo = await demoModeOn();
   return (
     <main className="flex flex-1 flex-col">

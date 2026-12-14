@@ -222,7 +222,7 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
             <>
               <Title>What are you into?</Title>
               <p data-anim className="-mt-3 text-ink-2">
-                Swipe to spin, tap to pick. Each one joins your host as a firefly. Pick at least 2, up to {MAX_INTERESTS}.
+                Spin it and tap what you like. Each one joins your host as a firefly. Pick at least 2, up to {MAX_INTERESTS}.
               </p>
               <InterestSphere
                 options={sphereOptions}

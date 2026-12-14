@@ -2,10 +2,12 @@ import { ShieldAlert, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { HostOrb } from "@/components/orb";
 import { INVITE_CODE_PATTERN, INVITE_COOKIE } from "@/constants/invites";
 import { peekInvite } from "@/lib/groups/forming";
 import { appUrl } from "@/lib/notify/outbox";
+import { currentUser } from "@/lib/session";
 import { mediaUrl } from "@/lib/storage";
 import { AuthForm } from "./auth-form";
 import { LoginScene } from "./scene";
@@ -21,6 +23,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/login">): P
 }
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  if (await currentUser()) redirect("/home");
   const { error } = await searchParams;
   const code = (await cookies()).get(INVITE_COOKIE)?.value;
   const invite = code && INVITE_CODE_PATTERN.test(code) ? await peekInvite(code) : null;
