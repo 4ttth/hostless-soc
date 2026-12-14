@@ -23,7 +23,8 @@ import { CITIES, TAG_PATTERN } from "@/lib/taxonomy";
 // Groups API for the browser. The viewer always comes from the session; inputs are validated here
 // and the rules live in lib/groups/data.ts.
 
-export type GroupFormState = { error?: string; ok?: string } | undefined;
+/** `redirectTo`: where to go next. The client navigates, so the host can finish its line first. */
+export type GroupFormState = { error?: string; ok?: string; redirectTo?: string } | undefined;
 
 const name = z.string().trim().min(3, "Give the group a name (at least 3 characters)").max(60);
 const description = z.string().trim().max(200, "Keep the description under 200 characters").optional().default("");
@@ -65,7 +66,7 @@ export async function createGroupAction(_prev: GroupFormState, form: FormData): 
   } catch (err) {
     return fail(err);
   }
-  redirect(`/c/${id}`);
+  return { redirectTo: `/c/${id}` };
 }
 
 export async function updateGroupAction(communityId: string, _prev: GroupFormState, form: FormData): Promise<GroupFormState> {

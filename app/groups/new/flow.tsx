@@ -4,14 +4,17 @@ import { Check, Globe2, LoaderCircle, Lock, MapPin, Pencil, PenLine, Sparkles, U
 import { useActionState, useMemo, useRef, useState } from "react";
 import { createGroupAction } from "@/app/actions/groups";
 import { addCustomInterest } from "@/app/actions/profile";
+import { SoundToggle, useHostAudio, useNavigateAfterLine } from "@/components/onboarding/host-audio";
 import { InterestSphere } from "@/components/onboarding/interest-sphere";
 import { field, NextButton, pop, StepFrame, StepNav, Title, useSteps, type StepMeta } from "@/components/onboarding/kit";
 import { OnboardingScene, type Phase } from "@/components/onboarding/scene";
+import { GROUP_VOICE } from "@/lib/onboarding/host-voice";
 import { hueFor } from "@/lib/ui/hue";
 import { CITIES, INTERESTS, isCanonicalInterest } from "@/lib/taxonomy";
 
 // "Start a group" walks through the same animated steps as sign-up: you describe the group, and the
-// host orb gathers its interests, pulses over its city, and raises a shield if it's private.
+// host orb gathers its interests, pulses over its city, and raises a shield if it's private. The host
+// speaks each step (GROUP_VOICE), and says it's setting the group up while it's being created.
 
 type Step = "intro" | "name" | "city" | "interests" | "visibility" | "review";
 
@@ -49,7 +52,9 @@ export function NewGroupFlow({ defaultCity, suggested }: { defaultCity: string; 
     visibility: "public",
   });
   const [cityPulse, setCityPulse] = useState(0);
-  const [state, action, pending] = useActionState(createGroupAction, undefined);
+  const [state, action, submitting] = useActionState(createGroupAction, undefined);
+  // Still "pending" after the server answers, while the host finishes its line before we navigate.
+  const pending = submitting || !!state?.redirectTo;
   const origins = useRef(new Map<string, { x: number; y: number }>());
 
   const flow = useSteps(STEPS, (s) => {
@@ -59,6 +64,8 @@ export function NewGroupFlow({ defaultCity, suggested }: { defaultCity: string; 
     return null;
   });
   const { step, go, index, error, last } = flow;
+  const sound = useHostAudio(GROUP_VOICE, pending ? "setup" : step);
+  useNavigateAfterLine(state?.redirectTo, sound.lineDone);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const full = draft.interests.length >= MAX;
@@ -93,6 +100,7 @@ export function NewGroupFlow({ defaultCity, suggested }: { defaultCity: string; 
       pending={pending}
       homeHref="/home"
       action={action}
+      aside={<SoundToggle muted={sound.muted} onToggle={sound.toggle} />}
       scene={
         <OnboardingScene
           phase={pending ? "matching" : PHASE[step]}
