@@ -8,9 +8,11 @@ import { HOST_LINES, MUSIC_SRC, voiceClip, type VoiceStep } from "@/lib/onboardi
 // pre-recorded lines when each step opens. Browsers block audio until the person interacts, so
 // playback starts on the first tap or key press if autoplay is refused. The mute choice persists.
 
-const MUSIC_VOLUME = 0.16;
-const MUSIC_DUCKED = 0.06;
-const VOICE_VOLUME = 0.95;
+// The files carry the real balance (voice clips at -16 LUFS, music at -30 LUFS), because iOS
+// ignores element volume. These only add ducking on browsers that honour it.
+const MUSIC_VOLUME = 0.8;
+const MUSIC_DUCKED = 0.35;
+const VOICE_VOLUME = 1;
 const VOICE_DELAY_MS = 450;
 const STORAGE_KEY = "hostless:onboarding-sound";
 
