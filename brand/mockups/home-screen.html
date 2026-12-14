@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- Mockup: the app icon on a phone home screen + the favicon in a browser tab. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../assets/brand.css"><link rel="stylesheet" href="../assets/mockup.css">
+<style>
+  .wrap { display: flex; gap: 110px; align-items: center; }
+  .wall { background: radial-gradient(90% 60% at 30% 10%, #2b3a4a, #0b1016 70%); }
+  .grid { display: grid; grid-template-columns: repeat(4, 64px); gap: 26px 20px; justify-content: center; padding: 30px 28px; }
+  .app { display: grid; justify-items: center; gap: 6px; font-size: 11px; color: #fff; }
+  .app i, .app img { width: 64px; height: 64px; border-radius: 15px; display: block; }
+  .dock { position: absolute; left: 14px; right: 14px; bottom: 16px; height: 92px; border-radius: 32px; background: rgba(255,255,255,.16); display: flex; justify-content: space-around; align-items: center; padding: 0 16px; }
+  .dock i { width: 62px; height: 62px; border-radius: 15px; display: block; }
+  .tabs { width: 700px; border-radius: 14px; overflow: hidden; background: #dee3df; box-shadow: 0 0 0 1px #c5cec8, 0 40px 80px -30px rgba(20,30,25,.45); }
+  .tabrow { display: flex; align-items: flex-end; gap: 2px; padding: 10px 10px 0; height: 50px; }
+  .tab { height: 40px; width: 220px; border-radius: 10px 10px 0 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 14px; color: #44544c; }
+  .tab.on { background: #fff; color: #0d1a14; }
+  .tab i { width: 16px; height: 16px; border-radius: 4px; background: #b7c2bb; }
+  .addr { background: #fff; padding: 10px 14px; border-bottom: 1px solid #e3e8e4; }
+  .addr div { height: 34px; border-radius: 99px; background: #eef2ef; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 14px; color: #44544c; }
+  .body { background: #eef2ef; height: 260px; display: grid; place-items: center; }
+  .zoom { display: flex; gap: 28px; align-items: flex-end; margin-top: 46px; justify-content: center; }
+  .zoom div { display: grid; justify-items: center; gap: 10px; font-size: 13px; color: #56665e; }
+</style></head>
+<body><div class="scene sand">
+  <div class="wrap">
+    <div class="phone"><div class="island"></div><div class="screen wall">
+      <div class="status" style="color:#fff"><span class="mono">9:41</span><span>●●● ▮</span></div>
+      <div class="grid" style="margin-top:22px">
+        <div class="app"><i style="background:linear-gradient(#6fb6ff,#2f6fe0)"></i>Weather</div>
+        <div class="app"><i style="background:#fff"></i>Calendar</div>
+        <div class="app"><i style="background:linear-gradient(#ffd36e,#f59f2b)"></i>Notes</div>
+        <div class="app"><i style="background:linear-gradient(#8ef09f,#2fbf5a)"></i>Messages</div>
+        <div class="app"><i style="background:linear-gradient(#3d4752,#1c232a)"></i>Camera</div>
+        <div class="app"><img src="../favicon/icon-512.png">Hostless</div>
+        <div class="app"><i style="background:linear-gradient(#ff8a8a,#e0484d)"></i>Music</div>
+        <div class="app"><i style="background:linear-gradient(#c9b6ff,#7b5cf0)"></i>Podcasts</div>
+        <div class="app"><i style="background:linear-gradient(#9fe3ff,#3aa4d8)"></i>Maps</div>
+        <div class="app"><i style="background:linear-gradient(#d6dbe0,#9aa4ad)"></i>Settings</div>
+        <div class="app"><i style="background:linear-gradient(#ffc4e6,#e56fb1)"></i>Photos</div>
+        <div class="app"><i style="background:linear-gradient(#b5f0d3,#3cb98a)"></i>Wallet</div>
+      </div>
+      <div class="dock"><i style="background:linear-gradient(#8ef09f,#2fbf5a)"></i><i style="background:linear-gradient(#6fb6ff,#2f6fe0)"></i><i style="background:#fff"></i><i style="background:linear-gradient(#ffd36e,#f59f2b)"></i></div>
+    </div></div>
+    <div>
+      <div class="tabs">
+        <div class="tabrow"><div class="tab"><i></i>Inbox</div><div class="tab on"><img src="../favicon/favicon-32x32.png" width="16" height="16">Hostless · Film Photo…</div><div class="tab"><i></i>Docs</div></div>
+        <div class="addr"><div>🔒 hostless</div></div>
+        <div class="body"><div class="lockup" style="--h:44px"><img src="../logo/svg/hostless-mark.svg" alt="">Hostless</div></div>
+      </div>
+      <div class="zoom">
+        <div><img src="../favicon/favicon-16x16.png" width="16" style="image-rendering:pixelated;width:48px;height:48px"><span class="mono">16</span></div>
+        <div><img src="../favicon/favicon-32x32.png" style="width:64px;height:64px"><span class="mono">32</span></div>
+        <div><img src="../favicon/apple-touch-icon.png" style="width:96px;height:96px;border-radius:22px"><span class="mono">180</span></div>
+        <div><img src="../favicon/maskable-512.png" style="width:120px;height:120px;border-radius:50%"><span>maskable</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="caption"><img src="../logo/svg/hostless-mark.svg" width="18">App icon, favicon and maskable icon</div>
+</div></body></html>
