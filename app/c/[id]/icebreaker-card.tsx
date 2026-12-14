@@ -1,22 +1,27 @@
 "use client";
 
-import { ChevronDown, Heart, MessageCircleQuestion } from "lucide-react";
+import { BellOff, Camera, ChevronDown, Heart, MessageCircleQuestion } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { answerIcebreaker, heartAnswer } from "@/app/actions/icebreakers";
+import { answerIcebreaker, answerWithPhoto, heartAnswer, muteIcebreakers } from "@/app/actions/icebreakers";
+import { PhotoCard } from "./photo-card";
+import { PhotoDialog } from "./photo-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-type Answer = { user_id: string; body: string | null; option_index: number | null; hearts: string[] };
+type Answer = { user_id: string; body: string | null; option_index: number | null; photo_id: string | null; hearts: string[] };
 
 /** F7: today's question, pinned above the composer. Answer, see others, heart them, or skip. */
 export function IcebreakerCard({
   q,
   viewerId,
   names,
+  communityId,
 }: {
-  q: { id: string; prompt: string; kind: string; options: string[]; answers: Answer[] };
+  communityId: string;
+  q: { id: string; prompt: string; kind: string; options: string[]; muted: boolean; answers: Answer[] };
   viewerId: string;
   names: Record<string, string>;
 }) {
@@ -25,7 +30,25 @@ export function IcebreakerCard({
   const [hidden, setHidden] = useState(false);
   const [text, setText] = useState(mine?.body ?? "");
   const [pending, start] = useTransition();
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const router = useRouter();
+  const mute = (muted: boolean) =>
+    start(async () => {
+      const r = await muteIcebreakers(communityId, muted);
+      if (r.error) toast.error(r.error);
+      else router.refresh();
+    });
   if (hidden) return null;
+  if (q.muted) {
+    return (
+      <p className="mx-auto flex w-full max-w-[680px] items-center justify-center gap-2 px-4 pb-2 text-xs text-muted-foreground sm:px-8">
+        <BellOff className="size-3.5" aria-hidden /> Daily question is muted.
+        <button type="button" disabled={pending} onClick={() => mute(false)} className="min-h-8 underline underline-offset-4 hover:text-foreground">
+          Turn on
+        </button>
+      </p>
+    );
+  }
   const send = (body: string | null, option: number | null) =>
     start(async () => {
       const r = await answerIcebreaker(q.id, body, option);
@@ -59,6 +82,9 @@ export function IcebreakerCard({
             }}
           >
             <Input value={text} maxLength={280} onChange={(e) => setText(e.target.value)} placeholder="Your answer…" aria-label="Your answer" />
+            <Button type="button" variant="outline" size="icon" aria-label="Answer with a photo" onClick={() => setPhotoOpen(true)}>
+              <Camera className="size-4" aria-hidden />
+            </Button>
             <Button type="submit" disabled={pending || !text.trim()}>
               {mine ? "Update" : "Answer"}
             </Button>
@@ -69,20 +95,28 @@ export function IcebreakerCard({
             {q.answers.length} {q.answers.length === 1 ? "answer" : "answers"}
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
           </button>
-          {!mine && (
-            <button type="button" className="min-h-11 text-muted-foreground hover:text-foreground" onClick={() => setHidden(true)}>
-              Skip today
+          <span className="flex gap-4">
+            <button type="button" disabled={pending} className="min-h-11 text-muted-foreground hover:text-foreground" onClick={() => mute(true)}>
+              Mute
             </button>
-          )}
+            {!mine && (
+              <button type="button" className="min-h-11 text-muted-foreground hover:text-foreground" onClick={() => setHidden(true)}>
+                Skip today
+              </button>
+            )}
+          </span>
         </div>
         {open && q.kind !== "poll" && (
-          <ul className="mt-1 flex flex-col gap-2 border-t border-border pt-3">
+          <ul className="mt-1 flex max-h-56 flex-col gap-2 overflow-y-auto border-t border-border pt-3">
             {q.answers.map((a) => {
               const hearted = a.hearts.includes(viewerId);
               return (
                 <li key={a.user_id} className="flex items-start gap-2 text-sm">
                   <span className="font-semibold">{a.user_id === viewerId ? "You" : (names[a.user_id] ?? "Member")}</span>
-                  <span className="flex-1">{a.body}</span>
+                  <span className="min-w-0 flex-1 break-words">
+                    {a.body}
+                    {a.photo_id && <PhotoCard photoId={a.photo_id} />}
+                  </span>
                   <button
                     type="button"
                     aria-label={hearted ? "Remove heart" : "Heart this answer"}
@@ -99,6 +133,22 @@ export function IcebreakerCard({
           </ul>
         )}
       </section>
+      {photoOpen && (
+        <PhotoDialog
+          communityId={communityId}
+          viewerId={viewerId}
+          members={Object.entries(names).map(([id, name]) => ({ id, name }))}
+          open
+          onClose={() => setPhotoOpen(false)}
+          onShared={(photoId) =>
+            start(async () => {
+              const r = await answerWithPhoto(q.id, photoId);
+              if (r.error) toast.error(r.error);
+              else setOpen(true);
+            })
+          }
+        />
+      )}
     </div>
   );
 }

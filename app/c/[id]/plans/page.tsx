@@ -5,9 +5,10 @@ import { DateTile } from "@/components/shared/date-tile";
 import { FillMeter } from "@/components/shared/fill-meter";
 import { EmptyState, SectionLabel } from "@/components/shared/states";
 import { suggestionsFor, weekEvents } from "@/lib/plans/data";
-import { dayAndTime } from "@/lib/time";
+import { dayAndTime, TIME_ZONE } from "@/lib/time";
 import { loadGroup } from "../group-data";
 import { SuggestionCard } from "../suggestion-card";
+import { SuggestPlanButton } from "../suggest-sheet";
 
 /** F5 Week ahead: this week's meetups, then ideas collecting "I'm in". */
 export default async function WeekAheadPage({ params }: { params: Promise<{ id: string }> }) {
@@ -19,6 +20,10 @@ export default async function WeekAheadPage({ params }: { params: Promise<{ id: 
     return { id: uid, name: uid === g.userId ? "You" : (m?.name ?? "Member"), avatarUrl: m?.avatarUrl ?? null, hue: g.hues.get(uid) ?? "var(--seam-strong)" };
   };
   const viewer = person(g.userId);
+  const visible = ideas.filter((s) => s.status !== "dismissed");
+  const now = visible.filter((s) => !s.later);
+  const later = visible.filter((s) => s.later);
+  const chip = new Intl.DateTimeFormat("en-PH", { timeZone: TIME_ZONE, month: "short", day: "numeric" });
   const upcoming = evs.filter((e) => e.status !== "done");
   const nextId = upcoming.find((e) => e.status === "scheduled")?.id;
 
@@ -61,13 +66,32 @@ export default async function WeekAheadPage({ params }: { params: Promise<{ id: 
           )}
         </section>
         <section className="flex flex-col gap-3">
-          <SectionLabel>Ideas</SectionLabel>
-          {ideas.length === 0 ? (
-            <p className="text-sm text-muted-foreground">New ideas arrive every Monday morning, or when someone floats one in chat.</p>
+          <div className="flex items-center justify-between gap-3">
+            <SectionLabel>Ideas</SectionLabel>
+            {g.canSuggest && <SuggestPlanButton communityId={id} />}
+          </div>
+          {now.length === 0 ? (
+            <p className="text-sm text-muted-foreground">New ideas arrive every Monday morning, or when someone floats one.</p>
           ) : (
-            ideas.map((s) => <SuggestionCard key={s.id} viewer={viewer} s={{ id: s.id, title: s.title, day_label: s.day_label, source: s.source, status: s.status, mine: s.mine, event: s.event, inPeople: s.inIds.map(person) }} />)
+            now.map((s) => <SuggestionCard key={s.id} viewer={viewer} s={{ id: s.id, title: s.title, day_label: s.day_label, source: s.source, status: s.status, mine: s.mine, event: s.event, inPeople: s.inIds.map(person) }} />)
           )}
         </section>
+        {later.length > 0 && (
+          <section className="flex flex-col gap-2" aria-labelledby="coming-up">
+            <SectionLabel id="coming-up">Coming up</SectionLabel>
+            <ul className="rounded-2xl border border-dashed border-border">
+              {later.map((s) => (
+                <li key={s.id} className="flex items-center gap-3 border-b border-dashed border-border px-4 py-3 last:border-0">
+                  <DateTile at={Date.parse(s.week_start)} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{s.title}</p>
+                    <p className="text-sm text-muted-foreground">Idea for that week · opens {chip.format(Date.parse(s.week_start))}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </main>
   );

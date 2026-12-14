@@ -28,7 +28,7 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
   };
   const ideas: Record<number, SuggestionData> = {};
   for (const s of suggestions) {
-    if (s.source === "chat" && s.source_message_id != null) {
+    if (s.source !== "planner" && s.source_message_id != null) {
       ideas[s.source_message_id] = { id: s.id, title: s.title, day_label: s.day_label, source: s.source, status: s.status, mine: s.mine, event: s.event, inPeople: s.inIds.map(person) };
     }
   }
@@ -44,10 +44,10 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
           intro={<CommunityIntro communityId={community.id} description={community.description} />}
           dock={
             <>
-              {question && <IcebreakerCard q={question} viewerId={userId} names={names} />}
+              {question && <IcebreakerCard communityId={community.id} q={question} viewerId={userId} names={names} />}
               {feedback && <FeedbackCard eventId={feedback.id} title={feedback.title} />}
               {g.forming && (
-                <FormingCard communityId={community.id} groupName={community.name} here={g.forming.here} threshold={g.forming.threshold} widened={g.forming.widened} />
+                <FormingCard communityId={community.id} groupName={community.name} here={g.forming.here} threshold={g.forming.threshold} widenStep={g.forming.widenStep} />
               )}
               {community.host_state === "resting" && <HostRestingCard untilTomorrow={!!community.host_resting_until} />}
               {g.demo && community.sandbox_owner === userId && (
@@ -64,6 +64,7 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
           members={members}
           initialMessages={g.messages}
           ideas={ideas}
+          canSuggest={g.canSuggest}
           ratings={ratings}
         />
         <HostPanel members={panelMembers} />

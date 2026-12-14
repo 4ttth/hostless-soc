@@ -206,7 +206,9 @@ export function LiveBadge() {
   return (
     <span className="flex items-center gap-1.5 px-2 text-xs text-ink-2" aria-live="polite">
       <span className={`size-1.5 rounded-full ${live ? "bg-host-ink" : "bg-seam-strong"}`} aria-hidden />
-      {live ? "Live" : "Connecting…"}
+      {/* "Connecting…" is for screen readers only: shown, it squeezed the group name until the socket opened.
+          Visible text is "Live" alone, from sm up; phones get the dot. */}
+      {live ? <span className="sr-only sm:not-sr-only">Live</span> : <span className="sr-only">Connecting…</span>}
     </span>
   );
 }
@@ -255,7 +257,7 @@ export function MobileHostButton({ members, footer }: { members: PanelMember[]; 
           </div>
           <HostStage members={members} size={220} />
           <Tabs members={members} />
-          {footer && <div className="flex w-full justify-center gap-2 border-t border-seam py-3">{footer}</div>}
+          {footer && <div className="grid w-full grid-cols-2 justify-items-center gap-1 border-t border-seam px-2 py-3 sm:flex sm:justify-center sm:gap-2">{footer}</div>}
         </div>
       </dialog>
     </>

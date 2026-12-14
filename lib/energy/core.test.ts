@@ -13,7 +13,11 @@ describe("energy", () => {
 });
 
 describe("streak", () => {
-  it("counts the current run and pads to 8 cells", () => {
-    expect(streak([true, false, true, true])).toEqual({ count: 2, cells: [false, false, false, false, true, false, true, true] });
+  it("counts every week met and pads to 8 cells", () => {
+    expect(streak([true, false, true, true])).toEqual({ count: 3, cells: [false, false, false, false, true, false, true, true], paused: false });
+  });
+  it("pauses instead of resetting after a missed week", () => {
+    expect(streak([true, true, false, false])).toMatchObject({ count: 2, paused: true });
+    expect(streak([true, true, false])).toMatchObject({ count: 2, paused: false });
   });
 });

@@ -3,7 +3,7 @@ import { and, count, eq, inArray, isNull, or } from "drizzle-orm";
 import { blocks, communities, community_memory, memberships, nowIso, profiles } from "@/db/schema";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
-import { CITIES, type City } from "@/lib/taxonomy";
+import { CITIES, type City, REGION_OF } from "@/lib/taxonomy";
 import { generateIdentity } from "./identity";
 import { maybeFinishForming } from "@/lib/groups/forming";
 import { chooseCommunity, groupInterests, pickPersonas, withoutBlocked, type CandidatePersona } from "./score";
@@ -57,7 +57,7 @@ async function joinExisting(
     .leftJoin(memberships, eq(memberships.community_id, communities.id))
     .where(
       and(
-        eq(communities.city, seeker.city),
+        inArray(communities.city, CITIES.filter((c) => REGION_OF[c] === REGION_OF[seeker.city])),
         isNull(communities.sandbox_owner),
         eq(communities.is_demo, false),
         eq(communities.visibility, "public"),
@@ -160,7 +160,7 @@ async function blockedCommunities(userId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.id));
 }
 
-async function widenedCommunities(): Promise<Set<string>> {
-  const { widenedIds } = await import("@/lib/groups/forming");
-  return widenedIds();
+async function widenedCommunities(): Promise<Map<string, number>> {
+  const { widenedSteps } = await import("@/lib/groups/forming");
+  return widenedSteps();
 }

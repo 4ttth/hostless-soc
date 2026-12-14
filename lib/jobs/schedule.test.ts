@@ -5,7 +5,7 @@ const at = (iso: string) => Date.parse(iso);
 
 describe("cron schedule", () => {
   it("runs the outbox and job queue every minute", () => {
-    expect(dueJobs(at("2026-12-16T05:07:00Z"))).toEqual(["outbox", "jobs"]);
+    expect(dueJobs(at("2026-12-16T05:07:00Z"))).toEqual(["outbox", "jobs", "suggestions"]);
   });
   it("keeps the host heartbeat on even minutes", () => {
     expect(dueJobs(at("2026-12-16T05:08:00Z"))).toContain("host_heartbeat");

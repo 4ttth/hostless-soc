@@ -75,3 +75,4 @@ export async function onlineUsers(communityId: string): Promise<string[]> {
 /** Tell everyone (or one member) to re-render: host state, plans, check-ins. */
 export const publishRefresh = (communityId: string, scope: string, audience: Audience = "all") =>
   send(communityId, { type: "refresh", scope }, audience);
+export const publishWave = (communityId: string, userId: string) => send(communityId, { type: "wave", userId });

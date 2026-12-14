@@ -50,7 +50,7 @@ export default async function GroupLayout({ children, params }: { children: Reac
                 />
               )}
               <div className="hidden items-center gap-1 sm:flex">
-                <AccountLinks />
+                <AccountLinks compact />
               </div>
             </div>
           </header>

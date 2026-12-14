@@ -18,6 +18,8 @@ export default defineConfig({
       runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
     },
     env: {
+      // Browser tests only: the Worker sees declared bindings, not .env.e2e, so model mocking is declared here.
+      ...(process.env.HOSTLESS_E2E ? { MODELS_MODE: bindings.text("mock") } : {}),
       ASSETS: bindings.assets(),
       DB: bindings.d1({ name: "hostless-db", id: "05da8100-0e38-4194-9696-3ecd513bb958" }),
       MEDIA: bindings.r2({ name: "hostless-media" }),

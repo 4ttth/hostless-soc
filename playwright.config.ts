@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // End-to-end tests (e2e/README.md). The app runs in dev mode with mocked models against its own
 // local database (.cloudflare/e2e), seeded by e2e/global-setup.ts. Every flow runs at 375px and 1280px.
-const PORT = 3100;
+// E2E_PORT lets a second checkout run its own server instead of reusing one on 3100.
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,7 +24,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 860 } } },
   ],
   webServer: {
-    command: `HOSTLESS_STATE_DIR=.cloudflare/e2e/v3 npx tsx --conditions=react-server scripts/e2e-world.mts migrate && HOSTLESS_E2E=1 npx vite dev --port ${PORT} --strictPort --mode e2e`,
+    command: `HOSTLESS_STATE_DIR=.cloudflare/e2e/v3 npx tsx --conditions=react-server scripts/e2e-world.mts migrate && HOSTLESS_E2E=1 BETTER_AUTH_URL=http://localhost:${PORT} npx vite dev --port ${PORT} --strictPort --mode e2e`,
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
