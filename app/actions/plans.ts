@@ -1,13 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { setRsvp } from "@/lib/data/rsvp";
+import { clearRsvp, setRsvp } from "@/lib/data/rsvp";
 import { getDb } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { events } from "@/db/schema";
 import { isMember } from "@/lib/authz";
 import { SuggestionError, submitSuggestion } from "@/lib/plans/anonymous";
-import { PlanError, respond, saveTrip, TRIP_MODES } from "@/lib/plans/data";
+import { PlanError, respond, saveTrip, TRIP_MODES, withdraw } from "@/lib/plans/data";
 import { requireOnboardedUserId } from "@/lib/session";
 import { track } from "@/lib/analytics/track";
 
@@ -62,6 +62,28 @@ export async function suggestPlan(communityId: string, idea: string): Promise<Pl
   if (!z.string().uuid().safeParse(communityId).success || typeof idea !== "string") return { error: "Bad request." };
   return guard(async () => {
     await submitSuggestion(userId, communityId, idea);
+    return { ok: true };
+  });
+}
+
+export async function undoSuggestionResponse(suggestionId: string): Promise<PlanResult> {
+  const userId = await requireOnboardedUserId();
+  if (!z.string().uuid().safeParse(suggestionId).success) return { error: "Bad request." };
+  return guard(async () => {
+    await withdraw(userId, suggestionId);
+    return { ok: true };
+  });
+}
+
+export async function undoPlanResponse(eventId: string): Promise<PlanResult> {
+  const userId = await requireOnboardedUserId();
+  if (!z.string().uuid().safeParse(eventId).success) return { error: "Bad request." };
+  return guard(async () => {
+    const db = await getDb();
+    const [e] = await db.select({ community_id: events.community_id, status: events.status }).from(events).where(eq(events.id, eventId));
+    if (!e || !(await isMember(userId, e.community_id))) throw new PlanError("Not found.");
+    if (e.status !== "scheduled") throw new PlanError("This meetup isn't open for RSVPs.");
+    await clearRsvp(e.community_id, eventId, userId);
     return { ok: true };
   });
 }
