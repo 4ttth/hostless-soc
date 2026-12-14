@@ -2,7 +2,7 @@ import "server-only";
 import { text, type ChatMessage } from "@/lib/models";
 import { generateInvite } from "@/lib/events/invite";
 import { runEventLifecycle } from "@/lib/events/lifecycle";
-import { runSafetyPass } from "@/lib/safety/classify";
+import { runSafetyPass, type SafetyPassResult } from "@/lib/safety/classify";
 import { AiPausedError, canSpend, detectLoop, pauseCommunity, setGlobalKill } from "@/lib/ai/budget";
 import { withAiScope } from "@/lib/ai/scope";
 import { linkPromotionsToEvent, pendingPromotions } from "@/lib/plans/data";
@@ -18,10 +18,19 @@ import { publishTyping } from "@/lib/live/publish";
 import { getDb } from "@/lib/db";
 import { demoModeOn, getSetting } from "@/lib/config";
 import { AVAILABILITY, type AvailabilitySlot } from "@/lib/taxonomy";
-import { HOST_SYSTEM_PROMPT, hostUserTurn, type HostContext } from "./prompts";
-import { computeSignals, worthATurn, type LastEvent } from "./signals";
+import { HOST_CHAT_LANE_NOTE, HOST_SYSTEM_PROMPT, hostUserTurn, type HostContext } from "./prompts";
+import { computeSignals, hostLane, worthATurn, type LastEvent } from "./signals";
 import { EVENT_LENGTH_MS } from "@/lib/events/decide";
-import { executeTool, isToolName, parseToolArgs, TOOL_DEFINITIONS, type ToolContext, type ToolOutcome } from "./tools";
+import {
+  CHAT_LANE_TOOL_DEFINITIONS,
+  CHAT_LANE_TOOLS,
+  executeTool,
+  isToolName,
+  parseToolArgs,
+  TOOL_DEFINITIONS,
+  type ToolContext,
+  type ToolOutcome,
+} from "./tools";
 
 export type TickOutcome = {
   communityId: string;
@@ -56,12 +65,21 @@ const calendarDay = new Intl.DateTimeFormat("en-CA", {
 /** Background work (invite images). Routes pass next/server's after(); scripts just await. */
 export type Defer = (task: () => Promise<void>) => void;
 
+export type HostTickOptions = {
+  /**
+   * "mention": a member just wrote "@Host". The safety pass then runs alongside the turn instead of
+   * before it, so a plain answer isn't kept waiting. Messages that look risky are already held when
+   * posted; anything the pass flags gets a follow-up turn right after.
+   */
+  trigger?: "mention";
+};
+
 /** One host turn for one community: safety pass, event lifecycle, then at most one action. */
-export function runHostTick(communityId: string, defer?: Defer): Promise<TickOutcome> {
-  return withAiScope({ communityId, bucket: "host" }, () => hostTick(communityId, defer));
+export function runHostTick(communityId: string, defer?: Defer, opts: HostTickOptions = {}): Promise<TickOutcome> {
+  return withAiScope({ communityId, bucket: "host" }, () => hostTick(communityId, defer, opts));
 }
 
-async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome> {
+async function hostTick(communityId: string, defer: Defer | undefined, opts: HostTickOptions): Promise<TickOutcome> {
   const db = await getDb();
   if (!(await tryLockCommunity(communityId, LOCK_SECONDS))) return { communityId, outcome: "skipped", detail: "locked or paused" };
 
@@ -69,7 +87,27 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
   const runId = run.id;
   let tokens = 0;
   let thinking = false;
+  // Mention turns: the safety pass started alongside the turn, and whether it flagged anything.
+  let safetyInFlight: Promise<SafetyPassResult | null> | null = null;
+  let followUp = false;
+  /** Waits for a safety pass started alongside the turn (at most once), then posts any public-venue reminder. */
+  const settleSafety = async () => {
+    if (!safetyInFlight) return;
+    const pending = safetyInFlight;
+    safetyInFlight = null;
+    const safety = await pending;
+    if (!safety) return;
+    tokens += safety.tokens;
+    if (safety.flagged > 0) followUp = true;
+    await nudgePrivateMeetups(communityId, runId);
+  };
   const finish = async (o: TickOutcome) => {
+    // The reply (if any) is posted: stop "thinking…" before waiting on a safety pass still running.
+    if (thinking) {
+      thinking = false;
+      await publishTyping(communityId, "host", false);
+    }
+    await settleSafety();
     await db
       .update(agent_runs)
       .set({
@@ -102,10 +140,16 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
     // Private groups: join requests the instant review couldn't finish.
     await reviewPendingRequests(communityId);
 
-    const safety = await runSafetyPass(communityId, runId);
-    tokens += safety.tokens;
-
-    await nudgePrivateMeetups(communityId, runId);
+    if (opts.trigger === "mention") {
+      safetyInFlight = runSafetyPass(communityId, runId).catch((err) => {
+        console.error("safety pass failed", communityId, err);
+        return null;
+      });
+    } else {
+      const safety = await runSafetyPass(communityId, runId);
+      tokens += safety.tokens;
+      await nudgePrivateMeetups(communityId, runId);
+    }
 
     // Deterministic event steps (confirm/cancel, reminders, follow-ups) before the model decides.
     const lifecycle = await runEventLifecycle(communityId, runId);
@@ -141,12 +185,7 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
         .where(eq(messages.community_id, communityId))
         .orderBy(desc(messages.created_at), desc(messages.id))
         .limit(TRANSCRIPT_SIZE),
-      db
-        .select({ id: safety_flags.id, target_id: safety_flags.target_id, flag_type: safety_flags.flag_type, severity: safety_flags.severity })
-        .from(safety_flags)
-        .where(
-          and(eq(safety_flags.community_id, communityId), eq(safety_flags.target_type, "message"), eq(safety_flags.status, "open")),
-        ),
+      loadOpenMessageFlags(communityId),
       loadEventsDetailed(communityId, { limit: 5 }),
       db
         .select({ summary: community_memory.summary, version: community_memory.version, updated_at: community_memory.updated_at })
@@ -217,12 +256,7 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
     });
 
     const messageIds = new Set(transcript.map((m) => m.id));
-    const openFlags = new Map(
-      flags
-        .filter((f) => messageIds.has(Number(f.target_id)))
-        .map((f) => [Number(f.target_id), { flagId: f.id, severity: f.severity as "low" | "medium" | "high", type: f.flag_type }]),
-    );
-    const actionableFlags = [...openFlags.values()].some((f) => f.severity !== "low");
+    let { openFlags, actionableFlags } = flagsOnTranscript(flags, messageIds);
 
     // F4 loop detector: 5+ host messages in a row with no member reply pauses the group.
     if (await detectLoop(communityId)) {
@@ -254,6 +288,14 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
       .where(and(eq(agent_actions.community_id, communityId), eq(agent_actions.status, "executed"), gte(agent_actions.created_at, since)));
     if (recentActions >= (await getSetting("agent_max_actions_per_hour"))) {
       return await finish({ communityId, outcome: "rate_limited", detail: "hourly action cap" });
+    }
+
+    const lane = hostLane(signals, { hasOpenSafetyFlags: actionableFlags, pendingPromotions: promotions.length });
+    if (lane === "full" && safetyInFlight) {
+      // Planning or safety work decides on this turn's safety findings, so wait for them here.
+      await settleSafety();
+      followUp = false;
+      ({ openFlags, actionableFlags } = flagsOnTranscript(await loadOpenMessageFlags(communityId), messageIds));
     }
 
     const availabilityCounts: Record<string, number> = {};
@@ -344,8 +386,11 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
     thinking = true;
     await publishTyping(communityId, "host", true);
 
+    // Quick chat turns run on the fast model with the chat tools; planning and safety on Muse Spark.
+    const chatLane = lane === "chat";
     const conversation: ChatMessage[] = [
       { role: "system", content: HOST_SYSTEM_PROMPT },
+      ...(chatLane ? [{ role: "system" as const, content: HOST_CHAT_LANE_NOTE }] : []),
       { role: "user", content: hostUserTurn(context) },
     ];
 
@@ -353,10 +398,10 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
     for (let attempt = 0; attempt < 2; attempt++) {
       const res = await text.chat({
         messages: conversation,
-        tools: TOOL_DEFINITIONS,
+        tools: chatLane ? CHAT_LANE_TOOL_DEFINITIONS : TOOL_DEFINITIONS,
         singleToolCall: true,
-        route: "host_turn",
-        reasoningEffort: "medium",
+        route: chatLane ? "host_reply" : "host_turn",
+        reasoningEffort: chatLane ? "low" : "medium",
         maxTokens: 6000,
       });
       tokens += res.usage.inputTokens + res.usage.outputTokens;
@@ -369,10 +414,11 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
       }
 
       const name = call.name;
-      const parsed = isToolName(name) ? parseToolArgs(name, call.arguments) : ({ ok: false, error: "unknown tool" } as const);
+      const allowed = isToolName(name) && (!chatLane || CHAT_LANE_TOOLS.includes(name));
+      const parsed = allowed ? parseToolArgs(name, call.arguments) : ({ ok: false, error: isToolName(name) ? "not available in this turn" : "unknown tool" } as const);
       const reason = parsed.ok ? String((parsed.args as { reason?: string }).reason ?? "") : "";
       const outcome: ToolOutcome =
-        parsed.ok && isToolName(name) ? await executeTool(name, parsed.args, toolCtx) : { ok: false, error: parsed.ok ? "unknown tool" : parsed.error };
+        parsed.ok && allowed ? await executeTool(name, parsed.args, toolCtx) : { ok: false, error: parsed.ok ? "unknown tool" : parsed.error };
       tokens += toolCtx.extraTokens;
       toolCtx.extraTokens = 0;
 
@@ -393,7 +439,7 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
       if (outcome.ok) return await finish({ communityId, outcome: "acted", tool: name });
 
       conversation.push(
-        { role: "assistant", content: res.content, toolCalls: [call] },
+        { role: "assistant", content: res.content, toolCalls: [call], raw: res.raw },
         { role: "tool", toolCallId: call.id, content: JSON.stringify({ rejected: outcome.error }) },
       );
     }
@@ -406,7 +452,36 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
   } finally {
     if (thinking) await publishTyping(communityId, "host", false);
     await unlockCommunity(communityId);
+    // A mention turn answered before its safety pass finished, and the pass flagged something:
+    // take another turn now (on Muse Spark, since flags are open) instead of waiting for the heartbeat.
+    if (followUp) {
+      const next = () => runHostTick(communityId, defer).then(() => undefined);
+      if (defer) defer(next);
+      else await next();
+    }
   }
+}
+
+type OpenFlagRow = { id: string; target_id: string; flag_type: string; severity: string };
+
+/** Open safety flags on messages in this community. */
+function loadOpenMessageFlags(communityId: string): Promise<OpenFlagRow[]> {
+  return getDb().then((db) =>
+    db
+      .select({ id: safety_flags.id, target_id: safety_flags.target_id, flag_type: safety_flags.flag_type, severity: safety_flags.severity })
+      .from(safety_flags)
+      .where(and(eq(safety_flags.community_id, communityId), eq(safety_flags.target_type, "message"), eq(safety_flags.status, "open"))),
+  );
+}
+
+/** The flags on messages the host can see, and whether any needs action (medium or high). */
+function flagsOnTranscript(flags: OpenFlagRow[], messageIds: Set<number>) {
+  const openFlags = new Map(
+    flags
+      .filter((f) => messageIds.has(Number(f.target_id)))
+      .map((f) => [Number(f.target_id), { flagId: f.id, severity: f.severity as "low" | "medium" | "high", type: f.flag_type }]),
+  );
+  return { openFlags, actionableFlags: [...openFlags.values()].some((f) => f.severity !== "low") };
 }
 
 /** F8: the host answers every @Host. Uses the model's plain text when it gave one, else a short holding reply. */
