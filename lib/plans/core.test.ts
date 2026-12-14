@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectIdea, trackerStep, weeklyIdeas } from "./core";
+import { detectIdea, ideaActivity, ideaPromotedNote, ideaPrompt, joinNames, trackerStep, weeklyIdeas } from "./core";
 
 describe("weeklyIdeas", () => {
   it("uses top interests at the most common free slot", () => {
@@ -30,5 +30,34 @@ describe("trackerStep", () => {
     expect(trackerStep({ inCount: 3, eventStatus: null, hasVenue: false })).toBe(2);
     expect(trackerStep({ inCount: 3, eventStatus: "polling", hasVenue: true })).toBe(3);
     expect(trackerStep({ inCount: 3, eventStatus: "scheduled", hasVenue: true })).toBe(4);
+  });
+});
+
+describe("idea spotted copy", () => {
+  it("finds the activity a message is about", () => {
+    expect(ideaActivity("We should go hiking at Mt. Arayat sometime")).toBe("hiking");
+    expect(ideaActivity("tara hike tayo sa Pinatubo")).toBe("hiking");
+    expect(ideaActivity("Anyone up for board games tonight?")).toBe("board games");
+    expect(ideaActivity("g tara, plan mo nga this weekend")).toBeNull();
+  });
+  it("joins names like a person would", () => {
+    expect(joinNames(["Mika"])).toBe("Mika");
+    expect(joinNames(["Mika", "Rafa"])).toBe("Mika and Rafa");
+    expect(joinNames(["Mika", "Rafa", "Kyle"])).toBe("Mika, Rafa and Kyle");
+  });
+  it("names the activity when an idea reaches quorum", () => {
+    expect(ideaPromotedNote("We should go hiking at Mt. Arayat", 3)).toBe("3 of you are in for a hiking meetup. I'll find a time and a public place and post a quick poll.");
+    expect(ideaPromotedNote("g tara this weekend", 3)).toBe("3 of you are in for \u201cg tara this weekend\u201d. I'll find a time and a public place and post a quick poll.");
+  });
+  it("writes the host's question", () => {
+    expect(ideaPrompt("We should go hiking", ["Mika", "Rafa", "Kyle"])).toBe(
+      "Looks like hiking is something several of you want to do: Mika, Rafa and Kyle. Should I organize a hiking meetup?",
+    );
+    expect(ideaPrompt("Let's play pickleball", ["you"])).toBe("Looks like you're up for pickleball. Anyone else in? Should I organize a pickleball meetup?");
+    expect(ideaPrompt("We should go hiking", ["Mika", "you"])).toContain("several of you want to do: Mika and you.");
+    expect(ideaPrompt("Let's play pickleball", ["Kyle"])).toBe("Looks like Kyle is up for pickleball. Anyone else in? Should I organize a pickleball meetup?");
+    expect(ideaPrompt("g tara, plan mo nga this weekend", ["Kyle", "Queson"])).toBe(
+      "Sounds like a plan is brewing: \u201cg tara, plan mo nga this weekend\u201d. Kyle and Queson are in. Should I organize it?",
+    );
   });
 });
