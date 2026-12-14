@@ -3,6 +3,7 @@
 import { Check, Clock, EyeOff, LoaderCircle, MapPin, Pencil, Sparkles, UserRound } from "lucide-react";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { addCustomInterest, saveProfile } from "@/app/actions/profile";
+import { SoundToggle, useHostAudio } from "@/components/onboarding/host-audio";
 import { InterestSphere } from "@/components/onboarding/interest-sphere";
 import { Chip, field, NextButton, pop, StepFrame, StepNav, Title, useSteps, type StepMeta } from "@/components/onboarding/kit";
 import { OnboardingScene, type Phase } from "@/components/onboarding/scene";
@@ -57,6 +58,7 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
     return null;
   });
   const { step, go, index, error, last } = flow;
+  const sound = useHostAudio(pending ? null : step);
 
   const set = <K extends keyof ProfileDraft>(k: K, v: ProfileDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const full = draft.interests.length >= MAX_INTERESTS;
@@ -90,6 +92,7 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
       pending={pending}
       homeHref={editing ? "/home" : "/"}
       action={action}
+      aside={<SoundToggle muted={sound.muted} onToggle={sound.toggle} />}
       scene={
         <OnboardingScene
           phase={pending ? "matching" : step}

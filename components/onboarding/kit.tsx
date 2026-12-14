@@ -153,6 +153,7 @@ export function StepFrame<S extends string>({
   scene,
   action,
   hidden,
+  aside,
   children,
 }: {
   steps: S[];
@@ -163,6 +164,8 @@ export function StepFrame<S extends string>({
   scene: ReactNode;
   action: (form: FormData) => void;
   hidden: ReactNode;
+  /** Extra controls at the right end of the header (e.g. the sound toggle). */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   const { index, go, panel, last, percent, dir, step } = flow;
@@ -177,7 +180,8 @@ export function StepFrame<S extends string>({
           <HostOrb size={24} halo={false} still />
           Hostless
         </Link>
-        <ol className="hidden items-center gap-1 sm:flex" aria-label="Steps">
+        <div className="flex items-center gap-2">
+          <ol className="hidden items-center gap-1 sm:flex" aria-label="Steps">
           {steps.map((s, i) => {
             const Icon = meta[s].icon;
             return (
@@ -197,7 +201,9 @@ export function StepFrame<S extends string>({
               </li>
             );
           })}
-        </ol>
+          </ol>
+          {aside}
+        </div>
       </header>
 
       <div className="mx-5 mt-4 h-0.5 overflow-hidden rounded-full bg-seam sm:mx-10" aria-hidden>

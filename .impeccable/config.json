@@ -20,6 +20,27 @@
         ],
         "createdAt": "2026-12-12T04:59:08.272Z",
         "reason": "Unchosen decision-round sketch of the category standard; never shipped (user picked Firefly Flow)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-14T18:55:56.918Z",
+        "reason": "Geist is the product's documented brand font in DESIGN.md; the brand kit must use it"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-14T18:55:57.828Z",
+        "reason": "Geist Mono is the documented figures font in DESIGN.md"
+      },
+      {
+        "rule": "marketing-buzzword",
+        "value": "*",
+        "files": [
+          "brand/index.html"
+        ],
+        "createdAt": "2026-12-14T18:55:58.459Z",
+        "reason": "The phrase is a deliberate 'Don't say' counter-example in the voice section"
       }
     ]
   }

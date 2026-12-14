@@ -76,3 +76,6 @@ scripts/.out/
 /playwright-report/
 /e2e/.auth/
 /e2e/screenshots/
+
+# brand kit archive (regenerate with Compress-Archive)
+/brand/hostless-brand-kit.zip

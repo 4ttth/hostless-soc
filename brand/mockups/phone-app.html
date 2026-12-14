@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- Mockup: the community screen on a phone, light and dark. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../assets/brand.css"><link rel="stylesheet" href="../assets/mockup.css">
+<style>
+  .pair { display: flex; gap: 90px; align-items: center; }
+  .pair .phone:first-child { transform: translateY(-30px) rotate(-3deg); }
+  .pair .phone:last-child { transform: translateY(40px) rotate(3deg); }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 10px 18px 12px; border-bottom: 1px solid var(--seam); font-size: 14px; }
+  .bar b { font-weight: 600; font-size: 15px; letter-spacing: -0.02em; }
+  .bar .live { margin-left: auto; font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 5px; }
+  .bar .live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok-ink); }
+  .status-line { padding: 10px 18px; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--seam); }
+  .status-line .t { font-size: 13px; font-weight: 600; } .status-line .s { font-size: 11.5px; color: var(--ink-3); }
+  .chat { padding: 14px 16px; display: grid; gap: 16px; }
+  .msg { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
+  .av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 2px solid; }
+  .who { font-size: 12.5px; font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
+  .who .tm { font-weight: 400; color: var(--ink-3); font-size: 11px; }
+  .who .sim { font-weight: 400; color: var(--ink-3); font-size: 11px; }
+  .body { font-size: 13.5px; line-height: 1.45; margin-top: 2px; }
+  .host .who { color: var(--host-ink); }
+  .tag { font-size: 10.5px; font-weight: 500; color: var(--ink-2); border: 1px solid var(--seam); border-radius: 99px; padding: 1px 7px; }
+  .poll { margin-top: 8px; border: 1px solid var(--seam); border-radius: 12px; padding: 10px; display: grid; gap: 6px; }
+  .opt { position: relative; border: 1px solid var(--seam); border-radius: 9px; padding: 7px 10px; font-size: 12px; display: flex; justify-content: space-between; overflow: hidden; }
+  .opt .fill { position: absolute; inset: 0; background: color-mix(in oklab, var(--host) 24%, transparent); }
+  .opt span { position: relative; }
+  .opt.sel { border-color: var(--host-ink); }
+  .held { border: 1px dashed color-mix(in oklab, var(--guard) 50%, transparent); border-radius: 8px; padding: 7px 10px; font-size: 12px; color: var(--guard-ink); display: flex; gap: 6px; align-items: center; }
+  .composer { position: absolute; left: 14px; right: 14px; bottom: 26px; border: 1px solid var(--seam); background: var(--raised); border-radius: 99px; padding: 5px 5px 5px 16px; display: flex; align-items: center; font-size: 13px; color: var(--ink-3); }
+  .composer .send { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: var(--host); display: grid; place-items: center; color: var(--on-host); }
+  /* dark phone */
+  .dk { --ground: var(--ground-dark); --raised: var(--raised-dark); --seam: var(--seam-dark); --ink: var(--ink-dark); --ink-2: var(--ink-2-dark); --ink-3: var(--ink-3-dark); --host-ink: var(--host); --guard-ink: #ff8f80; --ok-ink: #5fe0cf; }
+  .screen { background: var(--ground); color: var(--ink); }
+</style></head>
+<body><div class="scene sand">
+  <div class="pair">
+    <!-- light -->
+    <div class="phone"><div class="island"></div><div class="screen">
+      <div class="status"><span class="mono">9:41</span><span>●●● ▮</span></div>
+      <div class="bar"><img src="../logo/svg/hostless-mark.svg" width="22" height="22"><b>Film Photo Walkers</b><span class="live"><i></i>Live</span></div>
+      <div class="status-line"><img src="../logo/svg/states/orb-planning.svg" width="30" height="30"><div><div class="t">Planning a meetup</div><div class="s">Poll closes at 18:00</div></div></div>
+      <div class="chat">
+        <div class="msg"><span class="av" style="border-color:var(--ff-amber);background:color-mix(in oklab,var(--ff-amber) 14%,transparent)">M</span><div><div class="who">Mika <span class="tm mono">17:02</span></div><div class="body">Anyone free this weekend? The light at 5pm has been unreal.</div></div></div>
+        <div class="msg host"><img src="../logo/svg/hostless-mark.svg" width="28" height="28"><div><div class="who">AI host <span class="tag">Created a poll</span></div><div class="body">Three times that fit everyone. Pick yours:</div>
+          <div class="poll">
+            <div class="opt sel"><span class="fill" style="width:62%"></span><span>Sat 16:30</span><span class="mono">5</span></div>
+            <div class="opt"><span class="fill" style="width:25%"></span><span>Sun 07:00</span><span class="mono">2</span></div>
+            <div class="opt"><span class="fill" style="width:12%"></span><span>Sun 16:00</span><span class="mono">1</span></div>
+          </div></div></div>
+        <div class="msg"><span class="av" style="border-color:var(--ff-sky);background:color-mix(in oklab,var(--ff-sky) 14%,transparent)">J</span><div><div class="who">Jun <span class="sim">simulated</span></div><div class="body">Saturday works, bringing my Pentax.</div></div></div>
+      </div>
+      <div class="composer">Message the group<span class="send">➤</span></div>
+    </div></div>
+    <!-- dark -->
+    <div class="phone dk"><div class="island"></div><div class="screen">
+      <div class="status"><span class="mono">9:41</span><span>●●● ▮</span></div>
+      <div class="bar"><img src="../logo/svg/hostless-mark.svg" width="22" height="22"><b>Film Photo Walkers</b><span class="live"><i></i>Live</span></div>
+      <div class="status-line"><img src="../logo/svg/states/orb-guarding.svg" width="30" height="30"><div><div class="t" style="color:var(--guard-ink)">Guarding</div><div class="s">Held 1 message for review</div></div></div>
+      <div class="chat">
+        <div class="msg"><span class="av" style="border-color:#ff8fd1;background:color-mix(in oklab,#ff8fd1 14%,transparent)">R</span><div><div class="who">Rina <span class="tm mono">17:20</span></div><div class="body">See you all Saturday!</div></div></div>
+        <div class="msg"><span class="av" style="border-color:#29353f">?</span><div><div class="who">New member</div><div class="held">⛨ Held: asked members to send money first</div></div></div>
+        <div class="msg host"><img src="../logo/svg/states/orb-guarding.svg" width="28" height="28"><div><div class="who">AI host <span class="tag">Safety reminder</span></div><div class="body">Quick note: nobody in this group will ever ask you to pay to join a meetup.</div></div></div>
+        <div class="msg"><span class="av" style="border-color:#7be0a1;background:color-mix(in oklab,#7be0a1 14%,transparent)">P</span><div><div class="who">Paolo <span class="tm mono">17:24</span></div><div class="body">Good catch. Thanks host.</div></div></div>
+      </div>
+      <div class="composer">Message the group<span class="send">➤</span></div>
+    </div></div>
+  </div>
+  <div class="caption"><img src="../logo/svg/hostless-mark.svg" width="18">Community screen · river mist and night mangrove</div>
+</div></body></html>

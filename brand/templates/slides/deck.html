@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- Presentation template · 16:9 · 1920×1080 per slide. Duplicate a <section class="slide"> to add slides.
+     Layouts: title, section, statement, content (text + feed), stats, closing. Opens in any browser; print to PDF for sharing. -->
+<html><head><meta charset="utf-8"><title>Hostless deck</title><link rel="stylesheet" href="../../assets/brand.css">
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  body { background: #333; }
+  .slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; padding: 112px 128px; display: flex; flex-direction: column; break-after: page; }
+  .slide + .slide { margin-top: 0; }
+  .chrome { position: absolute; left: 128px; right: 128px; bottom: 56px; display: flex; justify-content: space-between; font-size: 20px; color: var(--ink-3); }
+  .night .chrome { color: var(--ink-3-dark); }
+  h1 { font-size: 132px; line-height: .98; letter-spacing: -0.05em; font-weight: 600; max-width: 12ch; }
+  h2 { font-size: 88px; line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; max-width: 16ch; }
+  h3 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+  .lede { font-size: 36px; line-height: 1.4; color: var(--ink-2-dark); margin-top: 36px; max-width: 32ch; }
+  .mist .lede { color: var(--ink-2); }
+  .kicker { font-size: 26px; color: var(--host-ink); font-weight: 600; margin-bottom: 32px; display: flex; gap: 14px; align-items: center; }
+  .night .kicker { color: var(--host); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 120px; margin-top: auto; margin-bottom: 40px; align-items: end; }
+  ul.points { list-style: none; display: grid; gap: 0; border-top: 1px solid var(--seam); }
+  ul.points li { padding: 26px 0; border-bottom: 1px solid var(--seam); font-size: 30px; line-height: 1.35; color: var(--ink-2); }
+  ul.points b { color: var(--ink); font-weight: 600; }
+  .feed .row { display: grid; grid-template-columns: 56px 1fr auto; gap: 22px; padding: 24px 0; border-bottom: 1px solid var(--seam); }
+  .feed .tile { width: 56px; height: 56px; border-radius: 14px; }
+  .feed svg { width: 28px; height: 28px; }
+  .feed .l { font-size: 28px; font-weight: 600; } .feed .r { font-size: 23px; color: var(--ink-2); margin-top: 6px; }
+  .feed .t { font-size: 22px; color: var(--ink-3); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: auto; margin-bottom: 40px; border-top: 1px solid var(--seam-dark); }
+  .stats div { padding: 40px 40px 0 0; }
+  .stats .n { font-size: 120px; letter-spacing: -0.04em; color: var(--host); line-height: 1; }
+  .stats .d { font-size: 28px; color: var(--ink-2-dark); margin-top: 20px; line-height: 1.35; max-width: 18ch; }
+</style></head>
+<body>
+
+<!-- 1 · Title -->
+<section class="slide night">
+  <span class="halo" style="width:1500px;height:1500px;right:-620px;top:-210px"></span>
+  <span class="ripple" style="width:900px;height:900px;right:-320px;top:90px"></span>
+  <span class="ripple" style="width:1120px;height:1120px;right:-430px;top:-20px;opacity:.12"></span>
+  <img class="big-orb" src="../../logo/svg/hostless-mark.svg" style="width:760px;height:760px;right:-250px;top:160px">
+  <div class="lockup" style="--h:40px"><img src="../../logo/svg/hostless-mark.svg" alt="">Hostless</div>
+  <div style="margin-top:auto;margin-bottom:60px;position:relative">
+    <h1>Communities run by an AI host.</h1>
+    <p class="lede">Safe to meet in person.</p>
+  </div>
+  <div class="chrome"><span>Presenter name · Event</span><span class="mono">December 2026</span></div>
+</section>
+
+<!-- 2 · Section divider -->
+<section class="slide mist">
+  <span class="kicker"><span class="mono">01</span> The problem</span>
+  <h2 style="margin-top:auto;margin-bottom:80px">Group chats go quiet. Meetups never happen.</h2>
+  <div class="chrome"><div class="lockup" style="--h:22px"><img src="../../logo/svg/hostless-mark.svg" alt="">Hostless</div><span class="mono">02</span></div>
+</section>
+
+<!-- 3 · Content: text + host feed -->
+<section class="slide mist">
+  <span class="kicker"><span class="mono">02</span> How it works</span>
+  <h2>The host acts on its own, and shows why.</h2>
+  <div class="cols">
+    <ul class="points">
+      <li><b>Plans meetups end to end:</b> time poll, real public venue, invites, reminders.</li>
+      <li><b>Catches scams</b> before anyone else sees them.</li>
+      <li><b>Blurs faces</b> of members who opted out of photos.</li>
+    </ul>
+    <div class="feed" style="border-top:1px solid var(--seam)">
+      <div class="row"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-4 4 4 5-6"/></svg></span><div><div class="l">Created a poll</div><div class="r">Three times that fit everyone's free hours.</div></div><span class="t mono">09:14</span></div>
+      <div class="row"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><div><div class="l">Proposed a venue</div><div class="r">Public café, verified on OpenStreetMap.</div></div><span class="t mono">09:15</span></div>
+      <div class="row"><span class="tile guard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><div><div class="l">Held a message</div><div class="r">Asked for money up front.</div></div><span class="t mono">09:21</span></div>
+    </div>
+  </div>
+  <div class="chrome"><div class="lockup" style="--h:22px"><img src="../../logo/svg/hostless-mark.svg" alt="">Hostless</div><span class="mono">03</span></div>
+</section>
+
+<!-- 4 · Statement -->
+<section class="slide night">
+  <span class="halo" style="width:1100px;height:1100px;left:410px;top:-10px;background:radial-gradient(circle,color-mix(in oklab,#ff6b5b 22%,transparent) 0%,transparent 62%)"></span>
+  <img class="big-orb" src="../../logo/svg/states/orb-guarding.svg" style="width:360px;height:360px;left:780px;top:190px">
+  <h2 style="margin:auto auto 120px;text-align:center;max-width:20ch;position:relative">Safety is felt, not announced.</h2>
+  <div class="chrome"><span>Guarding state</span><span class="mono">04</span></div>
+</section>
+
+<!-- 5 · Stats (replace with real figures only) -->
+<section class="slide night">
+  <span class="kicker"><span class="mono">03</span> What the demo shows</span>
+  <h2>One host. Every decision logged.</h2>
+  <div class="stats">
+    <div><div class="n mono">6–12</div><div class="d">members per group, with a waitlist</div></div>
+    <div><div class="n mono">1</div><div class="d">action per host turn, each with its reason</div></div>
+    <div><div class="n mono">0</div><div class="d">human admins needed</div></div>
+  </div>
+  <div class="chrome"><div class="lockup" style="--h:22px;color:var(--ink-dark)"><img src="../../logo/svg/hostless-mark.svg" alt="">Hostless</div><span class="mono">05</span></div>
+</section>
+
+<!-- 6 · Closing -->
+<section class="slide night" style="align-items:center;justify-content:center;text-align:center">
+  <span class="halo" style="width:1300px;height:1300px;left:310px;top:-460px"></span>
+  <span class="ripple" style="width:620px;height:620px;left:650px;top:-150px"></span>
+  <img class="big-orb" src="../../logo/svg/hostless-mark.svg" style="width:420px;height:420px;left:750px;top:-50px">
+  <h2 style="margin-top:300px;position:relative">Try the demo.</h2>
+  <p class="lede" style="margin:28px auto 0;position:relative">Sign in anonymously and watch the host work.</p>
+  <span class="pill pill-host" style="margin-top:56px;padding:24px 44px;font-size:30px;position:relative">hostless demo link →</span>
+</section>
+
+</body></html>

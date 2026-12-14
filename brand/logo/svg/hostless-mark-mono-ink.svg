@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Hostless</title>
+  <defs><mask id="hl"><rect width="512" height="512" fill="#fff"/>
+    <ellipse cx="172" cy="150" rx="62" ry="40" transform="rotate(-38 172 150)" fill="#000"/></mask></defs>
+  <circle cx="256" cy="256" r="232" fill="#0d1a14" mask="url(#hl)"/>
+</svg>
