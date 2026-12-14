@@ -169,20 +169,27 @@ describe("worthATurn", () => {
 });
 
 describe("hostLane", () => {
-  const quiet = { eventPlanningDue: false, eventRequested: false };
+  const quiet = { eventPlanningDue: false, eventRequested: false, hostMentioned: false };
   const none = { hasOpenSafetyFlags: false, pendingPromotions: 0 };
 
   it("sends plain chat turns (answers, welcomes, topics) to the fast lane", () => {
     expect(hostLane(quiet, none)).toBe("chat");
+    expect(hostLane({ ...quiet, hostMentioned: true }, none)).toBe("chat");
+  });
+
+  it("answers an @Host question quickly even when routine planning is due", () => {
+    expect(hostLane({ ...quiet, hostMentioned: true, eventPlanningDue: true }, none)).toBe("chat");
   });
 
   it("keeps planning on the full lane", () => {
     expect(hostLane({ ...quiet, eventPlanningDue: true }, none)).toBe("full");
     expect(hostLane({ ...quiet, eventRequested: true }, none)).toBe("full");
+    expect(hostLane({ ...quiet, hostMentioned: true, eventRequested: true, eventPlanningDue: true }, none)).toBe("full");
     expect(hostLane(quiet, { ...none, pendingPromotions: 1 })).toBe("full");
   });
 
-  it("keeps safety work on the full lane", () => {
+  it("keeps safety work on the full lane, @Host or not", () => {
     expect(hostLane(quiet, { ...none, hasOpenSafetyFlags: true })).toBe("full");
+    expect(hostLane({ ...quiet, hostMentioned: true }, { ...none, hasOpenSafetyFlags: true })).toBe("full");
   });
 });
