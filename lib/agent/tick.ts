@@ -13,7 +13,6 @@ import { insertAction } from "@/lib/data/actions";
 import { loadEventsDetailed, loadMembers } from "@/lib/data/community";
 import { claimHostTurn, tryLockCommunity, unlockCommunity } from "@/lib/data/locks";
 import { insertMessage } from "@/lib/data/messages";
-import { guardOutboundText } from "@/lib/personas/guard";
 import { publishTyping } from "@/lib/live/publish";
 import { getDb } from "@/lib/db";
 import { HOST_MENTION } from "@/lib/chat/mentions";
@@ -71,8 +70,10 @@ export type HostTickOptions = {
    * "mention": a member just wrote "@Host". The safety pass then runs alongside the turn instead of
    * before it, so a plain answer isn't kept waiting. Messages that look risky are already held when
    * posted; anything the pass flags gets a follow-up turn right after.
+   * "plan": the fast model judged an @Host to be a meetup request and handed off (start_planning):
+   * this turn plans on the full lane right away.
    */
-  trigger?: "mention";
+  trigger?: "mention" | "plan";
 };
 
 /** One host turn for one community: safety pass, event lifecycle, then at most one action. */
@@ -256,6 +257,7 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
       lastProposalFailedAt: failedProposal ? Date.parse(failedProposal.at) : null,
       lastAnswerAt: lastAnswer ? Date.parse(lastAnswer.at) : null,
       messagesSinceMemory: visible.filter((m) => Date.parse(m.created_at) > memoryUpdatedAt).length,
+      planRequested: opts.trigger === "plan",
     });
 
     const messageIds = new Set(transcript.map((m) => m.id));
@@ -293,7 +295,7 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
       return await finish({ communityId, outcome: "rate_limited", detail: "hourly action cap" });
     }
 
-    const lane = hostLane(signals, { hasOpenSafetyFlags: actionableFlags, pendingPromotions: promotions.length });
+    const lane = hostLane(signals, { hasOpenSafetyFlags: actionableFlags, pendingPromotions: promotions.length, planRequested: opts.trigger === "plan" });
     if (lane === "full" && safetyInFlight) {
       // Planning or safety work decides on this turn's safety findings, so wait for them here.
       await settleSafety();
@@ -411,13 +413,23 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
 
       const call = res.toolCalls[0];
       if (!call) {
-        // F8: an @Host question always gets an answer, even when the model picked no tool.
-        if (signals.hostMentioned && !promotions.length) await mentionFallback(communityId, runId, res.content);
+        const mustAnswer = signals.hostMentioned && !promotions.length;
+        if (mustAnswer && attempt === 0) {
+          // F8: an @Host question always gets an answer. The text without a tool is the model's own
+          // note (often "already answered…"), never posted: ask once more for a real reply.
+          conversation.push(
+            { role: "assistant", content: res.content ?? "", raw: res.raw },
+            { role: "user", content: "A member called you with @Host and is still waiting. Answer them now with a tool (post_message, or start_planning for a meetup request)." },
+          );
+          continue;
+        }
+        if (mustAnswer) await mentionFallback(communityId, runId);
         return await finish({ communityId, outcome: "no_action", detail: res.content?.slice(0, 200) ?? undefined });
       }
 
       const name = call.name;
-      const allowed = isToolName(name) && (!chatLane || CHAT_LANE_TOOLS.includes(name));
+      // The chat lane offers only its own tools; the full lane plans itself, so it never hands off.
+      const allowed = isToolName(name) && (chatLane ? CHAT_LANE_TOOLS.includes(name) : name !== "start_planning");
       const parsed = allowed ? parseToolArgs(name, call.arguments) : ({ ok: false, error: isToolName(name) ? "not available in this turn" : "unknown tool" } as const);
       const reason = parsed.ok ? String((parsed.args as { reason?: string }).reason ?? "") : "";
       const outcome: ToolOutcome =
@@ -439,6 +451,11 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
         const eventId = (outcome.result as { event_id?: string } | null)?.event_id;
         if (eventId) await linkPromotionsToEvent(communityId, eventId);
       }
+      if (outcome.ok && name === "start_planning") {
+        // The member got a quick acknowledgement; the planning turn runs right after this one.
+        followUp = true;
+        followUpOpts = { trigger: "plan" };
+      }
       if (outcome.ok) return await finish({ communityId, outcome: "acted", tool: name });
 
       conversation.push(
@@ -446,7 +463,7 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
         { role: "tool", toolCallId: call.id, content: JSON.stringify({ rejected: outcome.error }) },
       );
     }
-    if (signals.hostMentioned && !promotions.length) await mentionFallback(communityId, runId, null);
+    if (signals.hostMentioned && !promotions.length) await mentionFallback(communityId, runId);
     return await finish({ communityId, outcome: "no_action", detail: "tool calls rejected" });
   } catch (err) {
     if (err instanceof AiPausedError) return await finish({ communityId, outcome: "rate_limited", detail: err.message });
@@ -513,13 +530,11 @@ function flagsOnTranscript(flags: OpenFlagRow[], messageIds: Set<number>) {
   return { openFlags, actionableFlags: [...openFlags.values()].some((f) => f.severity !== "low") };
 }
 
-/** F8: the host answers every @Host. Uses the model's plain text when it gave one, else a short holding reply. */
-async function mentionFallback(communityId: string, runId: string, content: string | null) {
-  const checked = content?.trim() ? guardOutboundText(content, [], "host") : null;
-  const text = checked?.ok ? checked.text : null;
-  const body = text ?? "I saw your message! I couldn't work that one out just now. Could you say it another way, or give me a bit more detail?";
+/** F8: the host answers every @Host. When the model gave no usable reply, a short holding reply. */
+async function mentionFallback(communityId: string, runId: string) {
+  const body = "I saw your message! I couldn't work that one out just now. Could you say it another way, or give me a bit more detail?";
   const msg = await insertMessage({ community_id: communityId, sender_type: "host", sender_id: null, body });
-  await insertAction({ run_id: runId, community_id: communityId, tool: "post_message", reason: "Someone asked the host directly, so it always answers.", status: "executed", args: {}, result: { message_id: msg.id, fallback: !text } });
+  await insertAction({ run_id: runId, community_id: communityId, tool: "post_message", reason: "Someone asked the host directly, so it always answers.", status: "executed", args: {}, result: { message_id: msg.id, fallback: true } });
 }
 
 /** When a finished event ended: its end time, else start + usual length; a cancelled one at its poll deadline. */

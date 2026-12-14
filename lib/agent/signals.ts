@@ -54,6 +54,11 @@ export type SignalInput = {
   /** When the host last answered someone (a reply or a meetup proposal), if ever. */
   lastAnswerAt: number | null;
   messagesSinceMemory: number;
+  /**
+   * The fast model judged an @Host message to be a meetup request and handed off to planning
+   * (start_planning). Counts as members asking, so planning is due now, within the usual limits.
+   */
+  planRequested?: boolean;
 };
 
 export type Signals = {
@@ -126,7 +131,7 @@ export function computeSignals(input: SignalInput): Signals {
     lastSpeaker: last?.senderType ?? null,
     personaOnlyStreak,
     eventPlanningDue: planningDue(input),
-    eventRequested: eventRequested(messages, now, input.lastAnswerAt),
+    eventRequested: !!input.planRequested || eventRequested(messages, now, input.lastAnswerAt),
     memoryStale: input.messagesSinceMemory >= MEMORY_STALE_AFTER,
     hostCooldown: lastHostAt > 0 && now - lastHostAt < MIN_HOST_GAP_MS,
   };
@@ -142,7 +147,7 @@ export function planningDue(input: SignalInput): boolean {
   const c = input.isDemo ? CADENCE.demo : CADENCE.real;
   const { now } = input;
   if (input.lastProposalFailedAt !== null && now - input.lastProposalFailedAt < c.retryAfterFailure) return false;
-  if (eventRequested(input.messages, now, input.lastAnswerAt)) return true;
+  if (input.planRequested || eventRequested(input.messages, now, input.lastAnswerAt)) return true;
   if (!input.lastEvent) return now - input.communityCreatedAt >= c.firstAfter;
   const wait = input.lastEvent.status === "done" ? c.afterDone : c.afterCancelled;
   return now - input.lastEvent.endedAt >= wait;
@@ -162,19 +167,20 @@ export function worthATurn(s: Signals, hasOpenSafetyFlags: boolean): boolean {
 }
 
 /**
- * Which model runs this host turn. "chat": the fast model with the chat tools only (@Host replies,
- * welcomes, topics, reminders, notes). "full": the Meta model with every tool, for safety work,
- * a meetup members asked for, and routine planning. An @Host question that isn't a meetup request
- * gets the quick answer even when routine planning is due; planning takes a later turn.
+ * Which model runs this host turn. "chat": the fast model with the chat tools (@Host replies,
+ * welcomes, topics, reminders, notes, and start_planning). "full": the Meta model with every tool,
+ * for safety work, meetup planning and quorum promotions.
+ * Every open @Host goes to the chat lane first: the fast model answers it, or, when it is really a
+ * meetup request, acknowledges it and hands off (start_planning), which runs a full turn right away
+ * with planRequested. Word lists can't tell "plan a meetup" from "what to bring to the meetup".
  */
 export type HostLane = "chat" | "full";
 
 export function hostLane(
-  s: Pick<Signals, "eventPlanningDue" | "eventRequested" | "hostMentioned">,
-  opts: { hasOpenSafetyFlags: boolean; pendingPromotions: number },
+  s: Pick<Signals, "eventPlanningDue" | "hostMentioned">,
+  opts: { hasOpenSafetyFlags: boolean; pendingPromotions: number; planRequested?: boolean },
 ): HostLane {
-  if (opts.hasOpenSafetyFlags || opts.pendingPromotions > 0) return "full";
-  if (s.eventRequested) return "full";
+  if (opts.hasOpenSafetyFlags || opts.pendingPromotions > 0 || opts.planRequested) return "full";
   if (s.hostMentioned) return "chat";
   return s.eventPlanningDue ? "full" : "chat";
 }

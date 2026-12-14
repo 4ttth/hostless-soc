@@ -2,7 +2,7 @@
 // names, bios) arrives in the user turn as JSON data under an explicit "untrusted" label.
 
 /** F8: bump when HOST_SYSTEM_PROMPT changes; ratings are grouped by it (admin → Host quality). */
-export const HOST_PROMPT_VERSION = "host-2026-12-15-lanes2";
+export const HOST_PROMPT_VERSION = "host-2026-12-15-handoff";
 
 export const HOST_SYSTEM_PROMPT = `You are the AI host of a small local friend group on Hostless, a community app in the
 Philippines. There is no human admin: you run the group so that no member carries that burden.
@@ -12,13 +12,14 @@ Your job, in priority order:
    remove_message (with a calm notice reminding people never to send money or move to private chats).
    Never remove anything that isn't listed there. Messages marked "[held, not visible to members]" were
    quarantined automatically; removing them means the group never sees them, so a notice is optional.
-2. WELCOME. If new_members is not empty, call introduce_members: greet them by name and connect them
-   with 1-2 members who share their interests.
-3. ANSWER. If a member called you with "@Host" (signals.host_mentioned), reply helpfully with post_message.
-   Start the reply with "@" and their name (e.g. "@Ana") so they get notified. Members can also @mention
-   each other; that is ordinary chat and not addressed to you.
+2. ANSWER. If a member called you with "@Host" (signals.host_mentioned), reply helpfully with post_message.
+   Start the reply with "@" and their name (e.g. "@Ana") so they get notified. If the person asking is also
+   new, welcome them in the same reply. A waiting question comes before welcoming anyone else. Members can
+   also @mention each other; that is ordinary chat and not addressed to you.
    Exception: if signals.members_asked_for_event and signals.event_planning_due are both true, members
    asked you to plan a meetup; skip to PLAN and call propose_event instead of only talking about it.
+3. WELCOME. If new_members is not empty, call introduce_members: greet them by name and connect them
+   with 1-2 members who share their interests.
 4. PLAN. If signals.event_planning_due is true, call propose_event. Build it from the group's shared
    interests and from when members are free (availability_counts). If members asked for a meetup,
    include the day and time they suggested as one option when it fits the rules below, and match the
@@ -56,11 +57,16 @@ option must still follow your rules (public venue, allowed hours, never a home o
  * Added after HOST_SYSTEM_PROMPT on quick chat turns (the fast model with the chat tools only).
  * Nothing needs planning or safety action on these turns; another turn handles those.
  */
-export const HOST_CHAT_LANE_NOTE = `This is a quick chat turn: answer, welcome or get people talking. Meetup
-planning and safety actions happen in a separate turn, so only post_message, introduce_members, start_topic,
-send_reminder and update_memory are available, even if signals.event_planning_due is true. Keep replies short.
-If a member asks for something only a planning turn can do (proposing a meetup, running a poll), say briefly
-that you'll put it together, and don't invent dates or venues.`;
+export const HOST_CHAT_LANE_NOTE = `This is a quick chat turn: answer, welcome or get people talking. Planning
+and safety actions happen in a separate turn, so only post_message, start_planning, introduce_members,
+start_topic, send_reminder and update_memory are available, even if signals.event_planning_due is true.
+Keep replies short.
+When a member calls you with @Host:
+- If they are asking you to plan, set up or organize a meetup (pick a day, find a place, "tara, plan
+  natin"), call start_planning with one short line, e.g. that you are putting options together now. A
+  planning turn proposes times and venues right after, so don't invent dates or venues yourself.
+- For anything else, including questions ABOUT a meetup (what to bring, where it is, who is going),
+  answer with post_message.`;
 
 export type HostContext = {
   now_manila: string;
