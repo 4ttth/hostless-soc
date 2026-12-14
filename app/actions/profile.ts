@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
@@ -9,6 +10,8 @@ import { reblurForUser } from "@/lib/photos/pipeline";
 import { eq } from "drizzle-orm";
 import { nowIso, profiles } from "@/db/schema";
 import { getDb } from "@/lib/db";
+import { INVITE_CODE_PATTERN, INVITE_COOKIE } from "@/constants/invites";
+import { acceptInvite, FormingError } from "@/lib/groups/forming";
 import { requireUser } from "@/lib/session";
 import {
   AVAILABILITY_SLOTS,
@@ -81,7 +84,25 @@ export async function findMyCommunity(): Promise<void> {
   await goToCommunity(user.id, user.isDemo);
 }
 
+/** F1: someone who opened an invite link or QR before signing up joins that group, not a matched one. */
+async function joinPendingInvite(userId: string): Promise<string | null> {
+  const jar = await cookies();
+  const code = jar.get(INVITE_COOKIE)?.value;
+  if (!code) return null;
+  jar.delete(INVITE_COOKIE);
+  if (!INVITE_CODE_PATTERN.test(code)) return null;
+  try {
+    return await acceptInvite(userId, code);
+  } catch (err) {
+    // An expired or used-up invite falls back to normal matching.
+    if (!(err instanceof FormingError)) console.error("pending invite failed", err);
+    return null;
+  }
+}
+
 async function goToCommunity(userId: string, isDemo: boolean): Promise<ProfileState> {
+  const invited = await joinPendingInvite(userId);
+  if (invited) redirect(`/c/${invited}`);
   let communityId: string;
   try {
     const placement = await placeUser(userId, isDemo);

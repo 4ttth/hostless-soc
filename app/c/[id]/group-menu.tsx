@@ -1,8 +1,12 @@
 "use client";
 
-import { ChevronDown, LoaderCircle, LogOut, Settings2, UserPlus } from "lucide-react";
+import { ChevronDown, LoaderCircle, LogOut, QrCode, Settings2, UserPlus } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { getInviteLink } from "@/app/actions/forming";
 import { inviteAction, leaveGroupAction, updateGroupAction } from "@/app/actions/groups";
+import { InviteShareSheet } from "@/components/shared/invite-share-sheet";
+import { INVITE_DAYS } from "@/constants/invites";
 
 const field = "w-full rounded-xl border border-seam bg-ground px-3 py-2 text-sm focus:border-host-ink focus:outline-none";
 const primary = "flex items-center justify-center gap-1.5 rounded-full bg-host px-4 py-2 text-sm font-semibold text-on-host disabled:opacity-60";
@@ -28,6 +32,19 @@ export function GroupMenu({
   const [saveState, save, saving] = useActionState(updateGroupAction.bind(null, communityId), undefined);
   const [leaving, startLeave] = useTransition();
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [linking, startLink] = useTransition();
+
+  const openShare = () =>
+    startLink(async () => {
+      const res = await getInviteLink(communityId);
+      if (res.url) {
+        setShareUrl(res.url);
+        setOpen(false);
+        setShareOpen(true);
+      } else toast.error(res.error ?? "Couldn't make a link. Try again.");
+    });
 
   useEffect(() => {
     if (!open) return;
@@ -47,6 +64,7 @@ export function GroupMenu({
       <button
         type="button"
         aria-expanded={open}
+        aria-label="Group menu"
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-ink-2 transition-colors hover:text-ink"
       >
@@ -74,9 +92,15 @@ export function GroupMenu({
           )}
 
           {(tab === "invite" || role !== "owner") && (
+            <button type="button" onClick={openShare} disabled={linking} className={primary}>
+              {linking ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <QrCode className="size-4" aria-hidden />} Share invite link · QR code
+            </button>
+          )}
+
+          {(tab === "invite" || role !== "owner") && (
             <form action={invite} className="flex flex-col gap-2">
               <label htmlFor="invite-email" className="text-sm font-semibold">
-                Invite someone by email
+                Or invite someone by email
               </label>
               <p className="text-xs text-ink-2">They need a Hostless account. They&apos;ll see your invite on their home page.</p>
               <input id="invite-email" name="email" type="email" required maxLength={254} className={field} />
@@ -130,13 +154,14 @@ export function GroupMenu({
                 </button>
               </div>
             ) : (
-              <button type="button" onClick={() => setConfirmLeave(true)} className="flex items-center gap-1.5 text-sm text-ink-2 hover:text-guard-ink">
+              <button type="button" onClick={() => setConfirmLeave(true)} className="flex min-h-6 items-center gap-1.5 text-sm text-ink-2 hover:text-guard-ink">
                 <LogOut className="size-4" strokeWidth={1.75} aria-hidden /> Leave group
               </button>
             )}
           </div>
         </div>
       )}
+      <InviteShareSheet open={shareOpen} onOpenChange={setShareOpen} url={shareUrl} groupName={name} days={INVITE_DAYS} />
     </div>
   );
 }
