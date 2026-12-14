@@ -119,6 +119,10 @@ const schemas = {
     summary: z.string().min(20).max(1500).describe("Your running notes about the group: people, plans, preferences."),
     reason,
   }),
+  start_planning: z.strictObject({
+    text: message(300, "One short line to the member who asked, e.g. that you're putting meetup options together now."),
+    reason,
+  }),
 } as const;
 
 export type ToolName = keyof typeof schemas;
@@ -135,23 +139,28 @@ const descriptions: Record<ToolName, string> = {
   flag_content: "Flag a message for safety review without removing it.",
   remove_message: "Remove a message the safety system flagged, and optionally tell the group why.",
   update_memory: "Rewrite your private running notes about this group.",
+  start_planning:
+    "A member is asking you to plan, set up or organize a meetup. Acknowledge them in one short line; a planning turn proposes times and venues right after. Not for questions about a meetup (what to bring, where it is).",
 };
 
-export const TOOL_DEFINITIONS: ToolDefinition[] = TOOL_NAMES.map((name) => {
+const ALL_TOOL_DEFINITIONS: ToolDefinition[] = TOOL_NAMES.map((name) => {
   const parameters = z.toJSONSchema(schemas[name]) as Record<string, unknown>;
   delete parameters.$schema;
   return { name, description: descriptions[name], parameters };
 });
 
+/** The full turn plans itself (propose_event), so the chat lane's hand-off isn't offered there. */
+export const TOOL_DEFINITIONS: ToolDefinition[] = ALL_TOOL_DEFINITIONS.filter((t) => t.name !== "start_planning");
+
 /**
  * The host's quick chat turns (the fast model) get only these. Planning (propose_event, create_poll)
  * and safety (flag_content, remove_message) stay with the full turn on Muse Spark.
  */
-export const CHAT_LANE_TOOLS: readonly ToolName[] = ["post_message", "introduce_members", "start_topic", "send_reminder", "update_memory"];
-export const CHAT_LANE_TOOL_DEFINITIONS: ToolDefinition[] = TOOL_DEFINITIONS.filter((t) => (CHAT_LANE_TOOLS as string[]).includes(t.name));
+export const CHAT_LANE_TOOLS: readonly ToolName[] = ["post_message", "start_planning", "introduce_members", "start_topic", "send_reminder", "update_memory"];
+export const CHAT_LANE_TOOL_DEFINITIONS: ToolDefinition[] = ALL_TOOL_DEFINITIONS.filter((t) => (CHAT_LANE_TOOLS as string[]).includes(t.name));
 
 /** Tools that speak in chat and so respect the host's minimum gap between messages. */
-const CHATTY: ToolName[] = ["post_message", "start_topic", "create_poll", "propose_event", "send_reminder"];
+const CHATTY: ToolName[] = ["post_message", "start_planning", "start_topic", "create_poll", "propose_event", "send_reminder"];
 
 export function isToolName(name: string): name is ToolName {
   return (TOOL_NAMES as string[]).includes(name);
@@ -177,7 +186,8 @@ async function postHost(ctx: ToolContext, text: string, extra: { poll_id?: strin
 
 export async function executeTool(name: ToolName, rawArgs: unknown, ctx: ToolContext): Promise<ToolOutcome> {
   // A direct "@Host" question gets an answer (or the meetup it asked for) even right after the host spoke.
-  const answering = (ctx.hostMentioned && name === "post_message") || (ctx.eventRequested && name === "propose_event");
+  const answering =
+    (ctx.hostMentioned && (name === "post_message" || name === "start_planning")) || (ctx.eventRequested && name === "propose_event");
   if (ctx.hostCooldown && CHATTY.includes(name) && !answering) {
     return { ok: false, error: "host spoke less than 2 minutes ago; let members talk" };
   }
@@ -188,6 +198,13 @@ export async function executeTool(name: ToolName, rawArgs: unknown, ctx: ToolCon
       case "start_topic": {
         const args = rawArgs as z.infer<(typeof schemas)["post_message"]>;
         return { ok: true, result: { message_id: await postHost(ctx, args.text) } };
+      }
+
+      case "start_planning": {
+        // The acknowledgement goes out now; the caller runs the planning turn (see tick.ts).
+        if (!ctx.hostMentioned) return { ok: false, error: "only for a member who asked you (@Host) to plan" };
+        const args = rawArgs as z.infer<(typeof schemas)["start_planning"]>;
+        return { ok: true, result: { message_id: await postHost(ctx, args.text), handoff: "planning" } };
       }
 
       case "introduce_members": {
