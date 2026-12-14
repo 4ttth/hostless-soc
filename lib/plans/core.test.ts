@@ -53,6 +53,8 @@ describe("idea spotted copy", () => {
     expect(ideaPrompt("We should go hiking", ["Mika", "Rafa", "Kyle"])).toBe(
       "Looks like hiking is something several of you want to do: Mika, Rafa and Kyle. Should I organize a hiking meetup?",
     );
+    expect(ideaPrompt("Let's play pickleball", ["you"])).toBe("Looks like you're up for pickleball. Anyone else in? Should I organize a pickleball meetup?");
+    expect(ideaPrompt("We should go hiking", ["Mika", "you"])).toContain("several of you want to do: Mika and you.");
     expect(ideaPrompt("Let's play pickleball", ["Kyle"])).toBe("Looks like Kyle is up for pickleball. Anyone else in? Should I organize a pickleball meetup?");
     expect(ideaPrompt("g tara, plan mo nga this weekend", ["Kyle", "Queson"])).toBe(
       "Sounds like a plan is brewing: \u201cg tara, plan mo nga this weekend\u201d. Kyle and Queson are in. Should I organize it?",

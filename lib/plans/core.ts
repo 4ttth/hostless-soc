@@ -101,8 +101,9 @@ export function ideaPrompt(title: string, names: string[]): string {
   const activity = ideaActivity(title);
   const who = joinNames(names);
   if (activity && names.length > 1) return `Looks like ${activity} is something several of you want to do: ${who}. Should I organize a ${activity} meetup?`;
-  if (activity) return `Looks like ${who || "someone"} is up for ${activity}. Anyone else in? Should I organize a ${activity} meetup?`;
-  const are = names.length > 1 ? "are" : "is";
+  const isUp = who === "you" ? "you're" : `${who || "someone"} is`;
+  if (activity) return `Looks like ${isUp} up for ${activity}. Anyone else in? Should I organize a ${activity} meetup?`;
+  const are = names.length > 1 || who === "you" ? "are" : "is";
   return `Sounds like a plan is brewing: \u201c${title}\u201d. ${who ? `${who} ${are} in. ` : ""}Should I organize it?`;
 }
 
