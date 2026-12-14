@@ -32,12 +32,15 @@ export function jaccard(a: readonly string[], b: readonly string[]): number {
 }
 
 /** Best open community in the same city with enough shared interests, or null. */
-export function chooseCommunity(seeker: Seeker, candidates: CandidateCommunity[]): string | null {
+/** F1 "Widen search": a forming group that asked for it accepts looser interest matches. */
+export const WIDE_JOIN_THRESHOLD = 0.1;
+
+export function chooseCommunity(seeker: Seeker, candidates: CandidateCommunity[], widened: ReadonlySet<string> = new Set()): string | null {
   let best: { id: string; score: number } | null = null;
   for (const c of candidates) {
     if (c.city !== seeker.city || c.memberCount >= MAX_GROUP) continue;
     const score = jaccard(seeker.interests, c.interests);
-    if (score < JOIN_THRESHOLD) continue;
+    if (score < (widened.has(c.id) ? WIDE_JOIN_THRESHOLD : JOIN_THRESHOLD)) continue;
     // Prefer similar interests, then smaller groups (they need people more).
     const ranked = score - c.memberCount * 0.001;
     if (!best || ranked > best.score) best = { id: c.id, score: ranked };

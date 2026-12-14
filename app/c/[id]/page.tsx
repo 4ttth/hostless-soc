@@ -1,5 +1,6 @@
 import { HostRestingCard } from "@/components/shared/host-resting";
 import { CommunityIntro } from "./banner";
+import { FormingCard } from "./forming-card";
 import { Chat } from "./chat";
 import { DemoControls } from "./demo-controls";
 import { loadGroup } from "./group-data";
@@ -23,6 +24,9 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
           intro={<CommunityIntro communityId={community.id} description={community.description} />}
           dock={
             <>
+              {g.forming && (
+                <FormingCard communityId={community.id} groupName={community.name} here={g.forming.here} threshold={g.forming.threshold} widened={g.forming.widened} />
+              )}
               {community.host_state === "resting" && <HostRestingCard untilTomorrow={!!community.host_resting_until} />}
               {g.demo && community.sandbox_owner === userId && (
                 <DemoControls

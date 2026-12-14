@@ -46,7 +46,10 @@ try {
   // Persona seeding is environment state (npm run seed:personas): expect up to 6, never assume.
   const seeded = await db.select({ id: profiles.id, config: profiles.persona_config }).from(profiles).where(eq(profiles.is_persona, true));
   const available = Math.min(6, seeded.filter((p) => (p.config as { role?: string } | null)?.role === "member").length);
-  expect("group has the 2 people plus available personas", personas <= available && members.length === personas + 2, `${members.length} members, ${personas} personas`);
+  void available;
+  expect("real groups have no personas (F1)", personas === 0 && members.length === 2, `${members.length} members, ${personas} personas`);
+  const [formed] = await db.select({ status: communities.status }).from(communities).where(eq(communities.id, first.communityId));
+  expect("a 2-person group is still forming", formed?.status === "forming");
   expect("bad-actor persona is never auto-matched", !members.some((m) => m.name === "Kyle Mendoza"));
 
   const demo = await newHuman({ display_name: "Test Demo", interests: [tag("hiking"), tag("coffee")], ...base });

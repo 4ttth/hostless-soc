@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { UUID } from "@/lib/authz";
 import { demoModeOn } from "@/lib/config";
+import { isEnabled } from "@/lib/flags";
+import { formingState } from "@/lib/groups/forming";
 import { roleIn } from "@/lib/groups/data";
 import { loadCommunityPage } from "@/lib/data/member";
 import { requireOnboardedUserId } from "@/lib/session";
@@ -19,7 +21,13 @@ export const loadGroup = cache(async (id: string) => {
   const userId = await requireOnboardedUserId();
   const page = await loadCommunityPage(userId, id);
   if (!page) notFound();
-  const [demo, role] = await Promise.all([demoModeOn(), roleIn(userId, id)]);
+  const [demo, role, forming, weekAhead, livingOrb] = await Promise.all([
+    demoModeOn(),
+    roleIn(userId, id),
+    formingState(id),
+    isEnabled("week_ahead", { communityId: id }),
+    isEnabled("living_orb", { communityId: id }),
+  ]);
 
   const members: ChatMember[] = page.members
     .map((m) => ({ id: m.id, name: m.display_name, avatarUrl: m.avatar_url, bio: m.bio, isPersona: m.is_persona }))
@@ -35,7 +43,8 @@ export const loadGroup = cache(async (id: string) => {
     hues,
     demo,
     role,
-    tabs: { home: false, weekAhead: false },
+    forming,
+    tabs: { home: livingOrb, weekAhead },
   };
 });
 

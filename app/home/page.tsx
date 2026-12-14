@@ -1,5 +1,6 @@
 import { Compass, Plus } from "lucide-react";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { findMyCommunity } from "@/app/actions/profile";
@@ -20,6 +21,9 @@ export default async function HomePage() {
     .from(profiles)
     .where(eq(profiles.id, userId));
   if (!profile?.onboarded_at) redirect("/onboarding");
+  // F1: someone opened an invite link before signing in.
+  const pendingInvite = (await cookies()).get("hostless_invite")?.value;
+  if (pendingInvite && /^[a-z0-9]{6,16}$/.test(pendingInvite)) redirect(`/i/${pendingInvite}`);
 
   const [groups, invites, requests] = await Promise.all([listMyGroups(userId), listMyInvites(userId), listMyRequests(userId)]);
   const button = "flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-transform duration-300 ease-(--ease-flow) hover:scale-[1.03] active:scale-[0.98]";

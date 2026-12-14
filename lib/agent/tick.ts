@@ -228,6 +228,12 @@ async function hostTick(communityId: string, defer?: Defer): Promise<TickOutcome
       return await finish({ communityId, outcome: "rate_limited", detail: "loop detected" });
     }
 
+    // F1 small-group mode: while a group is forming the host only answers @mentions and welcomes.
+    const [{ status: groupStatus }] = await db.select({ status: communities.status }).from(communities).where(eq(communities.id, communityId));
+    if (groupStatus === "forming" && !signals.hostMentioned && signals.unwelcomedHumans.length === 0 && !actionableFlags) {
+      return await finish({ communityId, outcome: "no_action", detail: "group still forming" });
+    }
+
     if (!worthATurn(signals, actionableFlags)) {
       return await finish({ communityId, outcome: "no_action", detail: "nothing needs the host" });
     }
