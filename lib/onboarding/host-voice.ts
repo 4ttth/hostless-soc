@@ -1,5 +1,7 @@
-// Pre-recorded lines for the onboarding host (ElevenLabs, voice "Charm - Calm Gentle Soothing",
-// eleven_multilingual_v2). Each step has three takes; one is picked at random per visit.
+// Pre-recorded lines for the onboarding host (ElevenLabs, eleven_multilingual_v2). Each step has
+// three takes, one per voice: take 1 = Francisco (4XgbiOOXS72nK419EF11), take 2 = Kyle
+// (RqTAxplItFwTHc895WcE), take 3 = Micah (vejyPliX34CBZsf5cOEP). One take is picked at random per visit.
+// Clips are leveled to -16 LUFS after download so every voice sits at the same loudness.
 // Audio lives at /audio/onboarding/<step>-<n>.mp3 (n = 1..3). Keep this text in sync with the clips.
 
 export type VoiceStep = "intro" | "name" | "city" | "interests" | "times" | "privacy" | "review";
