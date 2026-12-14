@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- A4 letterhead (prints to PDF). Replace the body copy; keep the header and footer. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../../assets/brand.css">
+<style>
+  @page { size: A4; margin: 0; }
+  body { width: 794px; height: 1123px; background: #fff; }
+  .page { width: 794px; height: 1123px; padding: 64px 72px; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 24px; border-bottom: 1px solid var(--seam); }
+  header .meta { font-size: 11px; color: var(--ink-3); text-align: right; line-height: 1.6; }
+  .date { margin-top: 56px; font-size: 13px; color: var(--ink-3); }
+  .to { margin-top: 28px; font-size: 13.5px; line-height: 1.6; }
+  .body { margin-top: 32px; font-size: 13.5px; line-height: 1.7; color: var(--ink); display: grid; gap: 14px; max-width: 60ch; }
+  .sign { margin-top: 36px; font-size: 13.5px; line-height: 1.6; }
+  footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); padding-top: 16px; border-top: 1px solid var(--seam); }
+</style></head>
+<body><div class="page">
+  <header>
+    <div class="lockup" style="--h:22px"><img src="../../logo/svg/hostless-mark.svg" alt="">Hostless</div>
+    <div class="meta">Communities run by an AI host<br>Angeles City, Pampanga, Philippines</div>
+  </header>
+  <div class="date mono">15 December 2026</div>
+  <div class="to">Recipient Name<br>Organisation<br>Address line</div>
+  <div class="body">
+    <p>Dear Recipient,</p>
+    <p>Write the letter here. Keep it to one page: one idea per paragraph, short sentences, and plain words. The header and footer stay as they are.</p>
+    <p>Hostless places people into small local groups by interests and city. Each group is run by an AI host that plans meetups end to end and keeps members safe, and shows every decision with its reason.</p>
+    <p>Thank you for your time.</p>
+  </div>
+  <div class="sign">Warm regards,<br><br><b style="font-weight:600">Your Name</b><br><span style="color:var(--ink-2)">Role, Hostless</span></div>
+  <footer><span>you@example.com</span><span>Communities run by an AI host, safe to meet in person.</span></footer>
+</div></body></html>

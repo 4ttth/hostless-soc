@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-64 -64 640 640">
+  <title>Hostless community</title>
+  <defs>
+    <radialGradient id="cm-base" cx="40%" cy="62%" r="70%">
+      <stop offset="0" stop-color="#c8f560"/>
+      <stop offset="1" stop-color="#adbfa8"/>
+    </radialGradient>
+    <radialGradient id="cm-sheen" cx="34%" cy="28%" r="38%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.62"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="cm-clip"><circle cx="256" cy="256" r="232"/></clipPath>
+    <filter id="cm-blur" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="46"/>
+    </filter></defs>
+  <circle cx="256" cy="256" r="298" fill="none" stroke="#c8f560" stroke-opacity="0.35" stroke-width="5"/>
+  <g transform="scale(0.86) translate(41.7 41.7)">
+    <g clip-path="url(#cm-clip)">
+      <rect width="512" height="512" fill="url(#cm-base)"/>
+      <g filter="url(#cm-blur)">
+        <circle cx="132" cy="150" r="150" fill="#3dd6c6"/>
+        <circle cx="412" cy="318" r="160" fill="#8b7cff"/>
+        <circle cx="238" cy="352" r="118" fill="#c8f560"/>
+        <circle cx="372" cy="128" r="84" fill="#739aff" opacity="0.85"/>
+      </g>
+      <circle cx="256" cy="256" r="232" fill="url(#cm-sheen)"/>
+    </g></g>
+  <circle cx="467" cy="45" r="24" fill="#ffb547"/>
+  <circle cx="45" cy="467" r="16" fill="#3dd6c6"/>
+</svg>

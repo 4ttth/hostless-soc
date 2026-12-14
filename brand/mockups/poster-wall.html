@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Mockup: A3 poster pinned on a campus wall, with the story on a phone. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../assets/brand.css"><link rel="stylesheet" href="../assets/mockup.css">
+<style>
+  .wall { background: linear-gradient(180deg, #e9e6df 0%, #d9d5cc 100%); }
+  .wall::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 79px, rgba(0,0,0,.04) 79px 80px), repeating-linear-gradient(90deg, transparent 0 159px, rgba(0,0,0,.035) 159px 160px); }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(#b9b2a6, #a49c8f); z-index: 1; }
+  .poster { position: absolute; left: 330px; top: 110px; width: 595px; height: 842px; z-index: 2; transform: rotate(-1.2deg);
+    box-shadow: 0 1px 1px rgba(0,0,0,.15), 0 24px 40px -18px rgba(40,30,20,.45); }
+  .poster img { width: 100%; height: 100%; display: block; }
+  .tape { position: absolute; width: 110px; height: 34px; background: rgba(240,236,220,.75); z-index: 3; }
+  .phone { position: absolute; right: 250px; top: 300px; width: 330px; height: 690px; border-radius: 54px; padding: 12px; z-index: 4; transform: rotate(6deg); }
+  .phone .screen { border-radius: 44px; }
+  .phone .screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style></head>
+<body><div class="scene wall">
+  <div class="floor"></div>
+  <div class="poster"><img src="../exports/print/poster-a3.png"></div>
+  <span class="tape" style="left:572px;top:92px;transform:rotate(-4deg)"></span>
+  <div class="phone"><div class="island" style="width:96px;height:28px;top:22px"></div><div class="screen"><img src="../exports/social/ig-story-meetup-1080x1920.png"></div></div>
+  <div class="caption" style="z-index:5;color:#3d3a33"><img src="../logo/svg/hostless-mark.svg" width="18">A3 poster · story invite</div>
+</div></body></html>

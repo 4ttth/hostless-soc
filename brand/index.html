@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hostless brand kit</title>
+<link rel="icon" href="favicon/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/brand.css">
+<style>
+  :root { color-scheme: light; }
+  body { background: var(--ground); color: var(--ink); }
+  a { color: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+  header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in oklab, var(--ground) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--seam); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  header.top nav { display: flex; gap: 2px; flex-wrap: wrap; }
+  header.top nav a { text-decoration: none; font-size: 14px; color: var(--ink-2); padding: 6px 12px; border-radius: 99px; }
+  header.top nav a:hover { color: var(--ink); background: var(--raised); }
+
+  /* Hero with the live orb (same recipe as the app) */
+  .hero { background: var(--ground-dark); color: var(--ink-dark); position: relative; overflow: hidden; }
+  .hero .wrap { min-height: 620px; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 40px; padding-top: 72px; padding-bottom: 72px; }
+  .hero h1 { font-size: clamp(2.4rem, 5vw, 4.25rem); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; }
+  .hero .eyebrow { color: var(--ink-2-dark); }
+  .hero p { margin-top: 22px; font-size: 1.15rem; line-height: 1.55; color: var(--ink-2-dark); max-width: 44ch; }
+  .hero .meta { margin-top: 32px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .hero .meta a { padding: 12px 20px; font-size: 15px; text-decoration: none; }
+  .ghost { border: 1px solid var(--seam-strong-dark); color: var(--ink-dark); }
+  .stage { position: relative; width: 420px; height: 420px; justify-self: center; display: grid; place-items: center; }
+  .stage .halo { inset: -40%; width: auto; height: auto; transition: background 900ms var(--ease-flow); background: radial-gradient(circle, color-mix(in oklab, var(--c1) 24%, transparent) 0%, transparent 62%); }
+
+  @property --c1 { syntax: "<color>"; inherits: true; initial-value: #c8f560; }
+  @property --c2 { syntax: "<color>"; inherits: true; initial-value: #3dd6c6; }
+  @property --c3 { syntax: "<color>"; inherits: true; initial-value: #8b7cff; }
+  .orb { --c1: #c8f560; --c2: #3dd6c6; --c3: #8b7cff; --spin: 18s; position: relative; width: 300px; height: 300px; border-radius: 50%;
+    transition: --c1 900ms var(--ease-flow), --c2 900ms var(--ease-flow), --c3 900ms var(--ease-flow); animation: breathe 6s ease-in-out infinite; }
+  .orb .core { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: conic-gradient(from 200deg, var(--c1), var(--c2), var(--c3), var(--c1)); animation: spin var(--spin) linear infinite; }
+  .orb .b { position: absolute; width: 70%; height: 70%; border-radius: 50%; filter: blur(34px); opacity: .9; animation: drift 9s ease-in-out infinite alternate; }
+  .orb .b1 { left: -10%; top: -5%; background: var(--c2); } .orb .b2 { right: -15%; bottom: -10%; background: var(--c3); animation-delay: -3s; } .orb .b3 { left: 20%; top: 35%; width: 55%; height: 55%; background: var(--c1); animation-delay: -6s; }
+  .orb .sheen { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.6), rgba(255,255,255,.12) 22%, transparent 40%); }
+  .orb[data-s="listening"] { --c1:#3dd6c6; --c2:#c8f560; --c3:#5ab8ff; --spin:12s }
+  .orb[data-s="thinking"]  { --c1:#8b7cff; --c2:#3dd6c6; --c3:#c8f560; --spin:5s }
+  .orb[data-s="planning"]  { --c1:#c8f560; --c2:#ffb547; --c3:#3dd6c6; --spin:10s }
+  .orb[data-s="guarding"]  { --c1:#ff6b5b; --c2:#ffb547; --c3:#8b7cff; --spin:7s }
+  .orb[data-s="posting"]   { --c1:#c8f560; --c2:#f4ffe0; --c3:#ffb547; --spin:8s }
+  .orb[data-s="welcoming"] { --c1:#ff8fd1; --c2:#c8f560; --c3:#ffb547; --spin:11s }
+  .orb[data-s="privacy"]   { --c1:#5ab8ff; --c2:#8b7cff; --c3:#3dd6c6; --spin:9s }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes breathe { 0%,100% { transform: scale(.97); } 50% { transform: scale(1.03); } }
+  @keyframes drift { from { transform: translate(-6%, 4%); } to { transform: translate(8%, -6%); } }
+  .states { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; justify-content: center; position: relative; }
+  .states button { font: inherit; font-size: 13px; border: 1px solid var(--seam-strong-dark); background: transparent; color: var(--ink-2-dark); border-radius: 99px; padding: 6px 12px; cursor: pointer; }
+  .states button[aria-pressed="true"] { background: var(--host); color: var(--on-host); border-color: var(--host); font-weight: 600; }
+  .stage-col { display: grid; justify-items: center; }
+  .state-label { margin-top: 14px; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.02em; min-height: 1.5em; }
+  @media (prefers-reduced-motion: reduce) { .orb, .orb .core, .orb .b { animation: none; } }
+
+  section.block { padding: 96px 0; border-bottom: 1px solid var(--seam); }
+  .sec-head { display: grid; grid-template-columns: 280px 1fr; gap: 48px; margin-bottom: 48px; }
+  .sec-head .n { font-family: var(--mono); color: var(--host-ink); font-size: 14px; }
+  .sec-head h2 { font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.035em; font-weight: 600; margin-top: 8px; }
+  .sec-head p { font-size: 1.05rem; line-height: 1.6; color: var(--ink-2); max-width: 60ch; }
+  .sec-head p + p { margin-top: 12px; }
+
+  .grid { display: grid; gap: 16px; }
+  .g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+  .tile-card { border: 1px solid var(--seam); border-radius: 16px; overflow: hidden; background: transparent; display: flex; flex-direction: column; }
+  .tile-card .art { aspect-ratio: 16/10; display: grid; place-items: center; padding: 32px; }
+  .tile-card .art img { max-width: 100%; max-height: 100%; }
+  .tile-card .cap { border-top: 1px solid var(--seam); padding: 12px 16px; display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .tile-card .cap span { color: var(--ink-3); }
+  .tile-card .cap a { color: var(--host-ink); text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .on-dark { background: var(--ground-dark); } .on-raised { background: var(--raised); } .on-lime { background: var(--host); }
+
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+  .rule { border: 1px solid var(--seam); border-radius: 16px; padding: 20px; font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+  .rule b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 6px; font-size: 15px; }
+  .space-demo { position: relative; display: inline-block; padding: 40px; border: 1px dashed var(--seam-strong); border-radius: 8px; }
+  .dont { position: relative; }
+  .dont .art { position: relative; }
+  .dont .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--guard) calc(50% - 1px), var(--guard) calc(50% + 1px), transparent calc(50% + 1px)); opacity: .55; }
+  .dont .cap span:first-child { color: var(--guard-ink); font-weight: 600; }
+
+  .swatch { border: 1px solid var(--seam); border-radius: 16px; overflow: hidden; cursor: pointer; text-align: left; font: inherit; background: none; padding: 0; color: inherit; }
+  .swatch .chip { height: 120px; }
+  .swatch .info { padding: 12px 14px; border-top: 1px solid var(--seam); display: grid; gap: 2px; }
+  .swatch .info b { font-weight: 600; font-size: 14.5px; } .swatch .info span { font-size: 13px; color: var(--ink-3); }
+  .swatch .info code { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+  .swatch.small .chip { height: 64px; }
+  .copied { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: var(--ground); padding: 10px 18px; border-radius: 99px; font-size: 14px; transition: all 300ms var(--ease-flow); pointer-events: none; }
+  .copied.show { opacity: 1; transform: translate(-50%, 0); }
+  .bar { display: flex; height: 48px; border-radius: 12px; overflow: hidden; margin-top: 16px; border: 1px solid var(--seam); }
+  .bar span { flex: var(--w); }
+
+  .type-row { display: grid; grid-template-columns: 200px 1fr; gap: 32px; padding: 26px 0; border-top: 1px solid var(--seam); align-items: baseline; }
+  .type-row .spec { font-size: 13px; color: var(--ink-3); font-family: var(--mono); line-height: 1.6; }
+
+  .voice { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .voice .col { border: 1px solid var(--seam); border-radius: 16px; padding: 24px; }
+  .voice h3 { font-size: 15px; font-weight: 600; margin-bottom: 14px; display: flex; gap: 8px; align-items: center; }
+  .voice ul { list-style: none; display: grid; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  .voice li::before { content: "“"; color: var(--ink-3); }
+  .voice li::after { content: "”"; color: var(--ink-3); }
+
+  .gallery a { display: block; border: 1px solid var(--seam); border-radius: 16px; overflow: hidden; text-decoration: none; }
+  .gallery img { display: block; width: 100%; height: auto; background: var(--raised); }
+  .gallery .cap { padding: 12px 16px; font-size: 14px; display: flex; justify-content: space-between; border-top: 1px solid var(--seam); }
+  .gallery .cap span { color: var(--ink-3); font-family: var(--mono); font-size: 12.5px; }
+  .mock-grid { grid-template-columns: repeat(2, 1fr); }
+
+  table.files { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  table.files td { padding: 14px 0; border-top: 1px solid var(--seam); vertical-align: top; }
+  table.files td:first-child { width: 260px; font-weight: 600; }
+  table.files td:last-child { color: var(--ink-2); }
+  table.files code { font-family: var(--mono); font-size: 13px; color: var(--host-ink); }
+  footer.end { padding: 48px 0 72px; color: var(--ink-3); font-size: 14px; }
+
+  @media (max-width: 900px) {
+    .hero .wrap, .sec-head, .type-row { grid-template-columns: 1fr; }
+    .g3, .g4, .rules, .mock-grid, .voice { grid-template-columns: 1fr 1fr; }
+    header.top nav { display: none; }
+    .stage { width: 320px; height: 320px; } .orb { width: 240px; height: 240px; }
+  }
+  @media (max-width: 560px) { .g2, .g3, .g4, .rules, .mock-grid, .voice { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <div class="lockup" style="--h:19px"><img src="logo/svg/hostless-mark.svg" alt="">Hostless <span style="font-weight:400;color:var(--ink-3);letter-spacing:-0.01em;margin-left:6px">Brand kit</span></div>
+  <nav aria-label="Sections">
+    <a href="#logo">Logo</a><a href="#orb">Orb</a><a href="#color">Colour</a><a href="#type">Type</a><a href="#voice">Voice</a><a href="#templates">Templates</a><a href="#mockups">Mockups</a><a href="#files">Files</a>
+  </nav>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="eyebrow" style="font-size:15px"><span class="dot"></span>Brand kit · v1 · December 2026</span>
+    <h1 style="margin-top:20px">One living light, on flat ground.</h1>
+    <p>Hostless is a community platform with no human admin. Its AI host is a glowing orb whose colour and tempo say what it is doing. The brand is everything around that light: calm ground, 1px seams, ink, and one electric lime.</p>
+    <div class="meta"><a class="pill pill-host" href="#files">Get the files</a><a class="pill ghost" href="#templates">See templates</a></div>
+  </div>
+  <div class="stage-col">
+    <div class="stage">
+      <span class="halo" id="halo"></span>
+      <div class="orb" id="orb" role="img" aria-label="Host orb, idle"><div class="core"><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span></div><span class="sheen"></span></div>
+    </div>
+    <div class="state-label" id="stateLabel" aria-live="polite">Idle · calm, listening</div>
+    <div class="states" role="group" aria-label="Orb state">
+      <button aria-pressed="true" data-s="idle">Idle</button><button data-s="listening">Listening</button><button data-s="thinking">Thinking</button><button data-s="planning">Planning</button><button data-s="guarding">Guarding</button><button data-s="posting">Posting</button><button data-s="welcoming">Welcoming</button><button data-s="privacy">Privacy</button>
+    </div>
+  </div>
+</div></section>
+
+<main class="wrap">
+
+<!-- LOGO -->
+<section class="block" id="logo">
+  <div class="sec-head">
+    <div><div class="n">01</div><h2>Logo</h2></div>
+    <div><p>The mark is the host orb, held still. It is the only element in the brand that glows, so it always appears in full colour unless the medium can't print gradients.</p>
+    <p>The wordmark is Geist SemiBold at −0.035em tracking. In a lockup, the orb is 1.04× the cap size and sits 0.34× the font size from the word.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="tile-card"><div class="art on-raised"><img src="logo/svg/hostless-mark.svg" width="180" alt="Hostless orb mark"></div><div class="cap">Primary mark<a href="logo/svg/hostless-mark.svg" download>SVG</a></div></div>
+    <div class="tile-card"><div class="art on-raised"><img src="logo/svg/hostless-lockup-horizontal-ink.svg" alt="Horizontal lockup"></div><div class="cap">Horizontal lockup<a href="logo/svg/hostless-lockup-horizontal-ink.svg" download>SVG</a></div></div>
+    <div class="tile-card"><div class="art on-dark"><img src="logo/svg/hostless-lockup-stacked-white.svg" width="220" alt="Stacked lockup"></div><div class="cap">Stacked, on night<a href="logo/svg/hostless-lockup-stacked-white.svg" download>SVG</a></div></div>
+    <div class="tile-card"><div class="art on-raised"><img src="logo/svg/hostless-mark-mono-ink.svg" width="140" alt="One-colour mark"></div><div class="cap">One-colour, ink<a href="logo/svg/hostless-mark-mono-ink.svg" download>SVG</a></div></div>
+    <div class="tile-card"><div class="art on-dark"><img src="logo/svg/hostless-mark-mono-white.svg" width="140" alt="One-colour mark, white"></div><div class="cap">One-colour, white<a href="logo/svg/hostless-mark-mono-white.svg" download>SVG</a></div></div>
+    <div class="tile-card"><div class="art on-raised"><img src="logo/svg/hostless-community-mark.svg" width="180" alt="Community mark"></div><div class="cap">Community mark (host + member)<a href="logo/svg/hostless-community-mark.svg" download>SVG</a></div></div>
+  </div>
+
+  <div class="rules">
+    <div class="rule"><b>Clear space</b>Keep one orb-width of empty space around the lockup, and half an orb around the mark alone.</div>
+    <div class="rule"><b>Minimum size</b>Mark: 16px on screen, 6mm in print. Lockup: 80px wide on screen, 22mm in print.</div>
+    <div class="rule"><b>Backgrounds</b>Night mangrove, river mist or white. Use the one-colour mark on photos, lime, or anything busy.</div>
+  </div>
+
+  <h3 style="margin:48px 0 16px;font-size:1.1rem;font-weight:600">Don't</h3>
+  <div class="grid g4">
+    <div class="tile-card dont"><div class="art on-raised"><img src="logo/svg/hostless-mark.svg" width="110" style="transform:scaleX(1.4)" alt=""></div><div class="cap"><span>Stretch it</span></div></div>
+    <div class="tile-card dont"><div class="art on-raised"><img src="logo/svg/hostless-mark.svg" width="110" style="filter:drop-shadow(0 12px 14px rgba(0,0,0,.45))" alt=""></div><div class="cap"><span>Add shadows or outlines</span></div></div>
+    <div class="tile-card dont"><div class="art on-raised"><img src="logo/svg/hostless-mark.svg" width="110" style="filter:hue-rotate(150deg)" alt=""></div><div class="cap"><span>Recolour outside the states</span></div></div>
+    <div class="tile-card dont"><div class="art on-lime"><img src="logo/svg/hostless-mark.svg" width="110" alt=""></div><div class="cap"><span>Place the orb on lime</span></div></div>
+  </div>
+</section>
+
+<!-- ORB STATES -->
+<section class="block" id="orb">
+  <div class="sec-head">
+    <div><div class="n">02</div><h2>The orb's eight states</h2></div>
+    <div><p>The host's colour says what it is doing. Each state is three lights and a tempo; colour changes cross-fade over 900ms. Use the idle orb for the logo. Use a state orb only where it describes the content: guarding on a safety post, planning on a meetup invite.</p>
+    <p>The orb never appears alone as meaning: it always travels with words. Try the states in the hero above.</p></div>
+  </div>
+  <div class="grid g4">
+    <div class="tile-card"><div class="art on-dark" style="aspect-ratio:1"><img src="logo/svg/states/orb-idle.svg" width="150" alt=""></div><div class="cap">Idle<span>Calm, listening</span></div></div>
+    <div class="tile-card"><div class="art on-dark" style="aspect-ratio:1"><img src="logo/svg/states/orb-listening.svg" width="150" alt=""></div><div class="cap">Listening<span>Reading chat</span></div></div>
+    <div class="tile-card"><div class="art on-dark" style="aspect-ratio:1"><img src="logo/svg/states/orb-thinking.svg" width="150" alt=""></div><div class="cap">Thinking<span>Choosing an action</span></div></div>
+    <div class="tile-card"><div class="art on-dark" style="aspect-ratio:1"><img src="logo/svg/states/orb-planning.svg" width="150" alt=""></div><div class="cap">Planning<span>Meetups, polls</span></div></div>
+    <div class="tile-card"><div class="art on-dark" style="aspect-ratio:1"><img src="logo/svg/states/orb-guarding.svg" width="150" alt=""></div><div class="cap">Guarding<span>Safety holds</span></div></div>
+    <div class="tile-card"><div class="art on-dark" style="aspect-ratio:1"><img src="logo/svg/states/orb-posting.svg" width="150" alt=""></div><div class="cap">Posting<span>Sending a message</span></div></div>
+    <div class="tile-card"><div class="art on-dark" style="aspect-ratio:1"><img src="logo/svg/states/orb-welcoming.svg" width="150" alt=""></div><div class="cap">Welcoming<span>New members</span></div></div>
+    <div class="tile-card"><div class="art on-dark" style="aspect-ratio:1"><img src="logo/svg/states/orb-privacy.svg" width="150" alt=""></div><div class="cap">Privacy<span>Blurring faces</span></div></div>
+  </div>
+</section>
+
+<!-- COLOUR -->
+<section class="block" id="color">
+  <div class="sec-head">
+    <div><div class="n">03</div><h2>Colour</h2></div>
+    <div><p>A near-neutral, green-tinted ground with one electric lime for the host and one coral for safety. Lime and coral are never given to a member, and coral is only ever about safety.</p>
+    <p>Click any swatch to copy its hex.</p></div>
+  </div>
+  <div class="grid g4" id="core"></div>
+  <div class="bar" aria-hidden="true"><span style="--w:60;background:var(--ground)"></span><span style="--w:20;background:var(--ink)"></span><span style="--w:8;background:var(--seam)"></span><span style="--w:8;background:var(--host)"></span><span style="--w:2;background:var(--guard)"></span><span style="--w:2;background:var(--ok-ink)"></span></div>
+  <p style="margin-top:10px;font-size:13px;color:var(--ink-3)">Rough proportion on a typical screen: mostly ground and ink, lime used sparingly.</p>
+
+  <h3 style="margin:48px 0 16px;font-size:1.1rem;font-weight:600">Night mangrove (dark scheme)</h3>
+  <div class="grid g4" id="dark"></div>
+  <h3 style="margin:48px 0 16px;font-size:1.1rem;font-weight:600">Firefly hues (one per member, everywhere)</h3>
+  <div class="grid" style="grid-template-columns:repeat(7,1fr)" id="ff"></div>
+</section>
+
+<!-- TYPE -->
+<section class="block" id="type">
+  <div class="sec-head">
+    <div><div class="n">04</div><h2>Typography</h2></div>
+    <div><p>One geometric sans, Geist, in two weights (400 and 600), with stylistic sets ss01 and cv11 on. Geist Mono only sets figures: times, counts, votes. No uppercase, no tracked-out labels.</p>
+    <p>Both are open source (SIL OFL) and included in <code style="font-family:var(--mono)">assets/fonts</code>.</p></div>
+  </div>
+  <div class="type-row"><div class="spec">Display<br>600 · 52/55<br>−0.035em</div><div style="font-size:3.25rem;font-weight:600;letter-spacing:-0.035em;line-height:1.06">Meet people who like what you like.</div></div>
+  <div class="type-row"><div class="spec">Headline<br>600 · 40/50<br>−0.03em</div><div style="font-size:2.5rem;font-weight:600;letter-spacing:-0.03em;line-height:1.25">Your group is forming</div></div>
+  <div class="type-row"><div class="spec">Title<br>600 · 17<br>−0.025em</div><div style="font-size:1.0625rem;font-weight:600;letter-spacing:-0.025em">Film Photo Walkers</div></div>
+  <div class="type-row"><div class="spec">Body<br>400 · 16/24</div><div style="font-size:1rem;line-height:1.5;max-width:60ch">Six of you voted for Saturday afternoon. I picked a public spot with shade and somewhere to sit.</div></div>
+  <div class="type-row"><div class="spec">Label / caption<br>400 · 14 / 12</div><div style="font-size:.875rem;color:var(--ink-2)">Confirmed a meetup · <span style="font-size:.75rem;color:var(--ink-3)">just now</span></div></div>
+  <div class="type-row"><div class="spec">Figure<br>Geist Mono · tnum</div><div class="mono" style="font-size:1.5rem">Sat 21 Dec · 16:30 · 5/8</div></div>
+</section>
+
+<!-- VOICE -->
+<section class="block" id="voice">
+  <div class="sec-head">
+    <div><div class="n">05</div><h2>Voice</h2></div>
+    <div><p>The host speaks like a considerate organiser: short, warm, concrete, and always with its reason. Every action is an icon plus a few words. Safety is felt, not announced: one calm line, never alarm.</p></div>
+  </div>
+  <div class="voice">
+    <div class="col"><h3><span class="tile" style="width:24px;height:24px">✓</span>Say</h3><ul>
+      <li>Held a message: it asked members to pay first.</li>
+      <li>Six of you picked Saturday, so it's Saturday.</li>
+      <li>I blurred two faces. Both members opted out of photos.</li>
+      <li>Venue not verified yet. Meet near the entrance.</li>
+    </ul></div>
+    <div class="col"><h3><span class="tile guard" style="width:24px;height:24px">✕</span>Don't say</h3><ul>
+      <li>⚠️ SCAM DETECTED! User has been BANNED!</li>
+      <li>Our revolutionary AI-powered platform…</li>
+      <li>Leveraging cutting-edge machine learning to optimise engagement.</li>
+      <li>Join thousands of happy members! (no invented numbers)</li>
+    </ul></div>
+  </div>
+  <div class="rules">
+    <div class="rule"><b>Name</b>Always "Hostless", one word, capital H. The agent is "the AI host" or "the host", never a person's name.</div>
+    <div class="rule"><b>Tagline</b>Communities run by an AI host, safe to meet in person.</div>
+    <div class="rule"><b>Honesty</b>Label simulated members, unverified venues and demo controls. Never invent users, quotes or press.</div>
+  </div>
+</section>
+
+<!-- TEMPLATES -->
+<section class="block" id="templates">
+  <div class="sec-head">
+    <div><div class="n">06</div><h2>Templates</h2></div>
+    <div><p>Every template is a plain HTML file in <code style="font-family:var(--mono)">templates/</code>: open it in a browser, edit the text, and re-export with <code style="font-family:var(--mono)">node brand/_build/render.mjs</code>. PNG exports are in <code style="font-family:var(--mono)">exports/</code>.</p></div>
+  </div>
+  <div class="grid g2 gallery">
+    <a href="templates/social/og-image.html"><img src="exports/social/og-image-1200x630.png" alt="Open Graph image" loading="lazy"><div class="cap">Link preview (Open Graph)<span>1200×630</span></div></a>
+    <a href="templates/social/x-header.html"><img src="exports/social/x-header-1500x500.png" alt="X header" loading="lazy"><div class="cap">X / Twitter header<span>1500×500</span></div></a>
+  </div>
+  <div class="grid g4 gallery" style="margin-top:16px">
+    <a href="templates/social/ig-post-announcement.html"><img src="exports/social/ig-post-announcement-1080.png" alt="" loading="lazy"><div class="cap">Post · announcement<span>1080²</span></div></a>
+    <a href="templates/social/ig-post-host-action.html"><img src="exports/social/ig-post-host-action-1080.png" alt="" loading="lazy"><div class="cap">Post · host action<span>1080²</span></div></a>
+    <a href="templates/social/profile-avatar.html"><img src="exports/social/profile-avatar-800.png" alt="" loading="lazy"><div class="cap">Profile picture<span>800²</span></div></a>
+    <a href="templates/print/name-badge.html"><img src="exports/print/name-badge.png" alt="" loading="lazy" style="aspect-ratio:1;object-fit:contain;background:#fff"><div class="cap">Meetup name badge<span>4×3 in</span></div></a>
+  </div>
+  <div class="grid g4 gallery" style="margin-top:16px">
+    <a href="templates/social/ig-story-meetup.html"><img src="exports/social/ig-story-meetup-1080x1920.png" alt="" loading="lazy"><div class="cap">Story · meetup invite<span>1080×1920</span></div></a>
+    <a href="exports/print/poster-a3.pdf"><img src="exports/print/poster-a3.png" alt="" loading="lazy"><div class="cap">Poster (PDF)<span>A3</span></div></a>
+    <a href="exports/print/letterhead-a4.pdf"><img src="exports/print/letterhead-a4.png" alt="" loading="lazy"><div class="cap">Letterhead (PDF)<span>A4</span></div></a>
+    <a href="templates/email/newsletter.html"><img src="exports/email/newsletter-preview.png" alt="" loading="lazy" style="aspect-ratio:9/16;object-fit:cover;object-position:top"><div class="cap">Email<span>600 wide</span></div></a>
+  </div>
+  <div class="grid g3 gallery" style="margin-top:16px">
+    <a href="exports/slides/hostless-deck.pdf"><img src="exports/slides/slide-01.png" alt="" loading="lazy"><div class="cap">Deck · title<span>16:9 PDF</span></div></a>
+    <a href="templates/slides/deck.html"><img src="exports/slides/slide-03.png" alt="" loading="lazy"><div class="cap">Deck · content + feed<span>16:9</span></div></a>
+    <a href="templates/slides/deck.html"><img src="exports/slides/slide-05.png" alt="" loading="lazy"><div class="cap">Deck · figures<span>16:9</span></div></a>
+    <a href="templates/print/business-card-front.html"><img src="exports/print/business-card-front.png" alt="" loading="lazy"><div class="cap">Business card · front<span>3.5×2 in</span></div></a>
+    <a href="templates/print/business-card-back.html"><img src="exports/print/business-card-back.png" alt="" loading="lazy"><div class="cap">Business card · back<span>3.5×2 in</span></div></a>
+    <a href="templates/slides/virtual-background.html"><img src="exports/slides/virtual-background-1920x1080.png" alt="" loading="lazy"><div class="cap">Video call background<span>1920×1080</span></div></a>
+    <a href="templates/social/linkedin-banner.html" style="grid-column:span 2"><img src="exports/social/linkedin-banner-1584x396.png" alt="" loading="lazy"><div class="cap">LinkedIn banner<span>1584×396</span></div></a>
+    <a href="templates/email/signature.html"><img src="exports/email/signature-preview.png" alt="" loading="lazy"><div class="cap">Email signature<span>HTML</span></div></a>
+  </div>
+</section>
+
+<!-- MOCKUPS -->
+<section class="block" id="mockups">
+  <div class="sec-head">
+    <div><div class="n">07</div><h2>Mockups</h2></div>
+    <div><p>The brand in context. Each scene is an HTML file in <code style="font-family:var(--mono)">mockups/</code> built from the real templates, so it updates when they do.</p></div>
+  </div>
+  <div class="grid mock-grid gallery">
+    <a href="mockups/png/phone-app.png"><img src="mockups/png/phone-app.png" alt="App on phones, light and dark" loading="lazy"><div class="cap">App · light and dark<span>1600×1200</span></div></a>
+    <a href="mockups/png/browser-landing.png"><img src="mockups/png/browser-landing.png" alt="Landing page in a browser" loading="lazy"><div class="cap">Landing page<span>1600×1200</span></div></a>
+    <a href="mockups/png/home-screen.png"><img src="mockups/png/home-screen.png" alt="App icon and favicon" loading="lazy"><div class="cap">App icon &amp; favicon<span>1600×1200</span></div></a>
+    <a href="mockups/png/business-cards.png"><img src="mockups/png/business-cards.png" alt="Business cards" loading="lazy"><div class="cap">Business cards<span>1600×1200</span></div></a>
+    <a href="mockups/png/poster-wall.png"><img src="mockups/png/poster-wall.png" alt="Poster on a wall" loading="lazy"><div class="cap">Poster &amp; story<span>1600×1200</span></div></a>
+    <a href="mockups/png/merch.png"><img src="mockups/png/merch.png" alt="Tee, tote and stickers" loading="lazy"><div class="cap">Merch<span>1600×1200</span></div></a>
+    <a href="mockups/png/social-profile.png" style="grid-column:span 2"><img src="mockups/png/social-profile.png" alt="Social profile" loading="lazy" style="aspect-ratio:2/1;object-fit:cover"><div class="cap">Social profile<span>1600×1200</span></div></a>
+  </div>
+</section>
+
+<!-- FILES -->
+<section class="block" id="files" style="border-bottom:0">
+  <div class="sec-head">
+    <div><div class="n">08</div><h2>Files</h2></div>
+    <div><p>Everything lives in the repository's <code style="font-family:var(--mono)">brand/</code> folder. Logos and favicons are generated by <code style="font-family:var(--mono)">node brand/_build/build-logos.mjs</code>; templates and mockups by <code style="font-family:var(--mono)">node brand/_build/render.mjs</code>.</p></div>
+  </div>
+  <table class="files">
+    <tr><td>Logo</td><td><code>logo/svg/</code> marks, wordmarks, horizontal and stacked lockups (ink and white), one-colour marks, community mark, 8 orb states. <code>logo/png/</code> the mark from 64 to 2048px.</td></tr>
+    <tr><td>Favicon &amp; app icons</td><td><code>favicon/</code> favicon.ico (16/32/48), favicon.svg, apple-touch-icon, 192/512, maskable, notification badge, pinned-tab SVG, <code>site.webmanifest</code> and <code>head-snippet.html</code>.</td></tr>
+    <tr><td>Fonts &amp; tokens</td><td><code>assets/fonts/</code> Geist and Geist Mono (variable woff2). <code>assets/brand.css</code> every colour, type and component token as CSS variables.</td></tr>
+    <tr><td>Social</td><td><code>templates/social/</code> link preview, X header, LinkedIn banner, two square posts, story invite, avatar.</td></tr>
+    <tr><td>Print</td><td><code>templates/print/</code> business card (front, back), A4 letterhead, A3 poster, meetup name badge. PDFs in <code>exports/print/</code>.</td></tr>
+    <tr><td>Presentations</td><td><code>templates/slides/deck.html</code> six layouts (title, section, content, statement, figures, closing), exported to <code>exports/slides/hostless-deck.pdf</code>; video-call background.</td></tr>
+    <tr><td>Email</td><td><code>templates/email/</code> table-based meetup email and signature. Host the images and swap in absolute URLs before sending.</td></tr>
+    <tr><td>Mockups</td><td><code>mockups/</code> seven scenes; PNGs in <code>mockups/png/</code>.</td></tr>
+  </table>
+</section>
+
+</main>
+<footer class="end"><div class="wrap">Hostless brand kit · built from DESIGN.md ("Firefly Flow") · Geist © Vercel, SIL Open Font License</div></footer>
+<div class="copied" id="copied" role="status"></div>
+
+<script>
+  // Orb states
+  const labels = { idle: "Idle · calm, listening", listening: "Listening · reading the chat", thinking: "Thinking · choosing one action",
+    planning: "Planning a meetup", guarding: "Guarding · holding a message", posting: "Posting to the group",
+    welcoming: "Welcoming a new member", privacy: "Protecting privacy · blurring faces" };
+  const orb = document.getElementById("orb"), label = document.getElementById("stateLabel");
+  document.querySelectorAll(".states button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".states button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    orb.dataset.s = b.dataset.s; label.textContent = labels[b.dataset.s]; orb.setAttribute("aria-label", "Host orb, " + b.dataset.s);
+    document.getElementById("halo").style.setProperty("--c1", getComputedStyle(orb).getPropertyValue("--c1"));
+  }));
+
+  // Swatches
+  const core = [
+    ["Firefly Lime", "host", "#c8f560", "The host. Buttons, selection, bars."],
+    ["Mangrove Moss", "host-ink", "#3a6300", "Lime as text and lines on light."],
+    ["Guard Coral", "guard", "#e0483a", "Safety only."],
+    ["Ember Ink", "guard-ink", "#b02a1d", "Safety text."],
+    ["River Mist", "ground", "#eef2ef", "Light page ground."],
+    ["Paper", "raised", "#ffffff", "Fields, composer."],
+    ["Seam", "seam", "#d5ddd8", "Every 1px divider."],
+    ["Ink", "ink", "#0d1a14", "Primary text."],
+    ["Ink 2", "ink-2", "#44544c", "Reasons, descriptions."],
+    ["Ink 3", "ink-3", "#56665e", "Timestamps, hints."],
+    ["Lagoon Ink", "ok-ink", "#1d6b5e", "Verified only."],
+    ["Seed Black", "on-host", "#0d1a05", "Text on lime."],
+  ];
+  const dark = [
+    ["Night Mangrove", "ground-dark", "#090d12", "Dark page ground."],
+    ["Deep Pool", "raised-dark", "#0e141a", "Raised, dark."],
+    ["Seam (dark)", "seam-dark", "#1a232c", "Dividers, dark."],
+    ["Ink (dark)", "ink-dark", "#e9efe9", "Text, dark."],
+  ];
+  const ff = [["Amber", "#f2a531"], ["Teal", "#26bfae"], ["Violet", "#6a5ae6"], ["Pink", "#e66fb8"], ["Sky", "#3f9ee8"], ["Mint", "#4cc584"], ["Gold", "#d8b21f"]];
+  const toast = document.getElementById("copied");
+  function sw(name, token, hex, use, small) {
+    const b = document.createElement("button");
+    b.className = "swatch" + (small ? " small" : "");
+    b.innerHTML = `<div class="chip" style="background:${hex}"></div><div class="info"><b>${name}</b><code>${hex}</code>${token ? `<span>--${token}</span>` : ""}${use ? `<span>${use}</span>` : ""}</div>`;
+    b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(hex); } catch {} toast.textContent = `Copied ${hex}`; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1400); });
+    return b;
+  }
+  core.forEach((c) => document.getElementById("core").append(sw(...c)));
+  dark.forEach((c) => document.getElementById("dark").append(sw(...c)));
+  ff.forEach(([n, h]) => document.getElementById("ff").append(sw(n, "ff-" + n.toLowerCase(), h, "", true)));
+</script>
+</body>
+</html>

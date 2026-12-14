@@ -1,0 +1,97 @@
+/* Hostless brand tokens. Mirrors DESIGN.md ("Firefly Flow"). Shared by every template and mockup. */
+@font-face {
+  font-family: "Geist";
+  src: url("./fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:root {
+  /* River mist (light) */
+  --ground: #eef2ef;
+  --raised: #ffffff;
+  --seam: #d5ddd8;
+  --seam-strong: #bcc8c1;
+  --ink: #0d1a14;
+  --ink-2: #44544c;
+  --ink-3: #56665e;
+  --host: #c8f560;
+  --host-ink: #3a6300;
+  --on-host: #0d1a05;
+  --guard: #e0483a;
+  --guard-ink: #b02a1d;
+  --guard-wash: #fbe3e0;
+  --ok-ink: #1d6b5e;
+
+  /* Night mangrove (dark) */
+  --ground-dark: #090d12;
+  --raised-dark: #0e141a;
+  --seam-dark: #1a232c;
+  --seam-strong-dark: #29353f;
+  --ink-dark: #e9efe9;
+  --ink-2-dark: #a3b3aa;
+  --ink-3-dark: #7f8f87;
+
+  /* Orb light (same in both schemes) */
+  --orb-lime: #c8f560;
+  --orb-teal: #3dd6c6;
+  --orb-violet: #8b7cff;
+  --orb-sky: #5ab8ff;
+  --orb-amber: #ffb547;
+  --orb-pink: #ff8fd1;
+  --orb-coral: #ff6b5b;
+
+  /* Firefly hues (members) */
+  --ff-amber: #f2a531;
+  --ff-teal: #26bfae;
+  --ff-violet: #6a5ae6;
+  --ff-pink: #e66fb8;
+  --ff-sky: #3f9ee8;
+  --ff-mint: #4cc584;
+  --ff-gold: #d8b21f;
+
+  --ease-flow: cubic-bezier(0.16, 1, 0.3, 1);
+  --font: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+body { font-family: var(--font); font-feature-settings: "ss01", "cv11"; color: var(--ink); }
+h1, h2, h3, p { text-wrap: balance; }
+.mono { font-family: var(--mono); font-feature-settings: "tnum"; letter-spacing: -0.01em; }
+
+/* Lockup: orb + wordmark. Size with --h (cap height driver). */
+.lockup { display: inline-flex; align-items: center; gap: calc(var(--h, 40px) * 0.34); font-weight: 600;
+  font-size: var(--h, 40px); letter-spacing: -0.035em; line-height: 1; }
+.lockup img { width: calc(var(--h, 40px) * 1.04); height: calc(var(--h, 40px) * 1.04); }
+
+/* Night scheme surfaces */
+.night { background: var(--ground-dark); color: var(--ink-dark); }
+.mist { background: var(--ground); color: var(--ink); }
+
+.pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 9999px; font-weight: 600; }
+.pill-host { background: var(--host); color: var(--on-host); }
+
+/* Template helpers */
+.canvas { position: relative; overflow: hidden; }
+.halo { position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in oklab, var(--orb-lime) 24%, transparent) 0%, transparent 62%); }
+.big-orb { position: absolute; display: block; }
+.ripple { position: absolute; border-radius: 50%; border: 1.5px solid var(--orb-lime); opacity: .28; }
+.seam { height: 1px; background: var(--seam); }
+.night .seam { background: var(--seam-dark); }
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--ink-2); font-weight: 500; }
+.night .eyebrow { color: var(--ink-2-dark); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orb-lime); display: inline-block; }
+.tile { display: inline-grid; place-items: center; border-radius: 8px;
+  background: color-mix(in oklab, var(--host) 22%, transparent); color: var(--host-ink); }
+.night .tile { color: var(--host); }
+.tile.guard { background: var(--guard-wash); color: var(--guard-ink); }
+.night .tile.guard { background: #2a1412; color: #ff8f80; }

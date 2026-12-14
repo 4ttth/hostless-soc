@@ -1,0 +1,13 @@
+/* Shared scene styles for mockups. Physical scenes may use shadows; the product UI inside them stays flat. */
+.scene { width: 1600px; height: 1200px; position: relative; overflow: hidden; display: grid; place-items: center; }
+.scene.sand { background: radial-gradient(120% 90% at 30% 20%, #f4f6f2 0%, #dfe5e0 60%, #cfd8d2 100%); }
+.scene.dusk { background: radial-gradient(100% 80% at 70% 30%, #1a2430 0%, #0b1016 70%); }
+.caption { position: absolute; left: 56px; bottom: 44px; font-size: 18px; color: var(--ink-3); display: flex; gap: 12px; align-items: center; }
+.dusk .caption { color: var(--ink-3-dark); }
+
+/* Phone */
+.phone { width: 400px; height: 840px; border-radius: 64px; background: #10161c; padding: 14px; position: relative;
+  box-shadow: 0 1px 0 1px #2b343d inset, 0 60px 120px -30px rgba(10,20,15,.45), 0 30px 50px -20px rgba(10,20,15,.35); }
+.phone .screen { width: 100%; height: 100%; border-radius: 52px; overflow: hidden; position: relative; }
+.phone .island { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: 112px; height: 32px; border-radius: 20px; background: #000; z-index: 5; }
+.status { height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 34px 6px; font-size: 15px; font-weight: 600; }
