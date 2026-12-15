@@ -71,7 +71,7 @@ function InstallGuide({ mode }: { mode: "ios" | "android" | "inapp" | "other" })
   let title: string;
   let lead: string;
   let body: ReactNode;
-  // Only where installing can't happen here, or once it's done, is there a way to carry on.
+  // A way to carry on where installing can't happen here, may not be offered (iPhone browsers), or is done.
   let escape: string | null = null;
   if (mode === "inapp") {
     title = "Open Hostless in your browser";
@@ -105,8 +105,17 @@ function InstallGuide({ mode }: { mode: "ios" | "android" | "inapp" | "other" })
         <Step n={3}>
           Open <strong>Hostless</strong> from your Home Screen and sign in once more with the same email and password.
         </Step>
+        {/* Some iPhone browsers (Brave, older Chrome or Firefox) leave Add to Home Screen out of the
+            Share sheet, and we can't tell them apart from Safari, so there's always a way on. */}
+        <p className="pt-1 text-sm text-ink-3">
+          No <strong className="font-medium text-ink-2">Add to Home Screen</strong> in your browser? Open Hostless in Safari instead.
+        </p>
+        <button type="button" onClick={copy} className="flex items-center justify-center gap-2 rounded-full border border-seam px-4 py-2.5 text-sm font-medium">
+          <Copy className="size-4" aria-hidden /> {copied ? "Link copied: paste it in Safari" : "Copy the link for Safari"}
+        </button>
       </Steps>
     );
+    escape = "Continue in this browser (no notifications)";
   } else if (installed) {
     title = "Hostless is installed";
     lead = "Open it from your Home Screen or app drawer to carry on.";
