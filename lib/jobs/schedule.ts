@@ -6,7 +6,7 @@ import { manilaHour, manilaWeekday } from "@/lib/time";
 export const JOB_NAMES = [
   "outbox", // F2 email sender, every minute
   "jobs", // H4 background jobs (R2 purge), every minute
-  "host_heartbeat", // existing host ticks, every 2 min
+  "host_heartbeat", // existing host ticks, every minute
   "checkin", // F9 codes at start time, every 2 min
   "spend_check", // F4 spike detector, every 5 min
   "icebreaker_post", // F7 daily post check and the host's roundup, hourly
@@ -24,8 +24,8 @@ export function dueJobs(scheduledTime: number): JobName[] {
   const minute = new Date(scheduledTime).getUTCMinutes(); // Manila is UTC+8: minutes match.
   const hour = manilaHour(scheduledTime);
   const weekday = manilaWeekday(scheduledTime); // 0 = Sunday
-  const due: JobName[] = ["outbox", "jobs", "suggestions"];
-  if (minute % 2 === 0) due.push("host_heartbeat", "checkin");
+  const due: JobName[] = ["outbox", "jobs", "suggestions", "host_heartbeat"];
+  if (minute % 2 === 0) due.push("checkin");
   if (minute % 5 === 0) due.push("spend_check");
   if (minute === 0) due.push("icebreaker_post", "energy", "plan_maintenance");
   if (minute === 0 && weekday === 1 && hour === 6) due.push("weekly_planner");

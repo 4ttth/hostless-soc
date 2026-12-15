@@ -5,6 +5,7 @@ import { raiseCap } from "@/lib/ai/budget";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { ensurePersonas } from "@/lib/personas/ensure";
+import { welcomeSoon } from "@/lib/agent/welcome";
 import { saturdayAt2 } from "./dates";
 
 // Mindcraft: the one shared group every "Try the demo" account joins after onboarding, so a room of
@@ -83,7 +84,7 @@ export async function getOrCreateHub(): Promise<string> {
   return id;
 }
 
-/** Puts a demo account in Mindcraft (once). The host welcomes them on its next turn. */
+/** Puts a demo account in Mindcraft (once). The host welcomes them right away. */
 export async function joinHub(userId: string, displayName: string): Promise<string> {
   const id = await getOrCreateHub();
   const db = await getDb();
@@ -94,6 +95,7 @@ export async function joinHub(userId: string, displayName: string): Promise<stri
     .returning({ user_id: memberships.user_id });
   if (added.length) {
     await insertMessage({ community_id: id, sender_type: "system", sender_id: null, body: `${displayName} joined the group.` });
+    await welcomeSoon(id);
   }
   return id;
 }

@@ -12,7 +12,8 @@ type Runner = (ctx: JobContext) => Promise<unknown>;
 
 const runners = new Map<JobName, Runner>([
   ["jobs", () => drainJobs(20)],
-  ["host_heartbeat", ({ defer }) => runAllTicks(defer, 45_000)],
+  // Every minute; a 50s cooldown per active group so each one gets a turn on every pass.
+  ["host_heartbeat", ({ defer }) => runAllTicks(defer, 45_000, 50)],
   ["r2_orphan_sweep", () => sweepOrphanMedia()],
 ]);
 

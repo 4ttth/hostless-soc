@@ -16,6 +16,7 @@ import { getDb } from "@/lib/db";
 import { insertMessage } from "@/lib/data/messages";
 import { holdReason } from "@/lib/safety/heuristics";
 import { runLater } from "@/lib/defer";
+import { welcomeSoon } from "@/lib/agent/welcome";
 import { pickDemoPersonas } from "@/lib/personas/ensure";
 import { notifyInvite } from "@/lib/push/notify";
 import { CITIES, type City } from "@/lib/taxonomy";
@@ -61,6 +62,7 @@ export async function addMember(communityId: string, userId: string): Promise<bo
     .returning({ user_id: memberships.user_id });
   if (rows.length === 0) return false;
   await insertMessage({ community_id: communityId, sender_type: "system", sender_id: null, body: `${await displayName(userId)} joined the group.` });
+  await welcomeSoon(communityId);
   return true;
 }
 
