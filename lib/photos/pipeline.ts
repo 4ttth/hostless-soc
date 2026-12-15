@@ -183,6 +183,7 @@ export async function renderPhoto(photoId: string) {
     .where(eq(photo_faces.photo_id, photoId));
 
   const toBlur: FaceRegion[] = [];
+  const optOutRegions: FaceRegion[] = [];
   const blurredIds: string[] = [];
   let optedOut = 0;
   let untagged = 0;
@@ -192,15 +193,25 @@ export async function renderPhoto(photoId: string) {
     if (optOut) optedOut++;
     else untagged++;
     const encoded = f.mask_rle as EncodedMask | null;
-    toBlur.push({
+    const region: FaceRegion = {
       box: f.box,
       mask: encoded ? { width: encoded.width, height: encoded.height, data: decodeMaskToRaster(encoded) } : undefined,
-    });
+    };
+    toBlur.push(region);
+    if (optOut) optOutRegions.push(region);
     blurredIds.push(f.id);
   }
 
-  const original = await getObjectBytes(photo.original_path);
+  let original = await getObjectBytes(photo.original_path);
   if (!original) throw new Error("original missing");
+  // Blur at rest: a member who opted out never stays unblurred in storage. Their faces are burned
+  // into the stored original as well, so no later render or download can show them.
+  let originalBlurred = false;
+  if (optOutRegions.length) {
+    original = await blurFaces(original, optOutRegions);
+    await putObject(photo.original_path, original, "image/jpeg");
+    originalBlurred = true;
+  }
   const output = await blurFaces(original, toBlur);
 
   // A new key per render: overwriting in place could let a cached, less-blurred copy be served
@@ -213,7 +224,14 @@ export async function renderPhoto(photoId: string) {
   if (blurredIds.length) await db.update(photo_faces).set({ blurred: true }).where(inArray(photo_faces.id, blurredIds));
   await db
     .update(photos)
-    .set({ status: "ready", processed_path: processedPath, faces_blurred: blurredIds.length })
+    .set({
+      status: "ready",
+      processed_path: processedPath,
+      faces_blurred: blurredIds.length,
+      blurred: blurredIds.length > 0,
+      // Once burned in, it stays: an earlier opt-out can't be undone in the stored original.
+      ...(originalBlurred && { original_blurred: true }),
+    })
     .where(eq(photos.id, photo.id));
   if (photo.processed_path && photo.processed_path !== processedPath) await deleteObject(photo.processed_path);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, LoaderCircle, Lock, Mail } from "lucide-react";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { signIn, signUp } from "@/app/actions/auth";
 
@@ -63,6 +64,19 @@ export function AuthForm({ demo = false }: { demo?: boolean }) {
         )}
         {pending ? "Please wait…" : mode === "signin" ? "Sign in" : demo ? "Create demo account" : "Create account"}
       </button>
+      {mode === "signup" && (
+        <p className="text-center text-xs text-ink-3">
+          By creating an account you agree to the{" "}
+          <Link href="/terms" className="underline underline-offset-2 hover:text-ink">
+            Terms and Conditions
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
+            Privacy Policy
+          </Link>
+          , including how we store your personal information and photos.
+        </p>
+      )}
       <button
         type="button"
         onClick={() => setMode(mode === "signin" ? "signup" : "signin")}

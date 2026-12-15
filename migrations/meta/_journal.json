@@ -71,6 +71,13 @@
       "when": 1797311629671,
       "tag": "0010_report_ai_review",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797317614101,
+      "tag": "0011_photo_blur_at_rest",
+      "breakpoints": true
     }
   ]
 }

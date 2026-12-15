@@ -308,6 +308,10 @@ export const photos = sqliteTable("photos", {
   width: integer("width"),
   height: integer("height"),
   faces_blurred: integer("faces_blurred").notNull().default(0),
+  /** The shared copy has at least one face blurred. */
+  blurred: bool("blurred").notNull().default(false),
+  /** Faces of members who opted out are blurred in the stored original too, not only in the shared copy. */
+  original_blurred: bool("original_blurred").notNull().default(false),
   created_at: createdAt(),
 });
 

@@ -2,7 +2,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
 // The PWA files must load without a session (the browser fetches them on its own).
-const PUBLIC_PATHS = ["/", "/login", "/sw.js", "/manifest.webmanifest"];
+const PUBLIC_PATHS = ["/", "/login", "/terms", "/privacy", "/sw.js", "/manifest.webmanifest"];
 
 // Gates app pages for visitors without a session cookie. This is only a fast, optimistic check:
 // every page, action and route still verifies the session itself (lib/session.ts).
