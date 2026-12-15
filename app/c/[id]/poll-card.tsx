@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Vote } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { castVote, fetchPoll } from "@/app/actions/chat";
 import { useLiveEvents } from "./live";
 import { usePreloadedCards, type PollData, type PollVote } from "./card-data";
@@ -15,13 +15,17 @@ export function PollCard({ pollId, viewerId }: { pollId: string; viewerId: strin
   const [poll, setPoll] = useState<Poll | null>(pre?.poll ?? null);
   const [votes, setVotes] = useState<VoteRow[]>(pre?.votes ?? []);
   const [error, setError] = useState<string | null>(null);
+  // The viewer's vote while it is still saving: a reload triggered by someone else's vote must not
+  // wipe it from the screen before the server has it.
+  const saving = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     const data = await fetchPoll(pollId);
     if (!data) return;
     setPoll(data.poll);
-    setVotes(data.votes);
-  }, [pollId]);
+    const mineNow = saving.current;
+    setVotes(mineNow == null ? data.votes : [...data.votes.filter((v) => v.user_id !== viewerId), { user_id: viewerId, option_index: mineNow }]);
+  }, [pollId, viewerId]);
 
   useEffect(() => {
     if (pre) return;
@@ -50,7 +54,9 @@ export function PollCard({ pollId, viewerId }: { pollId: string; viewerId: strin
     setError(null);
     if (index !== mine) play("vote");
     setVotes((cur) => [...cur.filter((v) => v.user_id !== viewerId), { user_id: viewerId, option_index: index }]);
-    const res = await castVote(pollId, index);
+    saving.current = index;
+    const res = await castVote(pollId, index).catch(() => ({ ok: false }));
+    saving.current = null;
     if (!res.ok) {
       setError("Vote not saved. Try again.");
       void load();

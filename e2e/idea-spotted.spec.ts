@@ -40,6 +40,13 @@ test("host turns a chat idea into an Idea spotted question, and yeses hand it to
   await shot(first, "idea-spotted", testInfo);
   await expectAccessible(first, "[aria-label='Group chat']");
 
+  // Week ahead shows the same card as chat: "Idea spotted" with a green border on every side.
+  await open(first, `${url}/plans`);
+  const weekCard = first.locator("article", { hasText: "Idea spotted" }).first();
+  await expect(weekCard).toBeVisible();
+  await expect(weekCard.getByRole("button", { name: "Yes, plan it" })).toBeVisible();
+  await shot(first, "idea-spotted-week-ahead", testInfo);
+
   const second = await pageAs(browser, yes2, testInfo);
   const card2 = await waitForIdea(second, url);
   await expect(card2).toContainText(`Looks like ${activity} is something several of you want to do:`);
