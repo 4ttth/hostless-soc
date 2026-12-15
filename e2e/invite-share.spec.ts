@@ -61,7 +61,7 @@ test("share sheet shows the invite link and a QR code, and a new person joins th
   }
   await expect(guest.getByText(/Your picks\s*2\//i)).toBeVisible();
   await next();
-  await guest.getByRole("button", { pressed: false }).filter({ hasText: /weekend|weekday/i }).first().click();
+  await guest.getByRole("button", { name: "Weekend mornings", pressed: false }).click();
   await next();
   await next();
   await guest.getByRole("button", { name: "Find my community" }).click();
