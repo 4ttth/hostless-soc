@@ -417,7 +417,8 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
         tools: chatLane ? CHAT_LANE_TOOL_DEFINITIONS : TOOL_DEFINITIONS,
         singleToolCall: true,
         route: chatLane ? "host_reply" : "host_turn",
-        reasoningEffort: chatLane ? "low" : "medium",
+        // Low effort on both lanes: every host turn runs on Claude Haiku, and speed matters most in chat.
+        reasoningEffort: "low",
         maxTokens: 6000,
       });
       tokens += res.usage.inputTokens + res.usage.outputTokens;

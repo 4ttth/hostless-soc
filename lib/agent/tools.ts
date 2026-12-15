@@ -245,7 +245,8 @@ export async function executeTool(name: ToolName, rawArgs: unknown, ctx: ToolCon
         if (times.some((t) => t < ctx.now + 3600_000 || t > ctx.now + 21 * 24 * 3600_000)) {
           return { ok: false, error: "times must be between 1 hour and 3 weeks from now" };
         }
-        if (times.some((t) => manilaHour(t) < 6 || manilaHour(t) >= 21)) {
+        // 9:00 PM itself is allowed: members often ask for exactly 9 PM.
+        if (times.some((t) => manilaHour(t) < 6 || manilaHour(t) > 21 || (manilaHour(t) === 21 && new Date(t).getUTCMinutes() > 0))) {
           return { ok: false, error: "meetups start between 6 AM and 9 PM Manila time" };
         }
         const everyone = ctx.everyoneFree ?? [];

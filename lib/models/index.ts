@@ -4,32 +4,29 @@ import { fastModelConfigured, fastText } from "./fast";
 import { logged } from "./log";
 import { imageModel, metaImage, metaSam, metaText, samModel, textModel } from "./meta";
 import { mockImage, mockSam, mockText } from "./mock";
-import type { ImageModel, JsonOptions, SegmentationModel, TextModel } from "./types";
+import type { ImageModel, JsonOptions, SegmentationModel, TextModel, WebJsonOptions } from "./types";
 
 // The ONLY entry point for model calls. Swapping provider or model = change here or in env.
 
 const mockMode = () => process.env.MODELS_MODE === "mock";
 
 /**
- * Calls that run on the fast model instead of Muse Spark, by structured schema name or chat route:
- * high-volume or latency-sensitive work where reasoning depth adds little. That covers the host's
- * quick chat turns ("host_reply": answering @Host, welcomes, topics, reminders) and the safety second
- * review. The host's planning and safety decisions ("host_turn"), community naming and venue search
- * stay on Muse Spark. A fast call that fails or is declined is retried once on Muse Spark.
- * Override with FAST_MODEL_ROUTES (comma-separated names, or "none" for all-Muse).
+ * Every text call (chat routes, structured schemas, venue web search) runs on the fast model, Claude
+ * Haiku, for speed: host turns and planning, safety, naming, venues. A fast call that fails or is
+ * declined is retried once on Muse Spark. Images and face segmentation stay on Meta.
+ * Override with FAST_MODEL_ROUTES (comma-separated names to keep on Haiku, or "none" for all-Muse).
  */
-const DEFAULT_FAST_ROUTES = ["persona_turn", "safety_labels", "safety_second_review", "interest_tag", "host_reply"];
-
-function fastRoutes(): Set<string> {
+function fastRoutes(): Set<string> | "all" {
   const env = process.env.FAST_MODEL_ROUTES?.trim();
-  if (!env) return new Set(DEFAULT_FAST_ROUTES);
+  if (!env) return "all";
   if (env === "none") return new Set();
   return new Set(env.split(",").map((s) => s.trim()).filter(Boolean));
 }
 
 let warnedNoKey = false;
 function routesToFast(schemaName: string): boolean {
-  if (!fastRoutes().has(schemaName)) return false;
+  const routes = fastRoutes();
+  if (routes !== "all" && !routes.has(schemaName)) return false;
   if (fastModelConfigured()) return true;
   if (!warnedNoKey) {
     console.warn("[models] fast model not configured: fast routes use Muse Spark");
@@ -57,7 +54,7 @@ async function fastThenMuse<T>(route: string, fast: () => Promise<T>, muse: () =
 
 export const fastModelName = () => process.env.FAST_TEXT_MODEL ?? "fast";
 
-/** Muse Spark (host planning and safety decisions, naming, venues) + the fast model for the fast routes. */
+/** Claude Haiku for every text call, Muse Spark as the fallback. */
 export const text: TextModel = {
   chat: (opts) => {
     const route = opts.route ?? "chat";
@@ -73,10 +70,13 @@ export const text: TextModel = {
     if (!routesToFast(route)) return muse();
     return fastThenMuse(route, () => logged({ provider: "fast", model: fastModelName(), op: "json", route }, () => fastText.json<T>(opts), usage), muse);
   },
-  webJson: (opts) =>
-    mockMode()
-      ? mockText.webJson(opts)
-      : logged({ provider: "meta", model: textModel(), op: "web", route: opts.schemaName }, () => metaText.webJson(opts), usage),
+  webJson: <T>(opts: WebJsonOptions) => {
+    const route = opts.schemaName;
+    if (mockMode()) return mockText.webJson<T>(opts);
+    const muse = () => logged({ provider: "meta", model: textModel(), op: "web", route }, () => metaText.webJson<T>(opts), usage);
+    if (!routesToFast(route)) return muse();
+    return fastThenMuse(route, () => logged({ provider: "fast", model: fastModelName(), op: "web", route }, () => fastText.webJson<T>(opts), usage), muse);
+  },
 };
 
 export type ReviewEngine = "haiku" | "ember" | "spark";
@@ -85,14 +85,15 @@ export const emberModel = () => process.env.META_EMBER_MODEL ?? "muse-ember-1.1"
 export const sparkModel = () => process.env.META_SPARK_MODEL ?? "muse-spark-1.3";
 
 /**
- * One structured call on a named model, for the report review chain where each reviewer must be a
- * different model. "haiku" is the fast model (FAST_TEXT_MODEL); without its key it falls back to Ember.
+ * One structured call for a reviewer in the report review chain. Every reviewer runs on the fast
+ * model (Claude Haiku) while all text calls do; with FAST_MODEL_ROUTES set, "ember" and "spark" use
+ * those Muse models again. Without the fast model's key, "haiku" falls back to Ember.
  * No silent retry onto another model: the caller decides what a failed reviewer means.
  */
 export function reviewJson<T>(engine: ReviewEngine, opts: JsonOptions): Promise<{ data: T; usage: { inputTokens: number; outputTokens: number } }> {
   const route = opts.schemaName;
   if (mockMode()) return logged({ provider: "mock", model: "mock", op: "json", route }, () => mockText.json<T>(opts), usage);
-  if (engine === "haiku" && fastModelConfigured()) {
+  if ((engine === "haiku" || fastRoutes() === "all") && fastModelConfigured()) {
     return logged({ provider: "fast", model: fastModelName(), op: "json", route }, () => fastText.json<T>(opts), usage);
   }
   const model = engine === "spark" ? sparkModel() : emberModel();
