@@ -1,3 +1,4 @@
+import { AppGate } from "@/components/app-gate";
 import { INVITE_CODE_PATTERN, INVITE_COOKIE } from "@/constants/invites";
 import { Compass, Plus } from "lucide-react";
 import Link from "next/link";
@@ -31,6 +32,7 @@ export default async function HomePage() {
 
   return (
     <main className="flex flex-1 flex-col">
+      <AppGate vapidKey={process.env.VAPID_PUBLIC_KEY ?? null} />
       <AppHeader />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-5 pb-24 sm:px-10">
         {groups.length === 0 ? (

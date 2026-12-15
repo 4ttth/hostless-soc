@@ -64,6 +64,7 @@ export const MAX_CUSTOM_INTERESTS = 5;
 
 export const AVAILABILITY = {
   weekday_mornings: "Weekday mornings",
+  weekday_afternoons: "Weekday afternoons",
   weekday_evenings: "Weekday evenings",
   weekend_mornings: "Weekend mornings",
   weekend_afternoons: "Weekend afternoons",

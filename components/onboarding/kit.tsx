@@ -173,7 +173,7 @@ export function StepFrame<S extends string>({
   useEntrance(panel, panelKey, dir);
 
   return (
-    <div className="relative flex min-h-dvh flex-col">
+    <div className="relative flex min-h-app flex-col">
       {scene}
       <header className="flex items-center justify-between px-5 pt-5 sm:px-10">
         <Link href={homeHref} className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-tight">

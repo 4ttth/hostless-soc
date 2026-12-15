@@ -62,6 +62,11 @@ export function useHostAudio(script: VoiceScript, step: string | null) {
   // True from the moment a line is queued until it ends, fails or is stopped.
   const speaking = useRef(false);
   const waiters = useRef(new Set<() => void>());
+  // Read by the element listeners below, which outlive a render: the latest switch states.
+  const live = useRef({ muted, unlocked });
+  useEffect(() => {
+    live.current = { muted, unlocked };
+  }, [muted, unlocked]);
   const settle = useCallback(() => {
     speaking.current = false;
     for (const done of [...waiters.current]) done();
@@ -77,14 +82,40 @@ export function useHostAudio(script: VoiceScript, step: string | null) {
     const v = new Audio();
     v.preload = "auto";
     voice.current = v;
+    // The music should be playing whenever sound is on: true unless muted, not yet unlocked, or
+    // leaving onboarding. Phones pause it on their own (a voice line taking the audio, switching
+    // apps, a stalled stream) and nothing restarted it, so it cut out until the next page.
+    const wanted = () => live.current.unlocked && !live.current.muted && !document.hidden && music.current === m;
+    const resume = () => {
+      if (wanted() && m.paused) m.play().catch(() => {});
+    };
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const onMusicPause = () => {
+      clearTimeout(retry);
+      // A voice line may have taken the audio: the lift after it resumes the music instead.
+      retry = setTimeout(() => (v.paused ? resume() : undefined), 400);
+    };
     const duck = () => fade(m, MUSIC_DUCKED, 300);
-    const lift = () => fade(m, MUSIC_VOLUME, 900);
+    const lift = () => {
+      resume();
+      fade(m, MUSIC_VOLUME, 900);
+    };
+    const onVisible = () => {
+      if (!document.hidden) resume();
+    };
+    m.addEventListener("pause", onMusicPause);
+    m.addEventListener("stalled", onMusicPause);
+    document.addEventListener("visibilitychange", onVisible);
     v.addEventListener("play", duck);
     v.addEventListener("ended", lift);
     v.addEventListener("pause", lift);
     v.addEventListener("ended", settle);
     v.addEventListener("error", settle);
     return () => {
+      clearTimeout(retry);
+      m.removeEventListener("pause", onMusicPause);
+      m.removeEventListener("stalled", onMusicPause);
+      document.removeEventListener("visibilitychange", onVisible);
       v.removeEventListener("play", duck);
       v.removeEventListener("ended", lift);
       v.removeEventListener("pause", lift);

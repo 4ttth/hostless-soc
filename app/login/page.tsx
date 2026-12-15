@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const code = (await cookies()).get(INVITE_COOKIE)?.value;
   const invite = code && INVITE_CODE_PATTERN.test(code) ? await peekInvite(code) : null;
   return (
-    <main className="relative flex min-h-dvh flex-1 flex-col">
+    <main className="relative flex min-h-app flex-1 flex-col">
       <LoginScene />
       <header className="px-5 pt-5 sm:px-10">
         <Link href="/" className="inline-flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-tight">

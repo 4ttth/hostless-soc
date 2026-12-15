@@ -4,14 +4,14 @@ import { Check, Clock, EyeOff, LoaderCircle, MapPin, Pencil, Sparkles, UserRound
 import { useActionState, useMemo, useRef, useState } from "react";
 import { addCustomInterest, saveProfile } from "@/app/actions/profile";
 import { SoundToggle, useHostAudio, useNavigateAfterLine } from "@/components/onboarding/host-audio";
+import { TimeGrid } from "@/components/onboarding/time-grid";
 import { InterestSphere } from "@/components/onboarding/interest-sphere";
-import { Chip, field, NextButton, pop, StepFrame, StepNav, Title, useSteps, type StepMeta } from "@/components/onboarding/kit";
+import { field, NextButton, pop, StepFrame, StepNav, Title, useSteps, type StepMeta } from "@/components/onboarding/kit";
 import { OnboardingScene, type Phase } from "@/components/onboarding/scene";
 import { SIGNUP_VOICE } from "@/lib/onboarding/host-voice";
 import { hueFor } from "@/lib/ui/hue";
 import {
   AVAILABILITY,
-  AVAILABILITY_SLOTS,
   CITIES,
   INTERESTS,
   isCanonicalInterest,
@@ -135,7 +135,10 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
               ? "Your host is updating what it knows about you."
               : `Your host is looking for people in ${draft.city} who are into ${draft.interests.slice(0, 2).join(" and ")}…`}
           </p>
-          <LoaderCircle data-anim className="size-5 animate-spin text-host-ink" aria-hidden />
+          {/* The entrance animation moves the wrapper; the icon spins on its own (sharing one element, the two transforms fought and the icon stood still). */}
+          <span data-anim className="block size-5">
+            <LoaderCircle className="size-5 animate-spin text-host-ink" aria-hidden />
+          </span>
         </div>
       ) : (
         <>
@@ -238,23 +241,12 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
             <>
               <Title>When are you usually free?</Title>
               <p data-anim className="text-ink-2">Your host proposes meetup times that already fit the group.</p>
-              <div className="flex flex-wrap gap-2">
-                {AVAILABILITY_SLOTS.map((slot) => {
-                  const on = draft.availability.includes(slot);
-                  return (
-                    <Chip
-                      key={slot}
-                      on={on}
-                      onToggle={(e) => {
-                        if (!on) pop(e.currentTarget);
-                        set("availability", on ? draft.availability.filter((s) => s !== slot) : [...draft.availability, slot]);
-                      }}
-                    >
-                      {AVAILABILITY[slot]}
-                    </Chip>
-                  );
-                })}
-              </div>
+              <TimeGrid
+                selected={draft.availability}
+                onToggle={(slot) =>
+                  set("availability", draft.availability.includes(slot) ? draft.availability.filter((s) => s !== slot) : [...draft.availability, slot])
+                }
+              />
             </>
           )}
 

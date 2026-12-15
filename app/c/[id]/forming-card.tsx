@@ -1,6 +1,6 @@
 "use client";
 
-import { UserPlus, UsersRound } from "lucide-react";
+import { UserPlus, UsersRound, ZoomIn } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { getInviteLink, joinWaitlistAction, widenSearchAction } from "@/app/actions/forming";
@@ -9,9 +9,11 @@ import { FillMeter } from "@/components/shared/fill-meter";
 import { Button } from "@/components/ui/button";
 import { INVITE_DAYS } from "@/constants/invites";
 
+// Short labels: each button gets half the card, about 160px on a phone. The full ask is the
+// accessible name and the tooltip.
 const WIDEN = [
-  { ask: "Include nearby cities", done: "People in nearby cities can now join." },
-  { ask: "Include related interests", done: "People with related interests can now join." },
+  { ask: "Nearby cities", full: "Let people from nearby cities join", done: "People in nearby cities can now join." },
+  { ask: "Related interests", full: "Let people with related interests join", done: "People with related interests can now join." },
 ];
 
 /** F1: a group that's still forming. Progress, invite a friend, widen the search. */
@@ -48,6 +50,9 @@ export function FormingCard({ communityId, here, threshold, widenStep, groupName
           </Button>
           <Button
             variant="outline"
+            aria-label={WIDEN[step]?.full ?? "Search widened"}
+            title={WIDEN[step]?.full}
+            className="h-auto min-h-9 whitespace-normal py-2 leading-tight"
             disabled={pending || step >= WIDEN.length}
             onClick={() =>
               start(async () => {
@@ -59,6 +64,7 @@ export function FormingCard({ communityId, here, threshold, widenStep, groupName
               })
             }
           >
+            <ZoomIn className="size-4 shrink-0" aria-hidden />
             {WIDEN[step]?.ask ?? "Search widened"}
           </Button>
         </div>

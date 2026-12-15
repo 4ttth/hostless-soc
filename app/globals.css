@@ -170,6 +170,19 @@ body {
   background: var(--ground);
   color: var(--ink);
   font-feature-settings: "ss01", "cv11";
+  /* Installed on an iPhone (status bar "black-translucent", viewport-fit=cover), pages draw under
+     the clock and the camera; these keep content clear of them. In a browser tab they are 0. */
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Full-height screens, minus the top inset the body reserves (100dvh alone would overflow it). */
+@utility h-app {
+  height: calc(100dvh - env(safe-area-inset-top));
+}
+@utility min-h-app {
+  min-height: calc(100dvh - env(safe-area-inset-top));
 }
 
 ::selection {

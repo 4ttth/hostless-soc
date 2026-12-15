@@ -132,7 +132,10 @@ export function NewGroupFlow({ defaultCity, suggested }: { defaultCity: string; 
           <p data-anim className="text-ink-2">
             Your host is setting up {draft.name.trim() || "the group"} and getting ready to welcome people in {draft.city}…
           </p>
-          <LoaderCircle data-anim className="size-5 animate-spin text-host-ink" aria-hidden />
+          {/* The entrance animation moves the wrapper; the icon spins on its own (sharing one element, the two transforms fought and the icon stood still). */}
+          <span data-anim className="block size-5">
+            <LoaderCircle className="size-5 animate-spin text-host-ink" aria-hidden />
+          </span>
         </div>
       ) : (
         <>
