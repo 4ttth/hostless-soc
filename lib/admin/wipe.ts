@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import { communities, profiles, user } from "@/db/schema";
 import { getDb } from "@/lib/db";
 import { eventIdsOf, queueMediaPurge } from "@/lib/media-purge";
@@ -53,10 +53,10 @@ export async function deletePersonas(): Promise<number> {
   return rows.length;
 }
 
-/** "Try the demo" accounts: the auth user (sessions cascade) and its profile. */
+/** "Try the demo" accounts (email demo accounts and old anonymous ones): the auth user (sessions cascade) and its profile. */
 export async function deleteAnonymousAccounts(): Promise<number> {
   const db = await getDb();
-  const rows = await db.select({ id: user.id }).from(user).where(eq(user.isAnonymous, true));
+  const rows = await db.select({ id: user.id }).from(user).where(or(eq(user.isAnonymous, true), eq(user.isDemo, true)));
   for (const batch of chunks(rows.map((r) => r.id))) {
     await db.delete(profiles).where(inArray(profiles.id, batch));
     await db.delete(user).where(inArray(user.id, batch));

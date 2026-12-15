@@ -129,11 +129,13 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
     >
       {pending ? (
         <div className="flex flex-col gap-4 py-6" aria-live="polite">
-          <Title>{editing ? "Saving your profile" : "Finding your people"}</Title>
+          <Title>{editing ? "Saving your profile" : isDemo ? "Joining Mindcraft" : "Finding your people"}</Title>
           <p data-anim className="text-ink-2">
             {editing
               ? "Your host is updating what it knows about you."
-              : `Your host is looking for people in ${draft.city} who are into ${draft.interests.slice(0, 2).join(" and ")}…`}
+              : isDemo
+                ? "Your host is adding you to Mindcraft with everyone here…"
+                : `Your host is looking for people in ${draft.city} who are into ${draft.interests.slice(0, 2).join(" and ")}…`}
           </p>
           {/* The entrance animation moves the wrapper; the icon spins on its own (sharing one element, the two transforms fought and the icon stood still). */}
           <span data-anim className="block size-5">
@@ -154,7 +156,8 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
               </p>
               {isDemo && (
                 <p data-anim className="text-sm text-ink-3">
-                  Demo: use made-up details. Everyone else in your group is simulated.
+                  Demo: use made-up details if you like. You&apos;ll join <strong className="font-semibold text-ink-2">Mindcraft</strong> with
+                  everyone here; members marked &ldquo;simulated&rdquo; are AI.
                 </p>
               )}
               <div className="flex justify-end">
@@ -314,7 +317,7 @@ export function OnboardingFlow({ initial, editing, isDemo }: { initial: ProfileD
               {error ?? state?.error}
             </p>
           )}
-          {step !== "intro" && <StepNav flow={flow} submitLabel={editing ? "Save profile" : "Find my community"} />}
+          {step !== "intro" && <StepNav flow={flow} submitLabel={editing ? "Save profile" : isDemo ? "Join Mindcraft" : "Find my community"} />}
         </>
       )}
     </StepFrame>

@@ -44,7 +44,7 @@ export const INTEREST_GROUPS = {
   ],
   Music: ["music", "karaoke", "concerts", "guitar", "singing", "k-pop", "opm"],
   "Learning & tech": [
-    "books", "coding", "startups", "ai", "investing", "science", "history", "language exchange",
+    "books", "coding", "programming", "studying", "startups", "ai", "investing", "science", "history", "language exchange",
   ],
   "Pop culture": ["anime", "manga", "cosplay", "k-dramas", "comics", "podcasts"],
   "Community & life": ["volunteering", "pets", "parenting", "faith", "sustainability", "travel"],

@@ -1,10 +1,11 @@
-import { ShieldAlert, UsersRound } from "lucide-react";
+import { ShieldAlert, Sparkles, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HostOrb } from "@/components/orb";
 import { INVITE_CODE_PATTERN, INVITE_COOKIE } from "@/constants/invites";
+import { demoModeOn } from "@/lib/config";
 import { peekInvite } from "@/lib/groups/forming";
 import { appUrl } from "@/lib/notify/outbox";
 import { currentUser } from "@/lib/session";
@@ -24,7 +25,8 @@ export async function generateMetadata({ searchParams }: PageProps<"/login">): P
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await currentUser()) redirect("/home");
-  const { error } = await searchParams;
+  const { error, demo: demoParam } = await searchParams;
+  const demo = demoParam === "1" && (await demoModeOn());
   const code = (await cookies()).get(INVITE_COOKIE)?.value;
   const invite = code && INVITE_CODE_PATTERN.test(code) ? await peekInvite(code) : null;
   return (
@@ -51,13 +53,23 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                 </span>
               </p>
             )}
+            {demo && (
+              <p className="flex items-start gap-2 rounded-xl border border-host/40 bg-host/10 px-3.5 py-2.5 text-sm">
+                <Sparkles className="mt-0.5 size-4 shrink-0 text-host-ink" strokeWidth={1.75} aria-hidden />
+                <span>
+                  <strong className="font-semibold">Demo account.</strong> Use any email you&apos;ll remember and a password of 8+
+                  characters. After setting up your profile you&apos;ll join <strong className="font-semibold">Mindcraft</strong> with
+                  everyone here.
+                </span>
+              </p>
+            )}
             {typeof error === "string" && (
               <p role="alert" className="flex items-start gap-2 rounded-xl border border-guard/40 px-3.5 py-2.5 text-sm text-guard-ink">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden />
                 {error}
               </p>
             )}
-            <AuthForm />
+            <AuthForm demo={demo} />
           </div>
         </div>
       </div>

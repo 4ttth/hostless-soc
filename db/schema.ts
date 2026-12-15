@@ -28,6 +28,8 @@ export const user = sqliteTable("user", {
   emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
   isAnonymous: integer("is_anonymous", { mode: "boolean" }).default(false),
+  /** A "Try the demo" account: a real email and password, but it joins the shared demo group. */
+  isDemo: integer("is_demo", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });

@@ -7,14 +7,16 @@ import { signIn, signUp } from "@/app/actions/auth";
 const field =
   "flex items-center gap-2.5 rounded-xl border border-seam bg-raised px-3.5 transition-colors focus-within:border-host-ink";
 
-export function AuthForm() {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+/** `demo`: reached from "Try the demo", so it opens on sign-up and the new account is a demo account. */
+export function AuthForm({ demo = false }: { demo?: boolean }) {
+  const [mode, setMode] = useState<"signin" | "signup">(demo ? "signup" : "signin");
   const [state, action, pending] = useActionState(mode === "signin" ? signIn : signUp, undefined);
   // Kept in state: React clears a form after its action runs, and a failed sign-in shouldn't lose the email.
   const [email, setEmail] = useState("");
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      {demo && mode === "signup" && <input type="hidden" name="demo" value="1" />}
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Email
         <span className={field}>
@@ -59,7 +61,7 @@ export function AuthForm() {
         ) : (
           <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
         )}
-        {pending ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+        {pending ? "Please wait…" : mode === "signin" ? "Sign in" : demo ? "Create demo account" : "Create account"}
       </button>
       <button
         type="button"

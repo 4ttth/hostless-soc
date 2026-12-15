@@ -15,6 +15,7 @@ import { claimHostTurn, tryLockCommunity, unlockCommunity } from "@/lib/data/loc
 import { insertMessage } from "@/lib/data/messages";
 import { publishTyping } from "@/lib/live/publish";
 import { getDb } from "@/lib/db";
+import { HUB_ACTIONS_PER_HOUR, isDemoHub } from "@/lib/demo/mindcraft";
 import { HOST_MENTION } from "@/lib/chat/mentions";
 import { demoModeOn, getSetting } from "@/lib/config";
 import { AVAILABILITY, type AvailabilitySlot } from "@/lib/taxonomy";
@@ -291,7 +292,9 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
       .select({ n: count() })
       .from(agent_actions)
       .where(and(eq(agent_actions.community_id, communityId), eq(agent_actions.status, "executed"), gte(agent_actions.created_at, since)));
-    if (recentActions >= (await getSetting("agent_max_actions_per_hour"))) {
+    // Mindcraft (the shared demo group) serves a whole room at once; other groups use the setting.
+    const actionCap = (await isDemoHub(communityId)) ? HUB_ACTIONS_PER_HOUR : await getSetting("agent_max_actions_per_hour");
+    if (recentActions >= actionCap) {
       return await finish({ communityId, outcome: "rate_limited", detail: "hourly action cap" });
     }
 

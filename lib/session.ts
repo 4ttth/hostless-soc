@@ -13,10 +13,11 @@ export async function currentUser(requestHeaders?: Headers): Promise<SessionUser
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: requestHeaders ?? (await headers()) });
   if (!session) return null;
-  return { id: session.user.id, isDemo: session.user.isAnonymous === true };
+  // Demo = a "Try the demo" account, or a legacy anonymous demo session.
+  return { id: session.user.id, isDemo: session.user.isAnonymous === true || session.user.isDemo === true };
 }
 
-/** Verified user, or a redirect to /login. Demo users are anonymous sessions. */
+/** Verified user, or a redirect to /login. */
 export async function requireUser(): Promise<SessionUser> {
   const user = await currentUser();
   if (!user) redirect("/login");

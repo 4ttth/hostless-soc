@@ -1,11 +1,12 @@
 import "server-only";
 import { and, count, eq, inArray, isNull, or } from "drizzle-orm";
-import { blocks, communities, community_memory, memberships, nowIso, profiles } from "@/db/schema";
+import { blocks, communities, community_memory, memberships, nowIso, profiles, user } from "@/db/schema";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { CITIES, type City, REGION_OF } from "@/lib/taxonomy";
 import { generateIdentity } from "./identity";
 import { maybeFinishForming } from "@/lib/groups/forming";
+import { joinHub } from "@/lib/demo/mindcraft";
 import { chooseCommunity, groupInterests, pickPersonas, withoutBlocked, type CandidatePersona } from "./score";
 
 export type Placement = {
@@ -17,7 +18,8 @@ const PERSONAS_PER_GROUP = 6;
 
 /**
  * Puts a user into exactly one community. Idempotent: returns the existing membership if any.
- * Demo (anonymous) users always get a private sandbox so judges never see each other.
+ * "Try the demo" accounts join the shared Mindcraft group (lib/demo/mindcraft.ts); legacy
+ * anonymous demo sessions still get a private sandbox.
  */
 export async function placeUser(userId: string, isDemo: boolean): Promise<Placement> {
   const db = await getDb();
@@ -41,8 +43,16 @@ export async function placeUser(userId: string, isDemo: boolean): Promise<Placem
   if (!isDemo) {
     const joined = await joinExisting(userId, profile.display_name, seeker);
     if (joined) return { communityId: joined };
+  } else if (!(await isAnonymousAccount(userId))) {
+    return { communityId: await joinHub(userId, profile.display_name) };
   }
   return createCommunity(userId, seeker, isDemo);
+}
+
+async function isAnonymousAccount(userId: string): Promise<boolean> {
+  const db = await getDb();
+  const [u] = await db.select({ anon: user.isAnonymous }).from(user).where(eq(user.id, userId));
+  return !!u?.anon;
 }
 
 async function joinExisting(

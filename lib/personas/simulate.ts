@@ -14,7 +14,7 @@ import { guardOutboundText, pickWeighted } from "./guard";
 // Simulated members ("demo mode"). Runs only while someone is viewing the community
 // (the chat page requests turns), behind a DB-enforced cooldown and an hourly cap.
 
-const COOLDOWN_SECONDS = 20;
+const COOLDOWN_SECONDS = 30;
 const HOURLY_CAP = 90;
 const TRANSCRIPT_SIZE = 30;
 
