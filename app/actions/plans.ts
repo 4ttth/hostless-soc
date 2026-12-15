@@ -10,6 +10,8 @@ import { SuggestionError, submitSuggestion } from "@/lib/plans/anonymous";
 import { PlanError, respond, saveTrip, TRIP_MODES, withdraw } from "@/lib/plans/data";
 import { requireOnboardedUserId } from "@/lib/session";
 import { track } from "@/lib/analytics/track";
+import { runHostTick } from "@/lib/agent/tick";
+import { after } from "next/server";
 
 export type PlanResult = { ok?: true; error?: string; inCount?: number; status?: string };
 
@@ -26,7 +28,12 @@ async function guard(fn: () => Promise<PlanResult>): Promise<PlanResult> {
 export async function respondToSuggestion(suggestionId: string, response: "in" | "out"): Promise<PlanResult> {
   const userId = await requireOnboardedUserId();
   if (!z.string().uuid().safeParse(suggestionId).success || (response !== "in" && response !== "out")) return { error: "Bad request." };
-  return guard(async () => ({ ok: true, ...(await respond(userId, suggestionId, response)) }));
+  return guard(async () => {
+    const { inCount, promotedIn } = await respond(userId, suggestionId, response);
+    // The idea just reached quorum: plan it on the full lane right away (time, place, poll).
+    if (promotedIn) after(() => runHostTick(promotedIn, (task) => after(task), { trigger: "plan" }).then(() => undefined));
+    return { ok: true, inCount };
+  });
 }
 
 /** Going / Can't go on a confirmed plan: event_rsvps is the one record of attendance. */
