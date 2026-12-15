@@ -3,6 +3,7 @@
 import { Check, LoaderCircle, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pop } from "@/components/onboarding/kit";
+import { radii, surfaceAngle } from "@/lib/ui/globe";
 import { hueFor } from "@/lib/ui/hue";
 
 // Interests as bubbles riding the bands of a slowly turning globe. Each band of latitude drifts at
@@ -119,9 +120,7 @@ export function InterestSphere({
         m.bands[f.band] -= off * Math.min(1, dt * 6);
       }
 
-      // Round-ish, not stretched to the card: a phone gets a slightly tall globe, a wide card a slightly wide one.
-      const ry = Math.min(size.h * 0.46, size.w * 0.46 * 1.2);
-      const rx = Math.min(size.w * 0.46, ry * 1.3);
+      const { rx, ry } = radii(size.w, size.h);
       const cx = size.w / 2;
       const cy = size.h / 2;
       const ct = Math.cos(m.tilt);
@@ -182,21 +181,27 @@ export function InterestSphere({
   const onPointerMove = (e: React.PointerEvent) => {
     const m = motion.current;
     const d = m.drag;
-    if (!d || d.id !== e.pointerId) return;
-    const dx = e.clientX - d.x;
-    const dy = e.clientY - d.y;
-    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    const el = stage.current;
+    if (!d || d.id !== e.pointerId || !el) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
     if (!d.moved) {
       d.moved = true;
       swiped.current = true;
       m.focus = -1;
-      stage.current?.setPointerCapture(e.pointerId);
+      el.setPointerCapture(e.pointerId);
     }
-    const rx = Math.min((stage.current?.clientWidth ?? 300) * 0.46, (stage.current?.clientHeight ?? 300) * 0.6);
-    const turn = dx / rx;
+    // Grab the globe: the bubble under your finger follows it, wherever you touch, edge included.
+    // A fixed turn per pixel left the rim sluggish (rim bubbles barely move as the globe turns).
+    const box = el.getBoundingClientRect();
+    const { rx, ry } = radii(box.width, box.height);
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+    const turn = surfaceAngle((e.clientX - cx) / rx) - surfaceAngle((d.x - cx) / rx);
     m.spin += turn;
     m.spinVel = (turn / Math.max(8, e.timeStamp - d.t)) * 1000;
-    m.tilt = Math.max(-0.75, Math.min(0.45, m.tilt + dy * 0.006));
+    // Dragging down rolls the front of the globe down with your finger.
+    const roll = surfaceAngle((e.clientY - cy) / ry) - surfaceAngle((d.y - cy) / ry);
+    m.tilt = Math.max(-0.75, Math.min(0.45, m.tilt - roll));
     d.x = e.clientX;
     d.y = e.clientY;
     d.t = e.timeStamp;
@@ -310,7 +315,9 @@ export function InterestSphere({
         onPointerCancel={onPointerUp}
         onPointerEnter={(e) => e.pointerType === "mouse" && (motion.current.hover = true)}
         onPointerLeave={() => (motion.current.hover = false)}
-        className="relative -mx-6 h-[min(50vh,25rem)] cursor-grab sm:mx-0 touch-pan-y overflow-hidden select-none [contain:layout_paint] active:cursor-grabbing"
+        // touch-none: every drag on the globe turns it (pan-y let the page take vertical drags, and a
+        // drag that started a little off horizontal got cancelled mid-spin).
+        className="relative -mx-6 h-[min(50vh,25rem)] cursor-grab touch-none overflow-hidden overscroll-contain select-none [contain:layout_paint] active:cursor-grabbing sm:mx-0"
       >
         {/* The globe's faint body: a soft lit disc behind the bubbles, painted once. */}
         <div

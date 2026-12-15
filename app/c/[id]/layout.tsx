@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AppGate } from "@/components/app-gate";
 import { NotifyToggle } from "@/components/notify-toggle";
 import { HostOrb } from "@/components/orb";
 import { AccountLinks } from "./account-links";
@@ -23,7 +24,8 @@ export default async function GroupLayout({ children, params }: { children: Reac
     <LiveProvider communityId={community.id}>
       <HostPulseProvider communityId={community.id} initialActions={g.actions} memberIds={g.members.map((m) => m.id)}>
         <LiveRefresh />
-        <div className="flex h-dvh flex-col">
+        <AppGate vapidKey={process.env.VAPID_PUBLIC_KEY ?? null} />
+        <div className="flex h-app flex-col">
           <header className="flex h-16 shrink-0 items-center gap-3 border-b border-seam px-4 sm:px-6">
             <Link href="/home" aria-label="My groups" className="shrink-0">
               <HostOrb size={24} halo={false} still />

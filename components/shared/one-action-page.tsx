@@ -11,7 +11,7 @@ export function OneActionPage({ title, body, action, done, failed, run }: { titl
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   const [pending, start] = useTransition();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
+    <main className="mx-auto flex min-h-app max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
       <HostOrb size={48} halo={false} still />
       <h1 className="text-xl font-semibold tracking-tight">{state === "done" ? done : title}</h1>
       {state === "idle" && (

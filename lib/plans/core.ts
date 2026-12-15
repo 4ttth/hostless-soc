@@ -22,6 +22,7 @@ const IDEAS: Record<string, string> = {
 
 const SLOT_LABEL: Record<string, string> = {
   weekday_mornings: "Weekday morning",
+  weekday_afternoons: "Weekday afternoon",
   weekday_evenings: "Weekday evening",
   weekend_mornings: "Saturday morning",
   weekend_afternoons: "Saturday afternoon",

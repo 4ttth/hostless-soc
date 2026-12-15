@@ -2,16 +2,10 @@
 
 import { Bell, BellOff, BellRing, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
-import { removePushSubscription, savePushSubscription } from "@/app/actions/push";
+import { removePushSubscription } from "@/app/actions/push";
+import { turnOnPush } from "@/components/push";
 
 type State = "unsupported" | "ios-install" | "blocked" | "off" | "on" | "busy";
-
-function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
-  const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4));
-  const out = new Uint8Array(new ArrayBuffer(s.length));
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out;
-}
 
 /**
  * Turns push notifications on or off for this browser. iPhones only allow push for an app added to
@@ -55,16 +49,10 @@ export function NotifyToggle({ vapidKey, compact = false }: { vapidKey: string |
         setState("off");
         return;
       }
-      if ((await Notification.requestPermission()) !== "granted") {
-        setState(Notification.permission === "denied" ? "blocked" : "off");
-        return;
-      }
-      const sub = existing ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapidKey) }));
-      const res = await savePushSubscription(sub.toJSON());
+      const res = await turnOnPush(vapidKey);
       if (!res.ok) {
-        await sub.unsubscribe();
-        setError(res.error ?? "Couldn't turn on notifications.");
-        setState("off");
+        if (res.error) setError(res.error);
+        setState(res.blocked ? "blocked" : "off");
         return;
       }
       setState("on");
