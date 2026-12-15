@@ -1,6 +1,7 @@
 // Pure spending-guard rules (unit-tested in budget.test.ts).
 
-export const COMMUNITY_DAILY_CAP = 50_000;
+/** Host tokens per group per Manila day. Every host call runs on Claude Haiku (about $0.10 per 1M input tokens), so a busy day costs cents. */
+export const COMMUNITY_DAILY_CAP = 3_000_000;
 export const SAFETY_DAILY_RESERVE = 100_000;
 export const GLOBAL_PAUSE_RATIO = 0.8;
 export const LOOP_THRESHOLD = 5;

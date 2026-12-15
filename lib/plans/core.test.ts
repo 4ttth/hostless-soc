@@ -17,9 +17,19 @@ describe("detectIdea", () => {
     expect(detectIdea("Anyone want to play pickleball Sunday?")).toBeTruthy();
     expect(detectIdea("Let's grab coffee after work!")).toBe("Let's grab coffee after work");
   });
-  it("ignores ordinary chat", () => {
+  it("spots English and Taglish wants", () => {
+    expect(detectIdea("parang gusto ko punta sa concert sa dec 20")).toBeTruthy();
+    expect(detectIdea("I want to go to a concert on Dec 20")).toBeTruthy();
+    expect(detectIdea("we wanna have band practice this weekend")).toBeTruthy();
+    expect(detectIdea("who's down for karaoke tonight?")).toBeTruthy();
+    expect(detectIdea("sino sasama mag-badminton bukas?")).toBeTruthy();
+    expect(detectIdea("kain tayo sa Clark later")).toBeTruthy();
+  });
+  it("ignores ordinary chat and requests to the host", () => {
     expect(detectIdea("haha same")).toBeNull();
     expect(detectIdea("I had a great weekend, thanks for asking")).toBeNull();
+    expect(detectIdea("I want to go home already, so tired")).toBeNull();
+    expect(detectIdea("@Host i want to have band practice on dec 20")).toBeNull();
   });
 });
 

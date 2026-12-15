@@ -69,12 +69,21 @@ const IDEA_PATTERNS = [
   /\banyone\s+(want|wanna|up for|free)\b/i,
   /\blet'?s\s+(go|try|do|have|play|hike|run|walk|grab|watch|meet)\b/i,
   /\btara\b/i,
+  // "I want to go to a concert", "we wanna have band practice", "who's down for karaoke"
+  /\b(i|we)\s+(want|wanna|would like|'d like)\s+(to\s+)?(go\s+(to|\w+ing)|try|have|play|hike|run|watch|see|attend|join|grab)\b/i,
+  /\bwho'?s\s+(down|in|up)\b/i,
+  // Taglish: "gusto ko punta sa concert", "sino sasama", "punta tayo", "laro tayo"
+  /\b(gusto|gsto)\s+(ko|namin|natin|nyo|niyo)\s+(\w+\s+){0,2}(pumunta|punta|mag\w*|manood|maglaro|kumain|sumama)\b/i,
+  /\bsino\s+(sasama|g|game|free)\b/i,
+  /\b(punta|laro|kain|nood|lakad|takbo)\s+tayo\b/i,
 ];
 
 /** F6: does this member message float an activity? Returns a short title for the idea card. */
 export function detectIdea(body: string): string | null {
   const text = body.trim();
   if (text.length < 12 || text.length > 300) return null;
+  // "@Host ..." is a request to the host, which answers or plans it itself; a card would duplicate it.
+  if (/(^|[^\w@.])@host\b/i.test(text)) return null;
   if (!IDEA_PATTERNS.some((p) => p.test(text))) return null;
   // "Tara lipat tayo ng Messenger" is a move to another app, not an activity to plan.
   if (movesToMessenger(text) || otherAppMention(text)) return null;
