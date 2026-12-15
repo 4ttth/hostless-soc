@@ -10,12 +10,14 @@ import { getDb } from "@/lib/db";
 import { demoModeOn } from "@/lib/config";
 import { publishPoll, publishTyping } from "@/lib/live/publish";
 import { guardOutboundText, pickWeighted } from "./guard";
+import { decidePersonaTurn } from "./policy";
 
 // Simulated members ("demo mode"). Runs only while someone is viewing the community
-// (the chat page requests turns), behind a DB-enforced cooldown and an hourly cap.
+// (the chat page requests turns), behind a DB-enforced cooldown. When they may speak at all
+// (answer a member who talked to them, or now and then start a conversation in a big enough
+// group) is decided in policy.ts.
 
 const COOLDOWN_SECONDS = 30;
-const HOURLY_CAP = 90;
 const TRANSCRIPT_SIZE = 30;
 
 type PersonaConfig = {
@@ -44,8 +46,13 @@ How personas behave:
 - Stay fully in character: age, job, personality, and texting style (Taglish only if their style says so).
 - Real group chat: short (usually 1 sentence, at most 2), casual, specific, reacting to what was just said.
   Don't all agree with each other or repeat the same idea. No hashtags. Emojis only if their style uses them.
-- If "introduced" is false for a speaker, they briefly say hi and something about themselves.
-- If a human member just spoke, at least one speaker responds to them directly and warmly.
+- "mode" says why they speak:
+  - "reply": a human member talked to each speaker directly (an @mention or by name). Each speaker
+    answers that member, warmly and briefly. Answer only what was asked of them.
+  - "start": one speaker opens a light new conversation for the group (a question, or something
+    they're working on), tied to the group's interests. One message, no follow-ups.
+- Speakers never talk to, @mention, or answer other personas. Only humans and the host.
+- If "introduced" is false for a speaker, they may add a quick hello, but keep it to one message.
 - They may share wishes and ideas ("sana makapag-hike tayo soon"), but they never schedule events,
   create polls, or pick venues themselves. The AI host does that.
 - Never include links, phone numbers, emails, social handles, money requests, or personal addresses.
@@ -112,43 +119,36 @@ async function planTurn(communityId: string): Promise<PlanResult> {
   await castPersonaVotes(communityId, personas.map((p) => p.id));
 
   const personaIds = new Set(personas.map((p) => p.id));
-  const hourAgo = Date.now() - 3600_000;
   const transcript = [...recent].reverse();
-  const personaLastHour = transcript.filter(
-    (m) => m.sender_id && personaIds.has(m.sender_id) && Date.parse(m.created_at) > hourAgo,
-  ).length;
-  if (personaLastHour >= HOURLY_CAP) return { messages: [], skipped: "hourly cap" };
+  const decision = decidePersonaTurn({
+    transcript,
+    personas: personas.map((p) => ({ id: p.id, name: p.name })),
+    realMemberIds: new Set(humans.keys()),
+    now: Date.now(),
+  });
+  if (decision.kind === "skip") return { messages: [], skipped: decision.reason };
 
-  // What's happening in the room decides how many personas speak.
   const spoken = new Set(transcript.map((m) => m.sender_id).filter(Boolean));
-  const lastPersonaAt = Math.max(
-    0,
-    ...transcript.filter((m) => m.sender_id && personaIds.has(m.sender_id)).map((m) => Date.parse(m.created_at)),
-  );
-  const humanSpokeSince = transcript.some(
-    (m) => m.sender_type === "member" && m.sender_id && humans.has(m.sender_id) && Date.parse(m.created_at) > lastPersonaAt,
-  );
-  const quietIntro = personas.some((p) => !spoken.has(p.id));
-  const lastSpeaker = transcript.at(-1)?.sender_id;
-  // Long persona-only stretches feel fake; slow down when no human has spoken in a while.
-  const trailingPersonaRun = [...transcript].reverse().findIndex((m) => !(m.sender_id && personaIds.has(m.sender_id)));
-  if (!humanSpokeSince && !quietIntro && (trailingPersonaRun === -1 || trailingPersonaRun >= 8)) {
-    return { messages: [], skipped: "waiting for humans" };
+  let speakers: Persona[];
+  if (decision.kind === "reply") {
+    speakers = decision.speakerIds.map((id) => personas.find((p) => p.id === id)).filter((p): p is Persona => !!p);
+  } else {
+    // One persona opens a conversation: not whoever of them spoke last, and newcomers to the chat first.
+    const lastPersonaSpeaker = [...transcript].reverse().find((m) => m.sender_id && personaIds.has(m.sender_id))?.sender_id;
+    speakers = pickWeighted(
+      personas
+        .filter((p) => p.id !== lastPersonaSpeaker)
+        .map((p) => ({ item: p, weight: p.config.activity * (spoken.has(p.id) ? 1 : 3) })),
+      1,
+    );
   }
-  const count = humanSpokeSince ? 2 : quietIntro ? 2 : 1;
-
-  const speakers = pickWeighted(
-    personas
-      .filter((p) => p.id !== lastSpeaker)
-      .map((p) => ({ item: p, weight: p.config.activity * (spoken.has(p.id) ? 1 : 3) })),
-    count,
-  );
   if (speakers.length === 0) return { messages: [], skipped: "no eligible speaker" };
 
   const nameOf = (id: string | null) =>
     id ? (personas.find((p) => p.id === id)?.name ?? humans.get(id) ?? "Member") : "AI host";
   const payload = {
     community: { name: community.name, city: community.city, interests: community.interests },
+    mode: decision.kind === "reply" ? "reply" : "start",
     speakers: speakers.map((p) => ({
       key: p.config.key,
       name: p.name,
@@ -252,7 +252,7 @@ export async function postPlanned(communityId: string, planned: PlannedMessage[]
   for (const [i, m] of planned.entries()) {
     // "Bea is typing…" for the pause before each simulated message.
     await publishTyping(communityId, m.personaId, true);
-    await sleep(i === 0 ? 800 : 2500 + Math.random() * 3500);
+    await sleep(i === 0 ? 1500 + Math.random() * 1500 : 6000 + Math.random() * 6000);
     try {
       await insertMessage({
         community_id: communityId,
