@@ -249,7 +249,8 @@ export async function executeTool(name: ToolName, rawArgs: unknown, ctx: ToolCon
         if (times.some((t) => manilaHour(t) < 6 || manilaHour(t) > 21 || (manilaHour(t) === 21 && new Date(t).getUTCMinutes() > 0))) {
           return { ok: false, error: "meetups start between 6 AM and 9 PM Manila time" };
         }
-        const everyone = ctx.everyoneFree ?? [];
+        // When members asked for a meetup, their own day and time wins over the everyone-free rule.
+        const everyone = ctx.eventRequested ? [] : (ctx.everyoneFree ?? []);
         if (everyone.length && times.some((t) => !everyone.includes(slotAt(t)))) {
           return { ok: false, error: `every option must fall in a time everyone is free: ${everyone.map((s) => s.replace("_", " ")).join(", ")}` };
         }

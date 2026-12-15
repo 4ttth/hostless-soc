@@ -142,6 +142,8 @@ export async function linkPromotionsToEvent(communityId: string, eventId: string
 }
 
 /** True when this group already has this activity on the table, or said no to it in the last two weeks. */
+const CHAT_IDEA_GAP_MS = 30 * 60_000;
+
 async function ideaOnCooldown(communityId: string, title: string) {
   const db = await getDb();
   const activity = ideaActivity(title);
@@ -149,9 +151,9 @@ async function ideaOnCooldown(communityId: string, title: string) {
     .select({ title: plan_suggestions.title, status: plan_suggestions.status, source: plan_suggestions.source, created_at: plan_suggestions.created_at })
     .from(plan_suggestions)
     .where(and(eq(plan_suggestions.community_id, communityId), gte(plan_suggestions.created_at, new Date(Date.now() - IDEA_COOLDOWN_MS).toISOString())));
-  // One new chat idea per 6 hours per group, so the host doesn't pounce on every message.
-  const sixHoursAgo = new Date(Date.now() - 6 * 3600_000).toISOString();
-  if (recent.some((r) => r.source === "chat" && r.created_at >= sixHoursAgo)) return true;
+  // One new chat idea per 30 minutes per group, so the host doesn't pounce on every message.
+  const lastHalfHour = new Date(Date.now() - CHAT_IDEA_GAP_MS).toISOString();
+  if (recent.some((r) => r.source === "chat" && r.created_at >= lastHalfHour)) return true;
   return !!activity && recent.some((r) => r.status !== "pending" && ideaActivity(r.title) === activity);
 }
 
