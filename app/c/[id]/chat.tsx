@@ -11,6 +11,8 @@ import { Avatar } from "./avatar";
 import { EventCard } from "./event-card";
 import { useHostPulse, type HostAction } from "./host-pulse";
 import { useLiveEvents, useTypingSignal } from "./live";
+import { play } from "@/lib/sound/engine";
+import { messageSound } from "@/lib/sound/classify";
 import { mentionQuery, type MentionMember } from "@/lib/chat/mentions";
 import { MentionMenu, MessageText, TypingBar, type MentionOption } from "./mentions-ui";
 import { PhotoCard } from "./photo-card";
@@ -79,6 +81,7 @@ export function Chat({
   const [menuIndex, setMenuIndex] = useState(0);
   const [menuDismissed, setMenuDismissed] = useState(false);
   const typing = useTypingSignal();
+  const seen = useRef(new Set(initialMessages.map((m) => m.id)));
   const lastTyping = useRef(0);
 
   const mentionList: MentionMember[] = useMemo(() => [...members.values()].map((m) => ({ id: m.id, name: m.name })), [members]);
@@ -154,11 +157,22 @@ export function Chat({
   // Live updates from the community's room. The server already filtered them for this member.
   useLiveEvents((event) => {
     if (event.type === "resync") {
-      fetchMessages(communityId).then((rows) => rows && setMessages(rows));
+      // Catching up after a reconnect is quiet: those messages aren't arriving now.
+      fetchMessages(communityId).then((rows) => {
+        if (!rows) return;
+        for (const r of rows) seen.current.add(r.id);
+        setMessages(rows);
+      });
       return;
     }
     if (event.type !== "message") return;
     const row = event.message as unknown as ChatMessage;
+    // A new message from someone else sounds (an edit or a status change of one we have doesn't).
+    if (row.sender_id !== viewerId && !seen.current.has(row.id)) {
+      const sound = messageSound(row);
+      if (sound) play(sound, { gapMs: sound === "receive" ? 700 : 1500, lateMs: sound === "receive" ? 400 : 2000 });
+    }
+    seen.current.add(row.id);
     setMessages((cur) => {
       if (cur.some((m) => m.id === row.id)) return cur.map((m) => (m.id === row.id ? { ...m, ...row } : m));
       return [...cur, row].sort((a, b) => a.id - b.id);
@@ -210,6 +224,7 @@ export function Chat({
     e.preventDefault();
     const body = draft.trim();
     if (!body || sending) return;
+    play("send"); // the whoosh goes with the tap, not after the round trip
     setSending(true);
     setError(null);
     lastTyping.current = 0;
@@ -221,6 +236,7 @@ export function Chat({
       return;
     }
     const data = res.message as ChatMessage;
+    seen.current.add(data.id);
     setDraft("");
     setMessages((cur) => (cur.some((m) => m.id === data.id) ? cur : [...cur, data]));
     setArrived((cur) => new Set(cur).add(data.id));

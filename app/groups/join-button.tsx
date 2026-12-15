@@ -4,6 +4,7 @@ import { Clock, LoaderCircle, LogIn, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { joinGroupAction } from "@/app/actions/groups";
+import { play } from "@/lib/sound/engine";
 
 const btn = "flex w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-opacity disabled:opacity-60";
 
@@ -30,7 +31,10 @@ export function JoinButton({
       setError(null);
       const res = await joinGroupAction(communityId, note);
       if (res.error) return setError(res.error);
-      if (res.status === "joined") router.push(`/c/${communityId}`);
+      if (res.status === "joined") {
+        play("join");
+        router.push(`/c/${communityId}`);
+      }
       else setSent(true);
     });
 

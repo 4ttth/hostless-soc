@@ -4,6 +4,7 @@ import { communities, memberships, notify_state, nowIso, profiles } from "@/db/s
 import { findMentions } from "@/lib/chat/mentions";
 import { getDb } from "@/lib/db";
 import { onlineUsers, type MessageEventRow } from "@/lib/live/publish";
+import { messageSound } from "@/lib/sound/classify";
 import { pushToUsers } from "./send";
 
 // Who gets a push for what. People with the group open right now are skipped (they can see it).
@@ -60,6 +61,7 @@ export async function notifyMessage(row: MessageEventRow) {
         body: excerpt(row.body),
         url,
         tag: `event-${row.event_id ?? row.poll_id}`,
+        sound: messageSound(row) ?? undefined,
       },
       { urgency: "high" },
     );
@@ -75,6 +77,7 @@ export async function notifyMessage(row: MessageEventRow) {
         body: excerpt(row.body),
         url,
         tag: `mention-${row.id}`,
+        sound: "receive",
       },
       { urgency: "high" },
     );
@@ -90,19 +93,20 @@ export async function notifyMessage(row: MessageEventRow) {
       body: excerpt(`${sender}: ${row.body}`),
       url,
       tag: `messages-${row.community_id}`,
+      sound: messageSound(row) ?? "receive",
     });
   }
 }
 
 export async function notifyInvite(inviteeId: string, inviterName: string, groupName: string) {
-  await pushToUsers([inviteeId], { title: `${inviterName} invited you to ${groupName}`, body: "Open Hostless to join.", url: "/home", tag: "invites" }, { urgency: "high" });
+  await pushToUsers([inviteeId], { title: `${inviterName} invited you to ${groupName}`, body: "Open Hostless to join.", url: "/home", tag: "invites", sound: "receive" }, { urgency: "high" });
 }
 
 export async function notifyJoinDecision(userId: string, communityId: string, groupName: string, approved: boolean, reason: string) {
   await pushToUsers(
     [userId],
     approved
-      ? { title: `You're in: ${groupName}`, body: reason || "Your request to join was approved.", url: `/c/${communityId}`, tag: `join-${communityId}` }
+      ? { title: `You're in: ${groupName}`, body: reason || "Your request to join was approved.", url: `/c/${communityId}`, tag: `join-${communityId}`, sound: "join" }
       : { title: `Your request to join ${groupName}`, body: reason || "The host declined this request.", url: "/home", tag: `join-${communityId}` },
     { urgency: "high" },
   );

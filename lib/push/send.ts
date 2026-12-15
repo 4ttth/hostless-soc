@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { nowIso, push_subscriptions } from "@/db/schema";
 import { getDb } from "@/lib/db";
+import type { SoundName } from "@/lib/sound/engine";
 import { encryptPayload, isPushEndpoint, vapidAuthorization } from "./webpush";
 
 // Delivers Web Push messages to every subscribed browser of the given members. Dead subscriptions
@@ -14,6 +15,8 @@ export type PushPayload = {
   url: string;
   /** Notifications with the same tag replace each other (e.g. one "new messages" per group). */
   tag?: string;
+  /** The Hostless sound for it, played by the page when the app is open (lib/sound/engine.ts). */
+  sound?: SoundName;
 };
 
 const MAX_FAILURES = 5;

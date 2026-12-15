@@ -12,15 +12,24 @@ self.addEventListener("push", (event) => {
     data = { title: "Hostless", body: event.data ? event.data.text() : "" };
   }
   const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/home";
+  const sound = typeof data.sound === "string" ? data.sound : null;
   event.waitUntil(
-    self.registration.showNotification(data.title || "Hostless", {
-      body: data.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
-      tag: data.tag || undefined,
-      renotify: Boolean(data.tag),
-      data: { url },
-    }),
+    (async () => {
+      // Browsers can't play a custom sound on a notification. If Hostless is open and visible, the
+      // page plays the push's own sound instead and the notification stays silent (no double tone).
+      const windows = sound ? await self.clients.matchAll({ type: "window", includeUncontrolled: true }) : [];
+      const visible = windows.filter((w) => w.visibilityState === "visible");
+      for (const w of visible) w.postMessage({ type: "hostless:sound", sound });
+      await self.registration.showNotification(data.title || "Hostless", {
+        body: data.body || "",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/badge-96.png",
+        tag: data.tag || undefined,
+        renotify: Boolean(data.tag),
+        silent: visible.length > 0,
+        data: { url },
+      });
+    })(),
   );
 });
 
