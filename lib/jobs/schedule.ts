@@ -9,7 +9,7 @@ export const JOB_NAMES = [
   "host_heartbeat", // existing host ticks, every 2 min
   "checkin", // F9 codes at start time, every 2 min
   "spend_check", // F4 spike detector, every 5 min
-  "icebreaker_post", // F7 daily post check, hourly
+  "icebreaker_post", // F7 daily post check and the host's roundup, hourly
   "energy", // F10 energy score, hourly
   "weekly_planner", // F5, Mondays 06:00
   "plan_maintenance", // F5 stale and unpopular ideas, hourly

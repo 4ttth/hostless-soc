@@ -1,0 +1,232 @@
+<!doctype html>
+<!-- Submission document 03: Source code. Two A4 pages. Export: brand/exports/print/03_Source_Code.pdf -->
+<html lang="en"><head><meta charset="utf-8">
+<title>03 Source Code · Hostless</title>
+<link rel="stylesheet" href="../../assets/brand.css">
+<link rel="stylesheet" href="submission.css">
+<style>
+  .stage.links { height: 352px; display: grid; grid-template-columns: 1fr 1fr; }
+  .links .halo-wrap { position: absolute; inset: 0; pointer-events: none; }
+  .links .card { position: relative; padding: 28px 28px 26px; display: grid; grid-template-rows: auto auto 1fr; gap: 18px; }
+  .links .btn { align-self: end; }
+  .links .card + .card::before { content: ""; position: absolute; left: 0; top: 28px; bottom: 28px; width: 1px; background: var(--seam-dark); }
+  .links .top { display: grid; grid-template-columns: 132px 1fr; gap: 18px; align-items: center; }
+  .links .qr { padding: 10px; border-radius: 14px; gap: 0; }
+  .links .qr .code-wrap > img.q { width: 112px; height: 112px; }
+  .links .kind { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-2-dark); }
+  .links .kind svg { width: 16px; height: 16px; color: var(--host); }
+  .links h3 { margin-top: 10px; font-size: 21px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; color: var(--ink-dark); }
+  .links .addr { display: block; font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--host); letter-spacing: -0.01em; white-space: nowrap; margin-bottom: 6px; }
+  .links .desc { font-size: 11.5px; line-height: 1.55; color: var(--ink-2-dark); }
+  .links .desc b { color: var(--ink-dark); font-weight: 600; }
+  .links .btn { justify-self: start; }
+
+  .map { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; margin-top: 2px; }
+  .map .row { grid-template-columns: 112px 1fr; column-gap: 12px; align-items: baseline; }
+  .map .row b { font-family: var(--mono); font-weight: 400; font-size: 11.5px; color: var(--host-ink); letter-spacing: -0.01em; }
+  .map .row:last-child { border-bottom: 1px solid var(--seam); }
+  .map .col .row:last-child { border-bottom: 0; }
+
+  .routes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .route { border: 1px solid var(--seam); border-radius: 16px; background: var(--raised); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .route .head { display: flex; align-items: center; gap: 10px; }
+  .route .head .tile { width: 28px; height: 28px; }
+  .route .head .tile svg { width: 15px; height: 15px; }
+  .route .head b { font-size: 13px; font-weight: 600; letter-spacing: -0.015em; }
+  .route .head span { display: block; font-size: 11px; color: var(--ink-3); }
+  .route ol { list-style: none; display: grid; gap: 6px; }
+  .route li { display: grid; grid-template-columns: 22px 1fr; font-size: 11.5px; line-height: 1.5; color: var(--ink-2); }
+  .route li .k { font-family: var(--mono); font-size: 11px; color: var(--host-ink); padding-top: 1px; }
+  .route li code { background: var(--ground); border: 1px solid var(--seam); border-radius: 6px; padding: 0 5px; color: var(--ink); }
+
+  .look { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  .look .row { grid-template-columns: 1fr; }
+  .look .row b { font-size: 12px; }
+  .look .row span.path { font-family: var(--mono); font-size: 11px; color: var(--host-ink); letter-spacing: -0.01em; }
+
+  .two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 32px; margin-top: 22px; }
+  .term li { grid-template-columns: 1fr auto; padding-left: 16px; }
+  .out .row { grid-template-columns: 1fr; }
+</style></head>
+<body>
+
+<!-- ============ PAGE 1: where the code is ============ -->
+<div class="page">
+  <header>
+    <img class="logo" src="../../assets/partner/ssecka-horizontal-full-colour.svg" alt="ssecka">
+    <div class="meta">
+      <b>Document</b><span class="mono">03 of 03</span>
+      <b>Version</b><span class="mono">1.0</span>
+      <b>Date</b><span class="mono">15 Dec 2026</span>
+    </div>
+  </header>
+
+  <section class="title">
+    <span class="eyebrow"><span class="dot"></span>Mindcraft: Human by Design Hackathon · Hostless</span>
+    <h1>Source code</h1>
+    <p class="lede">The complete source for Hostless, in two forms: the live GitHub repository with its full history, and a compressed folder you can download and open without Git.</p>
+  </section>
+
+  <section class="stage links">
+    <span class="halo-wrap">
+      <span class="halo" style="width:620px;height:620px;left:390px;top:-10px"></span>
+      <span class="ripple" style="width:300px;height:300px;left:550px;top:150px;opacity:.22"></span>
+      <span class="ripple" style="width:420px;height:420px;left:490px;top:90px;opacity:.1"></span>
+      <img class="big-orb" src="../../logo/svg/hostless-mark.svg" alt="" style="width:180px;height:180px;left:610px;top:210px">
+    </span>
+
+    <div class="card">
+      <div class="top">
+        <a class="qr" href="https://github.com/4ttth/hostless-soc">
+          <span class="code-wrap"><img class="q" src="qr/qr-repo.svg" alt="QR code for https://github.com/4ttth/hostless-soc"><img class="mark" src="../../logo/svg/hostless-mark.svg" alt=""></span>
+        </a>
+        <div>
+          <span class="kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7"/><path d="M18 10.5c0 4-6 3-11 6"/></svg>GitHub repository</span>
+          <h3>4ttth/<br><span style="white-space:nowrap">hostless-soc</span></h3>
+        </div>
+      </div>
+      <p class="desc"><a class="addr" href="https://github.com/4ttth/hostless-soc">https://github.com/4ttth/hostless-soc</a><b>Every commit, branch and pull request</b>, with the README, architecture diagrams and the tests that run on each push.</p>
+      <a class="btn" href="https://github.com/4ttth/hostless-soc">Open on GitHub
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>
+    </div>
+
+    <div class="card">
+      <div class="top">
+        <a class="qr" href="https://ssecka.tech/files/hostless-source.zip">
+          <span class="code-wrap"><img class="q" src="qr/qr-zip.svg" alt="QR code for https://ssecka.tech/files/hostless-source.zip"><img class="mark" src="../../logo/svg/hostless-mark.svg" alt=""></span>
+        </a>
+        <div>
+          <span class="kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4 7.5 12 12l8-4.5"/><path d="M12 12v9"/></svg>Compressed folder</span>
+          <h3>hostless-<br>source.zip</h3>
+        </div>
+      </div>
+      <p class="desc"><a class="addr" href="https://ssecka.tech/files/hostless-source.zip">https://ssecka.tech/files/hostless-source.zip</a><b>The same source as one download.</b> Unzip it and follow page 2, or Document 02, to run it. No Git account needed.</p>
+      <a class="btn" href="https://ssecka.tech/files/hostless-source.zip">Download the source
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 11 6 6 6-6"/><path d="M5 20h14"/></svg></a>
+    </div>
+  </section>
+
+  <section class="figs" style="grid-template-columns:repeat(4,1fr);margin-top:22px">
+    <div class="fig"><div class="n">500+</div><div class="l">Files in the repository</div></div>
+    <div class="fig"><div class="n">28k</div><div class="l">Lines of TypeScript and CSS</div></div>
+    <div class="fig"><div class="n">31</div><div class="l">Test files, unit and browser</div></div>
+    <div class="fig"><div class="n">50+</div><div class="l">Commits in the history</div></div>
+  </section>
+
+  <section style="margin-top:22px">
+    <h2><span class="tile">1</span>What is inside</h2>
+    <div class="map">
+      <div class="col rows">
+        <div class="row"><b>app/</b><span>Pages, server actions and API routes</span></div>
+        <div class="row"><b>components/</b><span>Interface pieces, including the host orb</span></div>
+        <div class="row"><b>lib/</b><span>Host agent, safety, matching, meetups, photos, jobs</span></div>
+        <div class="row"><b>db/ migrations/</b><span>Database schema and its migrations</span></div>
+        <div class="row"><b>worker/</b><span>Server entry point and scheduled jobs</span></div>
+      </div>
+      <div class="col rows">
+        <div class="row"><b>scripts/</b><span>Seeding, live tests and host evals</span></div>
+        <div class="row"><b>e2e/</b><span>Playwright browser tests</span></div>
+        <div class="row"><b>evals/</b><span>Scored test cases for the AI host</span></div>
+        <div class="row"><b>brand/</b><span>Logos, orb states and print templates</span></div>
+        <div class="row"><b>public/</b><span>Icons and static files</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="by"><img src="../../assets/partner/ssecka-symbol-full-colour.svg" alt="">Prepared by: ssecka.tech - Fourth, Kyle, Micah</span>
+    <a href="https://github.com/4ttth/hostless-soc">github.com/4ttth/hostless-soc</a>
+    <span class="mono">1 / 2</span>
+  </footer>
+</div>
+
+<!-- ============ PAGE 2: build it, find your way ============ -->
+<div class="page">
+  <header>
+    <img class="logo" src="../../assets/partner/ssecka-horizontal-full-colour.svg" alt="ssecka">
+    <div class="meta">
+      <b>Document</b><span class="mono">03 of 03</span>
+      <b>Version</b><span class="mono">1.0</span>
+      <b>Date</b><span class="mono">15 Dec 2026</span>
+    </div>
+  </header>
+
+  <section class="title" style="padding:22px 0 16px">
+    <span class="eyebrow"><span class="dot"></span>Source code · continued</span>
+    <h1>Build it and find your way</h1>
+    <p class="lede">Two ways to get the code onto your machine, and a short guide to where each part of the system lives.</p>
+  </section>
+
+  <section>
+    <h2><span class="tile">2</span>Get the code</h2>
+    <div class="routes">
+      <div class="route">
+        <div class="head"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 11 6 6 6-6"/><path d="M5 20h14"/></svg></span><div><b>From the zip</b><span>No Git needed</span></div></div>
+        <ol>
+          <li><span class="k">01</span><span>Download <code>hostless-source.zip</code> from the link on page 1.</span></li>
+          <li><span class="k">02</span><span>Unzip it and open the folder in a terminal.</span></li>
+          <li><span class="k">03</span><span>Run <code>npm install</code>, then follow steps <span class="mono">04</span>–<span class="mono">08</span> in Document 02.</span></li>
+        </ol>
+      </div>
+      <div class="route">
+        <div class="head"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7"/><path d="M18 10.5c0 4-6 3-11 6"/></svg></span><div><b>From GitHub</b><span>With the full history</span></div></div>
+        <ol>
+          <li><span class="k">01</span><span><code>git clone https://github.com/4ttth/hostless-soc.git</code></span></li>
+          <li><span class="k">02</span><span><code>cd hostless-soc</code> and run <code>npm install</code>.</span></li>
+          <li><span class="k">03</span><span>Follow steps <span class="mono">04</span>–<span class="mono">08</span> in Document 02.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin-top:22px">
+    <h2><span class="tile">3</span>Where to look first</h2>
+    <div class="look">
+      <div class="rows">
+        <div class="row"><b>The AI host's turn</b><span class="path">lib/agent/tick.ts · tools.ts</span></div>
+        <div class="row"><b>Scam holds and review</b><span class="path">lib/safety/heuristics.ts · classify.ts</span></div>
+        <div class="row"><b>Group matching</b><span class="path">lib/matching/score.ts · place.ts</span></div>
+        <div class="row"><b>Meetup lifecycle</b><span class="path">lib/events/lifecycle.ts</span></div>
+      </div>
+      <div class="rows">
+        <div class="row"><b>Photo privacy</b><span class="path">lib/photos/pipeline.ts · blur.ts</span></div>
+        <div class="row"><b>Who may see what</b><span class="path">lib/authz.ts</span></div>
+        <div class="row"><b>Every model call</b><span class="path">lib/models/index.ts</span></div>
+        <div class="row"><b>Database schema</b><span class="path">db/schema.ts</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="two">
+    <section>
+      <h2><span class="tile">4</span>Check the code</h2>
+      <div class="term" style="margin-top:12px">
+        <div class="bar"><i></i><i></i><i></i><span>Terminal · project folder</span></div>
+        <ol>
+          <li><span class="c"><span class="p">$</span>npm test</span><span class="why">Unit tests</span></li>
+          <li><span class="c"><span class="p">$</span>npm run typecheck</span><span class="why">Types</span></li>
+          <li><span class="c"><span class="p">$</span>npm run lint</span><span class="why">Code style</span></li>
+          <li><span class="c"><span class="p">$</span>npm run test:e2e</span><span class="why">Browser flows</span></li>
+          <li><span class="c"><span class="p">$</span>npm run test:authz</span><span class="why">Access rules</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="out">
+      <h2><span class="tile">5</span>Not in the download</h2>
+      <div class="rows">
+        <div class="row"><b>Installed packages</b><span><code>node_modules/</code> is rebuilt by <code>npm install</code>.</span></div>
+        <div class="row"><b>Secrets</b><span>No keys are shared. Copy <code>.env.example</code> to <code>.env.local</code> and add your own.</span></div>
+        <div class="row"><b>Real people</b><span>Demo members and photos are synthetic. There is no real personal data.</span></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span class="by"><img src="../../assets/partner/ssecka-symbol-full-colour.svg" alt="">Prepared by: ssecka.tech - Fourth, Kyle, Micah</span>
+    <a href="https://hostless.ssecka.tech">hostless.ssecka.tech</a>
+    <span class="mono">2 / 2</span>
+  </footer>
+</div>
+
+</body></html>

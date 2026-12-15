@@ -688,6 +688,13 @@ export const outbox = sqliteTable(
 export const REPORT_REASONS = ["scam", "harassment", "unsafe_meetup", "spam", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
+export type ReportVerdict = "harmful" | "clean" | "unsure";
+export type ReportAiReview = {
+  steps: { engine: "haiku" | "ember" | "spark"; model: string; verdict: ReportVerdict | "error"; reason: string }[];
+  final: ReportVerdict;
+  decided_by: "haiku+ember" | "spark" | "person";
+};
+
 export const reports = sqliteTable(
   "reports",
   {
@@ -708,6 +715,8 @@ export const reports = sqliteTable(
     created_at: createdAt(),
     reviewed_by: text("reviewed_by"),
     reviewed_at: text("reviewed_at"),
+    /** The AI review chain: Haiku, then Muse Ember, and Muse Spark when those two disagree. */
+    ai_review: json<ReportAiReview | null>("ai_review"),
   },
   (t) => [
     index("reports_target_idx").on(t.community_id, t.target_user_id, t.created_at),
@@ -878,6 +887,8 @@ export const icebreakers = sqliteTable(
     options: json<string[]>("options").notNull().default([]),
     /** Null while the question is only scheduled for a later day. */
     posted_at: text("posted_at"),
+    /** When the host posted its roundup of the answers (or decided there was nothing to round up). */
+    roundup_at: text("roundup_at"),
     created_at: createdAt(),
   },
   (t) => [uniqueIndex("icebreakers_one_per_day").on(t.community_id, t.day)],

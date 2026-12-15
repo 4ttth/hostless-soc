@@ -31,6 +31,7 @@ export const ACTIONS: Record<string, ActionMeta> = {
   create_poll: { label: "Opened a poll", icon: Vote, mood: "planning" },
   start_planning: { label: "Started planning a meetup", icon: CalendarPlus, mood: "planning" },
   propose_event: { label: "Proposed a meetup", icon: CalendarPlus, mood: "planning" },
+  set_aside_idea: { label: "Set aside an idea", icon: CalendarX, mood: "planning" },
   confirm_event: { label: "Confirmed a meetup", icon: CalendarCheck, mood: "planning" },
   cancel_event: { label: "Called off a meetup", icon: CalendarX, mood: "planning" },
   send_reminder: { label: "Sent a reminder", icon: BellRing, mood: "planning" },

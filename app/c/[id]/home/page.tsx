@@ -22,7 +22,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
     .sort((a, b) => Number(b.active) - Number(a.active));
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-10 sm:px-8">
+    <main className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-10 sm:px-8">
       <div className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
         <section className="flex flex-col items-center gap-2 text-center" aria-labelledby="energy">
           <LivingOrb communityId={id} state={h.state} motes={motes} label={`${g.community.name} is ${h.label.toLowerCase()}`} names={Object.fromEntries(g.members.map((m) => [m.id, m.name]))} viewerId={g.userId} />

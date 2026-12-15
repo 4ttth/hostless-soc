@@ -5,7 +5,7 @@ import { runEventLifecycle } from "@/lib/events/lifecycle";
 import { runSafetyPass, type SafetyPassResult } from "@/lib/safety/classify";
 import { AiPausedError, canSpend, detectLoop, pauseCommunity, setGlobalKill } from "@/lib/ai/budget";
 import { withAiScope } from "@/lib/ai/scope";
-import { linkPromotionsToEvent, pendingPromotions } from "@/lib/plans/data";
+import { linkPromotionsToEvent, pendingPromotions, setAsidePromotions } from "@/lib/plans/data";
 import { reviewPendingRequests } from "@/lib/groups/review";
 import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { agent_actions, agent_runs, communities, community_memory, messages, nowIso, safety_flags } from "@/db/schema";
@@ -270,8 +270,11 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
       return await finish({ communityId, outcome: "rate_limited", detail: "loop detected" });
     }
 
+    // A member's own "@Host" comes first. A promoted idea waits for the next turn, so it can't turn
+    // this one into a planning turn and leave the question unanswered.
+    const memberAsked = signals.hostMentioned;
     // F5: members reached quorum on a plan idea: the host should propose it now.
-    const promotions = await pendingPromotions(communityId);
+    const promotions = memberAsked ? [] : await pendingPromotions(communityId);
     if (promotions.length) {
       signals.eventRequested = true;
       signals.hostMentioned = true;
@@ -416,17 +419,18 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
 
       const call = res.toolCalls[0];
       if (!call) {
-        const mustAnswer = signals.hostMentioned && !promotions.length;
-        if (mustAnswer && attempt === 0) {
+        const planning = promotions.length > 0 && !activeEvent;
+        if (attempt === 0 && (memberAsked || planning)) {
           // F8: an @Host question always gets an answer. The text without a tool is the model's own
           // note (often "already answered…"), never posted: ask once more for a real reply.
-          conversation.push(
-            { role: "assistant", content: res.content ?? "", raw: res.raw },
-            { role: "user", content: "A member called you with @Host and is still waiting. Answer them now with a tool (post_message, or start_planning for a meetup request)." },
-          );
+          const nudge = memberAsked
+            ? "A member called you with @Host and is still waiting. Answer them now with a tool (post_message, or start_planning for a meetup request)."
+            : "Members reached quorum on this idea. Propose it now with propose_event. If it is not a safe, public activity you can plan, reply with no tool call.";
+          conversation.push({ role: "assistant", content: res.content ?? "", raw: res.raw }, { role: "user", content: nudge });
           continue;
         }
-        if (mustAnswer) await mentionFallback(communityId, runId);
+        if (memberAsked) await mentionFallback(communityId, runId);
+        else if (planning) await setAsideIdeas(communityId, runId, promotions);
         return await finish({ communityId, outcome: "no_action", detail: res.content?.slice(0, 200) ?? undefined });
       }
 
@@ -466,7 +470,7 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
         { role: "tool", toolCallId: call.id, content: JSON.stringify({ rejected: outcome.error }) },
       );
     }
-    if (signals.hostMentioned && !promotions.length) await mentionFallback(communityId, runId);
+    if (memberAsked) await mentionFallback(communityId, runId);
     return await finish({ communityId, outcome: "no_action", detail: "tool calls rejected" });
   } catch (err) {
     if (err instanceof AiPausedError) return await finish({ communityId, outcome: "rate_limited", detail: err.message });
@@ -538,6 +542,20 @@ async function mentionFallback(communityId: string, runId: string) {
   const body = "I saw your message! I couldn't work that one out just now. Could you say it another way, or give me a bit more detail?";
   const msg = await insertMessage({ community_id: communityId, sender_type: "host", sender_id: null, body });
   await insertAction({ run_id: runId, community_id: communityId, tool: "post_message", reason: "Someone asked the host directly, so it always answers.", status: "executed", args: {}, result: { message_id: msg.id, fallback: true } });
+}
+
+/** The host was given a promoted idea twice and wouldn't propose it: close it, on the record. */
+async function setAsideIdeas(communityId: string, runId: string, ideas: { id: string; title: string }[]) {
+  await setAsidePromotions(communityId, ideas.map((i) => i.id));
+  await insertAction({
+    run_id: runId,
+    community_id: communityId,
+    tool: "set_aside_idea",
+    reason: `Members picked ${ideas.map((i) => `"${i.title}"`).join(", ")}, but it isn't a safe public meetup the host can plan, so it set it aside.`,
+    status: "executed",
+    args: { suggestion_ids: ideas.map((i) => i.id) },
+    result: null,
+  });
 }
 
 /** When a finished event ended: its end time, else start + usual length; a cancelled one at its poll deadline. */

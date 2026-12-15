@@ -7,9 +7,9 @@ import { publishDueSuggestions } from "../../lib/plans/anonymous";
 import { pauseCommunity, resumeCommunity } from "../../lib/ai/budget";
 import { manilaDay } from "../../lib/ai/budget-core";
 import { getDb } from "../../lib/db";
-import { manilaWeekStart } from "../../lib/time";
+import { manilaAt, manilaWeekStart } from "../../lib/time";
 import { setRsvp } from "../../lib/data/rsvp";
-import { answer } from "../../lib/icebreakers/data";
+import { answer, postRoundups } from "../../lib/icebreakers/data";
 import { maintainPlans } from "../../lib/plans/data";
 
 export type Fixture = (args: Record<string, unknown>) => Promise<unknown>;
@@ -132,8 +132,24 @@ export const FIXTURES: Record<string, Fixture> = {
   /** F7: today's question. */
   icebreaker: async ({ groupId }) => {
     const db = await getDb();
-    await db.insert(icebreakers).values({ community_id: String(groupId), day: manilaDay(), prompt: "What song is stuck in your head lately?", kind: "text", posted_at: new Date().toISOString() }).onConflictDoNothing();
+    const [q] = await db
+      .insert(icebreakers)
+      .values({ community_id: String(groupId), day: manilaDay(), prompt: "What song is stuck in your head lately?", kind: "text", posted_at: new Date().toISOString() })
+      .onConflictDoUpdate({ target: [icebreakers.community_id, icebreakers.day], set: { prompt: "What song is stuck in your head lately?", kind: "text", options: [], posted_at: new Date().toISOString(), roundup_at: null } })
+      .returning({ id: icebreakers.id });
+    // Answering hides the card, so every test starts with nobody having answered.
+    await db.delete(icebreaker_answers).where(eq(icebreaker_answers.icebreaker_id, q.id));
     return { ok: true };
+  },
+  /** The host's roundup of today's answers, as if it were midday and the question had been up since morning. */
+  roundup: async ({ groupId }) => {
+    const db = await getDb();
+    const noon = manilaAt(Date.now(), 12);
+    await db
+      .update(icebreakers)
+      .set({ posted_at: new Date(noon - 7 * 3600_000).toISOString(), roundup_at: null })
+      .where(and(eq(icebreakers.community_id, String(groupId)), eq(icebreakers.day, manilaDay())));
+    return { posted: await postRoundups(noon) };
   },
   /** Private suggestions: skip the random wait and post what's due now. */
   publishSuggestions: async () => ({ posted: await publishDueSuggestions(Date.now() + 3600_000) }),

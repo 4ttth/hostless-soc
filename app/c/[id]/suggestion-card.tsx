@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Lightbulb, X } from "lucide-react";
+import { Check, Lightbulb, Sparkles, X } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 import { respondToSuggestion, undoSuggestionResponse } from "@/app/actions/plans";
@@ -61,12 +61,17 @@ export function SuggestionCard({ s, viewer, compact = false }: { s: SuggestionDa
   const open = s.status === "open";
 
   return (
-    <article className={cn("rounded-2xl border bg-card p-4", chatIdea ? "border-l-2 border-border border-l-primary" : "border-border", compact && "mt-2")}>
-      {s.source !== "planner" && (
-        <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-primary-ink uppercase">
-          <Lightbulb className="size-3.5" aria-hidden /> {chatIdea ? "Idea spotted" : "Suggested privately"}
+    // A chat idea wears the same card as "Idea spotted" in chat: a light green border on every side.
+    <article className={cn("rounded-2xl border bg-card p-4", chatIdea ? "border-host/30" : "border-border", compact && "mt-2")}>
+      {chatIdea ? (
+        <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-host-ink">
+          <Sparkles className="size-4" strokeWidth={1.75} aria-hidden /> Idea spotted
         </p>
-      )}
+      ) : s.source === "member" ? (
+        <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-primary-ink uppercase">
+          <Lightbulb className="size-3.5" aria-hidden /> Suggested privately
+        </p>
+      ) : null}
       <h3 className="font-semibold">{s.title}</h3>
       {s.day_label && <p className="text-sm text-muted-foreground">{s.day_label}</p>}
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -76,10 +81,10 @@ export function SuggestionCard({ s, viewer, compact = false }: { s: SuggestionDa
       {s.status === "dismissed" && <p className="mt-3 text-sm text-muted-foreground">Not this time.</p>}
       {open && (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button variant="outline" size="sm" disabled={pending} aria-pressed={state.mine === "out"} onClick={() => act("out")}>
+          <Button variant="outline" size="sm" disabled={pending} aria-pressed={state.mine === "out"} onClick={() => act("out")} className={cn(chatIdea && "rounded-full")}>
             <X className="size-4" aria-hidden /> {chatIdea ? "Not now" : "Not for me"}
           </Button>
-          <Button size="sm" disabled={pending} aria-pressed={state.mine === "in"} onClick={() => act("in")}>
+          <Button size="sm" disabled={pending} aria-pressed={state.mine === "in"} onClick={() => act("in")} className={cn(chatIdea && "rounded-full")}>
             <Check className="size-4" aria-hidden /> {chatIdea ? "Yes, plan it" : "I'm in"}
           </Button>
         </div>

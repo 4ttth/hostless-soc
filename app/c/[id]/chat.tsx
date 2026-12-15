@@ -2,6 +2,7 @@
 
 import { TIME_ZONE } from "@/lib/time";
 import { Camera, Ellipsis, ShieldAlert, ShieldX, SendHorizontal, Sparkles } from "lucide-react";
+import { otherAppMention } from "@/lib/safety/heuristics";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HostOrb } from "@/components/orb";
 import { fetchMessages, fetchProfiles, sendMessage } from "@/app/actions/chat";
@@ -250,7 +251,7 @@ export function Chat({
 
   return (
     <section aria-label="Group chat" className="relative flex min-w-0 flex-1 flex-col">
-      <div className="flex-1 overflow-y-auto px-4 pt-6 pb-4 sm:px-8">
+      <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 pt-6 pb-4 sm:px-8">
         <div className="mx-auto w-full max-w-[680px]">
           {intro}
           <ol className="flex flex-col gap-5">
@@ -445,6 +446,8 @@ function MessageItem({
   const name = sender?.name ?? "Member";
   const removed = message.status === "removed";
   const held = message.status === "held";
+  // Other social apps aren't held, but the people reading get a warning (the sender doesn't).
+  const otherApp = !mine && !removed && !held ? otherAppMention(message.body) : null;
 
   const canAct = !mine && !removed && !!message.sender_id;
   const openActions = () => canAct && onActions({ messageId: message.id, senderId: message.sender_id!, senderName: name });
@@ -497,6 +500,12 @@ function MessageItem({
           ) : (
             <p className={`mt-0.5 whitespace-pre-wrap break-words ${held ? "text-ink-2" : ""}`}>
               <MessageText body={message.body} members={mentionList} viewerId={viewerId} />
+            </p>
+          )}
+          {otherApp && (
+            <p role="note" className="mt-1 flex items-start gap-1.5 text-xs text-guard-ink">
+              <ShieldAlert className="mt-px size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+              Heads up: {name} might be asking you to move to {otherApp}. Be wary of taking chats off Hostless.
             </p>
           )}
           {message.photo_id && !removed && <PhotoCard photoId={message.photo_id} />}

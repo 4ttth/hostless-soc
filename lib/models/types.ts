@@ -63,6 +63,8 @@ export type JsonOptions = {
   schema: Record<string, unknown>;
   maxTokens?: number;
   reasoningEffort?: ReasoningEffort;
+  /** Meta model id for this one call (e.g. "muse-spark-1.3"); defaults to META_TEXT_MODEL. */
+  model?: string;
 };
 
 export type WebJsonOptions = {

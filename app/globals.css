@@ -166,6 +166,27 @@ body {
   overflow-x: clip;
 }
 
+/* App screens (the group shell) fill the window exactly and scroll inside their own panes, so the
+   page itself never pans or rubber-bands around the chat, on desktop or on a phone. Pinch-zoom
+   still works. */
+html:has(.app-shell),
+html:has(.app-shell) body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* iOS zooms the page into any focused field under 16px and leaves it zoomed, which is what lets the
+   page drift sideways. 16px on touch screens stops that without turning off pinch-zoom.
+   Unlayered, so it wins over the text-size utilities on the fields. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
 body {
   background: var(--ground);
   color: var(--ink);

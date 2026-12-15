@@ -1,6 +1,7 @@
 // Pure F5/F6 rules (unit-tested in core.test.ts).
 
 import { SUGGESTION_LIMITS } from "@/constants/suggestions";
+import { movesToMessenger, otherAppMention } from "@/lib/safety/heuristics";
 import { INTERESTS } from "@/lib/taxonomy";
 
 export const PLAN_QUORUM = 3;
@@ -75,6 +76,8 @@ export function detectIdea(body: string): string | null {
   const text = body.trim();
   if (text.length < 12 || text.length > 300) return null;
   if (!IDEA_PATTERNS.some((p) => p.test(text))) return null;
+  // "Tara lipat tayo ng Messenger" is a move to another app, not an activity to plan.
+  if (movesToMessenger(text) || otherAppMention(text)) return null;
   const cleaned = text
     .replace(/@\w+/g, "")
     .replace(/^(hey|hi|guys|uy)[,!\s]+/i, "")

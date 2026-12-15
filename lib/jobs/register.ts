@@ -8,7 +8,7 @@ import { drainOutbox } from "@/lib/notify/outbox";
 import { assignCodes } from "@/lib/checkin/data";
 import { maintainPlans, runWeeklyPlanner } from "@/lib/plans/data";
 import { publishDueSuggestions } from "@/lib/plans/anonymous";
-import { postDailyQuestions } from "@/lib/icebreakers/data";
+import { postDailyQuestions, postRoundups } from "@/lib/icebreakers/data";
 import { buildWeeklyWraps, refreshEnergy } from "@/lib/energy/data";
 import { registerScheduled } from "./run";
 
@@ -18,6 +18,6 @@ registerScheduled("checkin", () => assignCodes());
 registerScheduled("weekly_planner", () => runWeeklyPlanner());
 registerScheduled("plan_maintenance", () => maintainPlans());
 registerScheduled("suggestions", () => publishDueSuggestions());
-registerScheduled("icebreaker_post", () => postDailyQuestions());
+registerScheduled("icebreaker_post", async () => (await postDailyQuestions()) + (await postRoundups()));
 registerScheduled("energy", () => refreshEnergy());
 registerScheduled("weekly_wrap", () => buildWeeklyWraps());

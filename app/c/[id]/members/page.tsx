@@ -19,7 +19,7 @@ export default async function MembersPage({ params }: { params: Promise<{ id: st
   const humans = g.members.filter((m) => !m.isPersona).length;
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-10 sm:px-8">
+    <main className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-10 sm:px-8">
       <div className="mx-auto flex w-full max-w-[680px] flex-col gap-3">
         <SectionLabel>
           Members · <span className="tabular">{g.members.length}</span>

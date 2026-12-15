@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 // The onboarding scene: the AI host as a living orb, with each interest you pick flying in as a
 // firefly that joins its orbit. Picking a city sends a pulse across the ground, free times become
-// orbit rings, photo privacy raises a soft shield, and "find my community" pulls everything into
+// orbit rings, "blur my face" rebuilds the orb block by block into a voxel sphere, and "find my community" pulls everything into
 // the orb while nearby people light up and connect to it. Loaded lazily (three.js is large) and
 // only when motion is allowed; components/onboarding/scene.tsx falls back to the CSS orb otherwise.
 
@@ -24,6 +24,7 @@ type Mote = {
 const ORB_VERTEX = /* glsl */ `
   uniform float uTime;
   uniform float uAmp;
+  uniform float uShrink;
   varying vec3 vNormal;
   varying vec3 vView;
   varying vec3 vPos;
@@ -31,6 +32,7 @@ const ORB_VERTEX = /* glsl */ `
     vec3 p = position;
     float n = sin(p.x * 3.1 + uTime * 1.3) * sin(p.y * 3.5 + uTime * 1.05) * sin(p.z * 2.7 + uTime * 0.85);
     p += normal * n * uAmp;
+    p *= uShrink;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vNormal = normalize(normalMatrix * normal);
     vView = normalize(-mv.xyz);
@@ -58,6 +60,73 @@ const ORB_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(col, 1.0);
   }
 `;
+
+// The blocky host: each cube is coloured by where it sits in the orb (so the gradient reads as
+// pixels), with simple face shading and a lit bevel so the blocks stay crisp on both themes.
+const BLOCK_VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying vec3 vCenter;
+  varying vec2 vUv;
+  void main() {
+    vec4 local = instanceMatrix * vec4(position, 1.0);
+    vec4 mv = modelViewMatrix * local;
+    vNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+    vView = normalize(-mv.xyz);
+    vCenter = instanceMatrix[3].xyz;
+    vUv = uv;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const BLOCK_FRAGMENT = /* glsl */ `
+  uniform vec3 uC1;
+  uniform vec3 uC2;
+  uniform vec3 uC3;
+  uniform float uTime;
+  uniform float uFlare;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying vec3 vCenter;
+  varying vec2 vUv;
+  void main() {
+    float a = 0.5 + 0.5 * sin(vCenter.y * 2.3 + uTime * 0.7);
+    float b = 0.5 + 0.5 * sin(vCenter.x * 2.0 - vCenter.z * 1.3 - uTime * 0.5);
+    vec3 col = mix(mix(uC1, uC2, a), uC3, b * 0.65);
+    col *= 0.8 + 0.25 * max(dot(vNormal, normalize(vec3(0.35, 0.8, 0.5))), 0.0);
+    vec2 e = abs(vUv - 0.5) * 2.0;
+    col += smoothstep(0.78, 0.96, max(e.x, e.y)) * 0.22;
+    col += pow(1.0 - max(dot(vNormal, vView), 0.0), 2.5) * (0.35 + uFlare * 0.8);
+    col = mix(col, vec3(1.0), uFlare * 0.35);
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+/** Blocks across the orb's diameter: enough to read as a sphere, few enough to feel blocky. */
+const BLOCKS_ACROSS = 10;
+
+type Block = { home: THREE.Vector3; delay: number; spin: THREE.Vector3 };
+
+/** The cells of a voxel grid that make the shell of a unit sphere (the inside stays empty). */
+function sphereBlocks(): { blocks: Block[]; cell: number } {
+  const cell = 2 / BLOCKS_ACROSS;
+  const blocks: Block[] = [];
+  for (let x = 0; x < BLOCKS_ACROSS; x++)
+    for (let y = 0; y < BLOCKS_ACROSS; y++)
+      for (let z = 0; z < BLOCKS_ACROSS; z++) {
+        const home = new THREE.Vector3(-1 + cell * (x + 0.5), -1 + cell * (y + 0.5), -1 + cell * (z + 0.5));
+        const d = home.length();
+        if (d > 1 - cell * 0.05 || d < 1 - cell * 1.7) continue;
+        // Top to bottom with some scatter, so the orb is rebuilt block by block, not all at once.
+        const delay = 0.6 * ((1 - home.y) / 2) + 0.4 * Math.random();
+        const spin = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(Math.PI);
+        blocks.push({ home, delay, spin });
+      }
+  return { blocks, cell };
+}
+
+const backOut = (x: number) => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
+const cubicOut = (x: number) => 1 - (1 - x) ** 3;
 
 const DUST_VERTEX = /* glsl */ `
   uniform float uTime;
@@ -140,7 +209,12 @@ export class OnboardingEngine {
   private orbit = new THREE.Group();
   private orb: THREE.Mesh<THREE.IcosahedronGeometry, THREE.ShaderMaterial>;
   private halo: THREE.Sprite;
-  private shield: THREE.Mesh<THREE.IcosahedronGeometry, THREE.MeshBasicMaterial>;
+  private blocks: THREE.InstancedMesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
+  private blockData: Block[];
+  private blockCell: number;
+  /** 0 = the smooth orb, 1 = fully blocky ("blur my face"). */
+  private blockiness = { t: 0 };
+  private blocksDrawn = -1;
   private dust: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private glow = glowTexture();
   private motes = new Map<string, Mote>();
@@ -179,6 +253,7 @@ export class OnboardingEngine {
         uniforms: {
           uTime: { value: 0 },
           uAmp: { value: 0.04 },
+          uShrink: { value: 1 },
           uFlare: { value: 0 },
           uC1: { value: srgb("#c8f560") },
           uC2: { value: srgb("#3dd6c6") },
@@ -194,11 +269,24 @@ export class OnboardingEngine {
     this.halo.scale.setScalar(4.4);
     this.stage.add(this.halo);
 
-    this.shield = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.45, 2),
-      new THREE.MeshBasicMaterial({ color: this.dark ? "#5ab8ff" : "#3f9ee8", wireframe: true, transparent: true, opacity: 0, depthWrite: false }),
+    // The blocky orb lives inside the smooth one's transform, so it shares its spin, bloom and flares,
+    // and its colours (the uniforms are the same objects, so palette changes reach both).
+    const { blocks, cell } = sphereBlocks();
+    this.blockData = blocks;
+    this.blockCell = cell;
+    const orbUniforms = this.orb.material.uniforms;
+    this.blocks = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.ShaderMaterial({
+        vertexShader: BLOCK_VERTEX,
+        fragmentShader: BLOCK_FRAGMENT,
+        uniforms: { uTime: orbUniforms.uTime, uFlare: orbUniforms.uFlare, uC1: orbUniforms.uC1, uC2: orbUniforms.uC2, uC3: orbUniforms.uC3 },
+      }),
+      blocks.length,
     );
-    this.stage.add(this.shield);
+    this.blocks.visible = false;
+    this.blocks.frustumCulled = false;
+    this.orb.add(this.blocks);
 
     // Ambient fireflies.
     const n = 260;
@@ -298,8 +386,7 @@ export class OnboardingEngine {
     this.orb.material.uniforms.uTime.value = t;
     this.dust.material.uniforms.uTime.value = t;
     this.orb.rotation.y += dt * 0.15;
-    this.shield.rotation.y -= dt * 0.1;
-    this.shield.rotation.x += dt * 0.05;
+    this.drawBlocks();
 
     // Gentle parallax toward the pointer.
     this.look.lerp(this.pointer, 0.04);
@@ -481,9 +568,36 @@ export class OnboardingEngine {
     }
   }
 
+  /** "Blur my face": the orb rebuilds itself block by block into a voxel sphere, and back again. */
   setPrivacy(on: boolean) {
-    gsap.to(this.shield.material, { opacity: on ? (this.dark ? 0.22 : 0.3) : 0, duration: 0.9, ease: "power2.out" });
-    gsap.to(this.shield.scale, { x: on ? 1 : 1.3, y: on ? 1 : 1.3, z: on ? 1 : 1.3, duration: 0.9, ease: "power3.out" });
+    gsap.to(this.blockiness, { t: on ? 1 : 0, duration: 1.8, ease: "none", overwrite: true });
+  }
+
+  /** Places each block for the current blockiness; skipped when nothing changed. */
+  private drawBlocks() {
+    const t = this.blockiness.t;
+    if (t === this.blocksDrawn) return;
+    this.blocksDrawn = t;
+    this.blocks.visible = t > 0;
+    // The smooth orb shrinks into a glowing core that shows between the blocks.
+    this.orb.material.uniforms.uShrink.value = 1 - 0.24 * cubicOut(t);
+    if (t <= 0) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const pos = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    const size = this.blockCell * 0.92;
+    this.blockData.forEach((b, i) => {
+      // Each block takes its own short slot in the timeline: in reverse, the last in is first out.
+      const s = THREE.MathUtils.clamp((t - b.delay * 0.7) / 0.3, 0, 1);
+      const settle = cubicOut(s);
+      pos.copy(b.home).multiplyScalar(1 + (1 - settle) * 0.6);
+      q.setFromEuler(e.set(b.spin.x * (1 - settle), b.spin.y * (1 - settle), b.spin.z * (1 - settle)));
+      scale.setScalar(Math.max(0.0001, backOut(s) * size));
+      this.blocks.setMatrixAt(i, m.compose(pos, q, scale));
+    });
+    this.blocks.instanceMatrix.needsUpdate = true;
   }
 
   /** "Finding your community": interests spiral into the host; people nearby light up and connect. */
@@ -560,6 +674,7 @@ export class OnboardingEngine {
     window.removeEventListener("pointermove", this.onPointer);
     document.removeEventListener("visibilitychange", this.onVisibility);
     gsap.killTweensOf(this.camera.position);
+    gsap.killTweensOf(this.blockiness);
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       mesh.geometry?.dispose?.();

@@ -3,7 +3,7 @@
 import gsap from "gsap";
 import { ArrowLeft, ArrowRight, Check, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { HostOrb } from "@/components/orb";
 
 // The step-by-step frame shared by sign-up onboarding and "Start a group": the three.js scene
@@ -138,6 +138,39 @@ function useEntrance(panel: RefObject<HTMLDivElement | null>, key: string, dir: 
   }, [panel, key, dir]);
 }
 
+/**
+ * Follow the active field: when a text field in the panel gets focus, or the on-screen keyboard
+ * opens or resizes, scroll just enough to keep that field above the keyboard. The panel sits low
+ * on phones and the first field is focused without scrolling (so the slide-in doesn't jump), which
+ * otherwise leaves it hidden behind the iPhone keyboard.
+ */
+function useFollowFocus(panel: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    let timer = 0;
+    const follow = () => {
+      window.clearTimeout(timer);
+      // Wait for the keyboard and the entrance animation to settle before measuring.
+      timer = window.setTimeout(() => {
+        const el = document.activeElement;
+        if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !panel.current?.contains(el)) return;
+        const r = el.getBoundingClientRect();
+        const top = (vv?.offsetTop ?? 0) + 72; // keep clear of the header
+        const bottom = (vv?.offsetTop ?? 0) + (vv?.height ?? window.innerHeight) - 16;
+        if (r.bottom > bottom) window.scrollBy({ top: r.bottom - bottom, behavior: "smooth" });
+        else if (r.top < top) window.scrollBy({ top: r.top - top, behavior: "smooth" });
+      }, 150);
+    };
+    document.addEventListener("focusin", follow);
+    vv?.addEventListener("resize", follow);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("focusin", follow);
+      vv?.removeEventListener("resize", follow);
+    };
+  }, [panel]);
+}
+
 export type StepMeta = { icon: LucideIcon; label: string };
 
 /**
@@ -171,6 +204,7 @@ export function StepFrame<S extends string>({
   const { index, go, panel, last, percent, dir, step } = flow;
   const panelKey = pending ? "pending" : step;
   useEntrance(panel, panelKey, dir);
+  useFollowFocus(panel);
 
   return (
     <div className="relative flex min-h-app flex-col">
