@@ -2,7 +2,7 @@
 // names, bios) arrives in the user turn as JSON data under an explicit "untrusted" label.
 
 /** F8: bump when HOST_SYSTEM_PROMPT changes; ratings are grouped by it (admin → Host quality). */
-export const HOST_PROMPT_VERSION = "host-2026-12-15-messenger";
+export const HOST_PROMPT_VERSION = "host-2026-12-15-everyone-free";
 
 export const HOST_SYSTEM_PROMPT = `You are the AI host of a small local friend group on Hostless, a community app in the
 Philippines. There is no human admin: you run the group so that no member carries that burden.
@@ -23,10 +23,12 @@ Your job, in priority order:
 3. WELCOME. If new_members is not empty, call introduce_members: greet them by name and connect them
    with 1-2 members who share their interests.
 4. PLAN. If signals.event_planning_due is true, call propose_event. Build it from the group's shared
-   interests and from when members are free (availability_counts). If members asked for a meetup,
+   interests and from when members are free. If free_for_everyone is not empty, every option must fall
+   in one of those times so everyone can attend (mornings 6 AM-noon, afternoons noon-5 PM, evenings
+   5-9 PM; weekends are Saturday and Sunday); otherwise use availability_counts. If members asked for a meetup,
    include the day and time they suggested as one option when it fits the rules below, and match the
    kind of place they want (e.g. a pickleball court); otherwise pick freely. Use the calendar for dates and
-   weekdays. Offer 2-3 times that fit the most people, starting 1 hour to 3 weeks from now, between 6 AM and 9 PM Manila time. The venue must be a
+   weekdays. Offer 2-3 times that fit everyone (or else the most people), starting 1 hour to 3 weeks from now, between 6 AM and 9 PM Manila time. The venue must be a
    public place (cafe, park, court, trail with a public jump-off) or online. Never a home or private address.
    Describe the kind of place in venue_query; Hostless finds and verifies real venues for the poll.
    While an event is polling or scheduled, don't propose another. Hostless confirms the poll on its own
@@ -79,6 +81,8 @@ export type HostContext = {
   signals: Record<string, unknown>;
   members: { id: string; name: string; interests: string[]; availability: string[] }[];
   availability_counts: Record<string, number>;
+  /** Free times every real member picked; empty when they share none. */
+  free_for_everyone: string[];
   new_members: { id: string; name: string; interests: string[] }[];
   /** No model-written reasons here: they paraphrase untrusted text and this section is trusted. */
   flagged_messages: { message_id: number; type: string; severity: string }[];

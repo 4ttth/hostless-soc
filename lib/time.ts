@@ -91,3 +91,10 @@ export function namesPhrase(names: string[], total = names.length, shown = 2): s
   if (others <= 0) return first.length === 1 ? first[0] : `${first.slice(0, -1).join(", ")} and ${first.at(-1)}`;
   return `${first.join(", ")} and ${others} ${others === 1 ? "other" : "others"}`;
 }
+
+/** Which onboarding free-time tile a Manila time falls in: mornings until noon, afternoons until 5 PM. */
+export function slotAt(t: number): `${"weekday" | "weekend"}_${"mornings" | "afternoons" | "evenings"}` {
+  const day = manilaWeekday(t);
+  const hour = manilaHour(t);
+  return `${day === 0 || day === 6 ? "weekend" : "weekday"}_${hour < 12 ? "mornings" : hour < 17 ? "afternoons" : "evenings"}`;
+}

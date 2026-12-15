@@ -1,17 +1,16 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import { app_config, communities, community_memory, event_rsvps, events, memberships, nowIso, plan_suggestions } from "@/db/schema";
+import { app_config, communities, community_memory, event_rsvps, events, memberships, nowIso } from "@/db/schema";
 import { raiseCap } from "@/lib/ai/budget";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { ensurePersonas } from "@/lib/personas/ensure";
-import { manilaWeekStart } from "@/lib/time";
 import { saturdayAt2 } from "./dates";
 
 // Mindcraft: the one shared group every "Try the demo" account joins after onboarding, so a room of
 // up to ~70 people can watch the same AI host at once. It has three simulated members (English,
-// Taglish and Tagalog), a calendar already in motion (a past meetup, one coming up, two Week ahead
-// ideas) and a budget sized for a crowd. Its id lives in app_config; "Reset Mindcraft" (admin)
+// Taglish and Tagalog), last week's meetup, no plans yet (the host proposes one at a time everyone is
+// free) and a budget sized for a crowd. Its id lives in app_config; "Reset Mindcraft" (admin)
 // starts a fresh one and keeps the old one, renamed, so nothing is deleted.
 
 const HUB_KEY = "demo_hub";
@@ -145,14 +144,13 @@ async function createHub(): Promise<string> {
 }
 
 /**
- * A calendar already in motion, so the demo shows every stage: a meetup that happened last week,
- * one confirmed for Saturday with the simulated members going, and this week's ideas in Week ahead.
- * From here the host's usual engine takes over (reminder, check-in code, next-day card).
+ * Last week's meetup only, so the group has a history. Nothing upcoming and no Week ahead ideas:
+ * once the room has had a few minutes to join (the demo cadence in lib/agent/signals), the host
+ * proposes the next meetup itself, at times every real member picked as free.
  */
 async function seedCalendar(communityId: string, members: string[], now: number) {
   const db = await getDb();
   const lastSat = saturdayAt2(now, -1);
-  const nextSat = saturdayAt2(now, 0);
   const iso = (t: number) => new Date(t).toISOString();
   const HOURS_3 = 3 * 3600_000;
 
@@ -173,29 +171,10 @@ async function seedCalendar(communityId: string, members: string[], now: number)
       followup_sent_at: iso(lastSat + HOURS_3 + 3600_000),
     })
     .returning({ id: events.id });
-  const [next] = await db
-    .insert(events)
-    .values({
-      community_id: communityId,
-      title: "Saturday coding study session",
-      description: "Bring a laptop and whatever you're learning. Pair up, ask questions, ship one small thing.",
-      venue_name: VENUE.name,
-      venue_address: VENUE.address,
-      venue_type: "public",
-      starts_at: iso(nextSat),
-      ends_at: iso(nextSat + HOURS_3),
-      status: "scheduled",
-      capacity: 30,
-    })
-    .returning({ id: events.id });
-  const going = (eventId: string) => members.map((user_id) => ({ event_id: eventId, user_id, status: "going" as const }));
-  await db.insert(event_rsvps).values([...going(past.id), ...going(next.id)]).onConflictDoNothing();
-
-  const week = iso(manilaWeekStart(now));
-  await db.insert(plan_suggestions).values([
-    { community_id: communityId, week_start: week, title: "Python pair-programming night", day_label: "Wednesday evening", source: "planner" as const },
-    { community_id: communityId, week_start: week, title: "AI paper reading circle", day_label: "Sunday afternoon", source: "planner" as const },
-  ]);
+  await db
+    .insert(event_rsvps)
+    .values(members.map((user_id) => ({ event_id: past.id, user_id, status: "going" as const })))
+    .onConflictDoNothing();
 
   await insertMessage({
     community_id: communityId,
@@ -203,7 +182,6 @@ async function seedCalendar(communityId: string, members: string[], now: number)
     sender_id: null,
     body:
       "Welcome to Mindcraft! I'm your AI host. We're builders, coders and learners around Angeles. " +
-      "Our next meetup is already set, and this week's ideas are in Week ahead. Say hi and tell everyone what you're learning right now.",
+      "Say hi and tell everyone what you're learning right now. I'll plan our next meetup for a time everyone's free.",
   });
-  await insertMessage({ community_id: communityId, sender_type: "host", sender_id: null, body: "Coming up this Saturday:", event_id: next.id });
 }
