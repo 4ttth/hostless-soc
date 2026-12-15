@@ -9,12 +9,18 @@ import { currentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function Landing() {
+export default async function Landing({ searchParams }: PageProps<"/">) {
   // Signed in already: skip the pitch (/home sends anyone mid-onboarding on to /onboarding).
   if (await currentUser()) redirect("/home");
   const demo = await demoModeOn();
+  const { deleted } = await searchParams;
   return (
     <main className="flex flex-1 flex-col">
+      {deleted === "1" && (
+        <p role="status" className="mx-5 mt-4 rounded-xl border border-seam bg-raised px-4 py-3 text-sm sm:mx-10">
+          Your account and personal data have been deleted.
+        </p>
+      )}
       <header className="flex items-center justify-between px-5 py-5 sm:px-10">
         <p className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-tight">
           <HostOrb size={24} halo={false} still />
@@ -57,6 +63,10 @@ export default async function Landing() {
           <p className="mt-4 text-sm text-ink-3">The demo uses simulated members and seed data only. No real personal data.</p>
         )}
       </OrbShowcase>
+      <footer className="flex justify-center gap-4 px-5 py-6 text-sm text-ink-3">
+        <Link href="/terms" className="hover:text-ink">Terms and Conditions</Link>
+        <Link href="/privacy" className="hover:text-ink">Privacy Policy</Link>
+      </footer>
     </main>
   );
 }
