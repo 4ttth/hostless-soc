@@ -229,8 +229,17 @@ export function InterestSphere({
 
   // Search: finds listed interests by name, or adds your own.
   const q = typed.trim().toLowerCase();
-  const matches = q ? options.filter((o) => o.toLowerCase().includes(q) && !selected.includes(o)).slice(0, 6) : [];
-  const exact = options.some((o) => o.toLowerCase() === q);
+  // Best first: the exact name, then names starting with what you typed, then names containing it
+  // (typing "ai" must find "ai", not "painting").
+  const rank = (o: string) => (o.toLowerCase() === q ? 0 : o.toLowerCase().startsWith(q) ? 1 : 2);
+  const matches = q
+    ? options
+        .filter((o) => o.toLowerCase().includes(q) && !selected.includes(o))
+        .sort((a, b) => rank(a) - rank(b))
+        .slice(0, 6)
+    : [];
+  const exactTag = options.find((o) => o.toLowerCase() === q);
+  const exact = !!exactTag;
 
   async function addTyped() {
     if (!onAddCustom || !q || checking) return;
@@ -257,7 +266,9 @@ export function InterestSphere({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                if (matches[0] && (exact || !onAddCustom)) {
+                if (exactTag && selected.includes(exactTag)) {
+                  setTyped(""); // already one of your picks
+                } else if (matches[0] && (exact || !onAddCustom)) {
                   onToggle(matches[0], e.currentTarget.getBoundingClientRect());
                   setTyped("");
                 } else void addTyped();
