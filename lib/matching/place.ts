@@ -7,6 +7,7 @@ import { CITIES, type City, REGION_OF } from "@/lib/taxonomy";
 import { generateIdentity } from "./identity";
 import { maybeFinishForming } from "@/lib/groups/forming";
 import { joinHub } from "@/lib/demo/mindcraft";
+import { welcomeSoon } from "@/lib/agent/welcome";
 import { chooseCommunity, groupInterests, pickPersonas, withoutBlocked, type CandidatePersona } from "./score";
 
 export type Placement = {
@@ -87,6 +88,7 @@ async function joinExisting(
     sender_id: null,
     body: `${displayName} joined the group.`,
   });
+  await welcomeSoon(target);
   return target;
 }
 

@@ -4,12 +4,13 @@ import { dueJobs } from "./schedule";
 const at = (iso: string) => Date.parse(iso);
 
 describe("cron schedule", () => {
-  it("runs the outbox and job queue every minute", () => {
-    expect(dueJobs(at("2026-12-16T05:07:00Z"))).toEqual(["outbox", "jobs", "suggestions"]);
-  });
-  it("keeps the host heartbeat on even minutes", () => {
+  it("runs the outbox, job queue and host heartbeat every minute", () => {
+    expect(dueJobs(at("2026-12-16T05:07:00Z"))).toEqual(["outbox", "jobs", "suggestions", "host_heartbeat"]);
     expect(dueJobs(at("2026-12-16T05:08:00Z"))).toContain("host_heartbeat");
-    expect(dueJobs(at("2026-12-16T05:09:00Z"))).not.toContain("host_heartbeat");
+  });
+  it("keeps check-in codes on even minutes", () => {
+    expect(dueJobs(at("2026-12-16T05:08:00Z"))).toContain("checkin");
+    expect(dueJobs(at("2026-12-16T05:09:00Z"))).not.toContain("checkin");
   });
   it("runs the spend check every 5 minutes and the plan sweep every 10", () => {
     expect(dueJobs(at("2026-12-16T05:05:00Z"))).toContain("spend_check");

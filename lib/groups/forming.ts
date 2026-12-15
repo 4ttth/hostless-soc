@@ -8,6 +8,7 @@ import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { isEnabled } from "@/lib/flags";
 import { publishRefresh } from "@/lib/live/publish";
+import { welcomeSoon } from "@/lib/agent/welcome";
 import { jaccard } from "@/lib/matching/score";
 import { appUrl, enqueueEmail } from "@/lib/notify/outbox";
 
@@ -108,6 +109,7 @@ export async function acceptInvite(userId: string, code: string): Promise<string
   await insertMessage({ community_id: inv.community_id, sender_type: "system", sender_id: null, body: `${p?.name ?? "Someone"} joined with an invite.` });
   await track("invite_accepted", {}, { userId, communityId: inv.community_id });
   await maybeFinishForming(inv.community_id);
+  await welcomeSoon(inv.community_id);
   return inv.community_id;
 }
 
