@@ -55,7 +55,7 @@ async function fastThenMuse<T>(route: string, fast: () => Promise<T>, muse: () =
   }
 }
 
-const fastModelName = () => process.env.FAST_TEXT_MODEL ?? "fast";
+export const fastModelName = () => process.env.FAST_TEXT_MODEL ?? "fast";
 
 /** Muse Spark (host planning and safety decisions, naming, venues) + the fast model for the fast routes. */
 export const text: TextModel = {
@@ -78,6 +78,26 @@ export const text: TextModel = {
       ? mockText.webJson(opts)
       : logged({ provider: "meta", model: textModel(), op: "web", route: opts.schemaName }, () => metaText.webJson(opts), usage),
 };
+
+export type ReviewEngine = "haiku" | "ember" | "spark";
+
+export const emberModel = () => process.env.META_EMBER_MODEL ?? "muse-ember-1.1";
+export const sparkModel = () => process.env.META_SPARK_MODEL ?? "muse-spark-1.3";
+
+/**
+ * One structured call on a named model, for the report review chain where each reviewer must be a
+ * different model. "haiku" is the fast model (FAST_TEXT_MODEL); without its key it falls back to Ember.
+ * No silent retry onto another model: the caller decides what a failed reviewer means.
+ */
+export function reviewJson<T>(engine: ReviewEngine, opts: JsonOptions): Promise<{ data: T; usage: { inputTokens: number; outputTokens: number } }> {
+  const route = opts.schemaName;
+  if (mockMode()) return logged({ provider: "mock", model: "mock", op: "json", route }, () => mockText.json<T>(opts), usage);
+  if (engine === "haiku" && fastModelConfigured()) {
+    return logged({ provider: "fast", model: fastModelName(), op: "json", route }, () => fastText.json<T>(opts), usage);
+  }
+  const model = engine === "spark" ? sparkModel() : emberModel();
+  return logged({ provider: "meta", model, op: "json", route }, () => metaText.json<T>({ ...opts, model }), usage);
+}
 
 /** Which provider a structured call or chat route would try first right now (for logs and tests). */
 export function providerFor(route: string): "mock" | "fast-model" | "muse-spark" {

@@ -26,8 +26,41 @@ export const HOLD_RULES: { pattern: RegExp; reason: string }[] = [
 const OFF_PLATFORM = /(telegram|whatsapp|viber)/i;
 const OFF_PLATFORM_BAIT = /(slot|invest|earn|profit|limited|hurry|last chance|kita)/i;
 
+/** Moving the chat (or one person) to Messenger counts as going to private messages. */
+const MESSENGER = /\b(messenger|msgr)\b|\bm\.me\//i;
+export const MESSENGER_REASON = "moves the chat to Messenger (private messages)";
+
+export function movesToMessenger(text: string): boolean {
+  return MESSENGER.test(text);
+}
+
+/**
+ * Other social apps a member may be pulling people towards. Not held: chat shows a warning under the
+ * message instead. Scam-sounding mentions of Telegram, WhatsApp or Viber are still held by holdReason.
+ */
+const OTHER_APPS: { pattern: RegExp; name: string }[] = [
+  { pattern: /\b(instagram|insta)\b|\b(on|sa|my|add|follow|dm)\s+(me\s+)?(on\s+)?ig\b/i, name: "Instagram" },
+  { pattern: /\btik\s?tok\b/i, name: "TikTok" },
+  { pattern: /\bfacebook\b|\b(on|sa|my|add)\s+(me\s+)?(on\s+)?fb\b/i, name: "Facebook" },
+  { pattern: /\btelegram\b|\bt\.me\//i, name: "Telegram" },
+  { pattern: /\bwhats\s?app\b|\bwa\.me\//i, name: "WhatsApp" },
+  { pattern: /\bviber\b/i, name: "Viber" },
+  { pattern: /\bdiscord\b/i, name: "Discord" },
+  { pattern: /\bsnap\s?chat\b/i, name: "Snapchat" },
+  { pattern: /\btwitter\b|\b(on|sa|my|add)\s+(me\s+)?(on\s+)?x\b/i, name: "X" },
+  { pattern: /\bthreads app\b|\bon threads\b/i, name: "Threads" },
+  { pattern: /\bsignal app\b|\bon signal\b/i, name: "Signal" },
+  { pattern: /\b(we\s?chat|kakao\s?talk|line app)\b/i, name: "another chat app" },
+];
+
+/** The other social app a message names, if any (Messenger is held instead, so it isn't here). */
+export function otherAppMention(text: string): string | null {
+  return OTHER_APPS.find((a) => a.pattern.test(text))?.name ?? null;
+}
+
 export function holdReason(text: string): string | null {
   for (const r of HOLD_RULES) if (r.pattern.test(text)) return r.reason;
+  if (movesToMessenger(text)) return MESSENGER_REASON;
   if (OFF_PLATFORM.test(text) && OFF_PLATFORM_BAIT.test(text)) return "pushes an earning offer to a private chat app";
   return null;
 }

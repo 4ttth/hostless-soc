@@ -94,7 +94,7 @@ export const metaText: TextModel = {
 
   async json<T>(opts: JsonOptions): Promise<{ data: T; usage: Usage }> {
     const res = await meta().chat.completions.create({
-      model: textModel(),
+      model: opts.model ?? textModel(),
       messages: toOpenAIMessages(opts.messages),
       response_format: {
         type: "json_schema",

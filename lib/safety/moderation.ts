@@ -37,10 +37,13 @@ export async function createReport(o: { reporterId: string; communityId: string;
   if (o.reporterId === o.targetUserId) throw new ModerationError("You can't report yourself.");
   if (!(await isMember(o.reporterId, o.communityId)) || !(await isMember(o.targetUserId, o.communityId))) throw new ModerationError("Not found.");
   const db = await getDb();
-  await db
+  const [created] = await db
     .insert(reports)
     .values({ reporter_id: o.reporterId, target_user_id: o.targetUserId, community_id: o.communityId, message_id: o.messageId ?? null, reason: o.reason, note: o.note?.trim().slice(0, 500) || null })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ id: reports.id });
+  // The caller runs the AI review (lib/safety/report-review.ts) on this id after responding.
+  const reportId = created?.id ?? null;
   await track("report_created", { reason: o.reason }, { userId: o.reporterId, communityId: o.communityId });
 
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -48,7 +51,7 @@ export async function createReport(o: { reporterId: string; communityId: string;
     .select({ reporter_id: reports.reporter_id, created_at: reports.created_at, status: reports.status })
     .from(reports)
     .where(and(eq(reports.community_id, o.communityId), eq(reports.target_user_id, o.targetUserId), gte(reports.created_at, since)));
-  if (!shouldAutoMute(recent)) return { muted: false };
+  if (!shouldAutoMute(recent)) return { muted: false, reportId };
 
   await db
     .update(memberships)
@@ -66,7 +69,7 @@ export async function createReport(o: { reporterId: string; communityId: string;
     source: "heuristic",
     model_reason: "Members: 3 people reported this person within 7 days. Muted for 7 days pending review.",
   });
-  return { muted: true };
+  return { muted: true, reportId };
 }
 
 export async function reportMessage(reporterId: string, messageId: number, reason: ReportReason, note?: string | null) {

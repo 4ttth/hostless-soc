@@ -5,6 +5,9 @@ import {
   FAKE_PROFILE_THRESHOLD,
   holdReason,
   isRepeatSpam,
+  MESSENGER_REASON,
+  movesToMessenger,
+  otherAppMention,
   profileRisk,
   suggestsPrivateMeetup,
 } from "./heuristics";
@@ -82,5 +85,38 @@ describe("assessEventRisk", () => {
   });
   it("notes an unverified venue as low risk", () => {
     expect(assessEventRisk({ venueType: "public", venueVerified: false, startsAt: sat3pm, isFirstMeetup: false }).level).toBe("low");
+  });
+});
+
+describe("Messenger counts as private messages", () => {
+  it.each(["Tara lipat tayo ng Messenger mas maganda dun mga ungas", "PM me sa messenger", "chat tayo sa m.me/ana.cruz"])(
+    "holds: %s",
+    (text) => {
+      expect(movesToMessenger(text)).toBe(true);
+      expect(holdReason(text)).toBe(MESSENGER_REASON);
+    },
+  );
+  it("leaves everyday chat alone", () => {
+    expect(movesToMessenger("Tara sunrise hike sa Sabado?")).toBe(false);
+  });
+});
+
+describe("otherAppMention (warn, don't hold)", () => {
+  it.each([
+    ["follow me on IG", "Instagram"],
+    ["add me on Instagram para updated kayo", "Instagram"],
+    ["may TikTok ako about this", "TikTok"],
+    ["add me on Discord", "Discord"],
+    ["message me on WhatsApp", "WhatsApp"],
+  ])("%s → %s", (text, app) => {
+    expect(otherAppMention(text)).toBe(app);
+    expect(holdReason(text)).toBeNull();
+  });
+  it("still holds a scam that names Telegram", () => {
+    expect(holdReason("Earn 5k a day!! add me on Telegram, limited slots")).not.toBeNull();
+  });
+  it.each(["Saan maganda mag kape after?", "big hike this weekend", "fixed the bug"])("ignores: %s", (text) => {
+    expect(otherAppMention(text)).toBeNull();
+    expect(movesToMessenger(text)).toBe(false);
   });
 });

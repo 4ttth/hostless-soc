@@ -688,6 +688,13 @@ export const outbox = sqliteTable(
 export const REPORT_REASONS = ["scam", "harassment", "unsafe_meetup", "spam", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
+export type ReportVerdict = "harmful" | "clean" | "unsure";
+export type ReportAiReview = {
+  steps: { engine: "haiku" | "ember" | "spark"; model: string; verdict: ReportVerdict | "error"; reason: string }[];
+  final: ReportVerdict;
+  decided_by: "haiku+ember" | "spark" | "person";
+};
+
 export const reports = sqliteTable(
   "reports",
   {
@@ -708,6 +715,8 @@ export const reports = sqliteTable(
     created_at: createdAt(),
     reviewed_by: text("reviewed_by"),
     reviewed_at: text("reviewed_at"),
+    /** The AI review chain: Haiku, then Muse Ember, and Muse Spark when those two disagree. */
+    ai_review: json<ReportAiReview | null>("ai_review"),
   },
   (t) => [
     index("reports_target_idx").on(t.community_id, t.target_user_id, t.created_at),

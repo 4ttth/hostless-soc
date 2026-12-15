@@ -5,6 +5,8 @@ import { AppealButtons, ReportButtons } from "./decide";
 
 const SLA_HOURS = 24;
 
+const REVIEWER = { haiku: "Claude Haiku", ember: "Muse Ember", spark: "Muse Spark" } as const;
+
 function hoursSince(at: string) {
   return (Date.now() - Date.parse(at)) / 3600_000;
 }
@@ -52,6 +54,17 @@ export default async function AdminReports() {
                 </div>
                 {r.message_id != null && <p className="text-sm">&ldquo;{q.bodies.get(r.message_id) ?? "(message gone)"}&rdquo;</p>}
                 {r.note && <p className="text-sm text-muted-foreground">Note: {r.note}</p>}
+                {r.ai_review ? (
+                  <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+                    {r.ai_review.steps.map((s) => (
+                      <li key={s.engine}>
+                        <span className="font-semibold">{REVIEWER[s.engine]}</span>: {s.verdict} · {s.reason}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-muted-foreground">AI review in progress</p>
+                )}
                 <p className="tabular text-xs text-subtle-foreground">target {r.target_user_id.slice(0, 8)} · group {r.community_id.slice(0, 8)}</p>
                 <ReportButtons id={r.id} />
               </li>
