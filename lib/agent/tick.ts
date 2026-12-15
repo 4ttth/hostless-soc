@@ -7,7 +7,7 @@ import { AiPausedError, canSpend, detectLoop, pauseCommunity, setGlobalKill } fr
 import { withAiScope } from "@/lib/ai/scope";
 import { linkPromotionsToEvent, pendingPromotions, setAsidePromotions } from "@/lib/plans/data";
 import { reviewPendingRequests } from "@/lib/groups/review";
-import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, like, lt, or } from "drizzle-orm";
 import { agent_actions, agent_runs, communities, community_memory, messages, nowIso, safety_flags } from "@/db/schema";
 import { insertAction } from "@/lib/data/actions";
 import { loadEventsDetailed, loadMembers } from "@/lib/data/community";
@@ -430,7 +430,11 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
           continue;
         }
         if (memberAsked) await mentionFallback(communityId, runId);
-        else if (planning) await setAsideIdeas(communityId, runId, promotions);
+        else if (planning) {
+          const ids = promotions.map((p) => p.id).join(",");
+          if ((await ideaStrikes(communityId, ids)) + 1 >= IDEA_STRIKES) await setAsideIdeas(communityId, runId, promotions);
+          return await finish({ communityId, outcome: "no_action", detail: `${IDEA_NOT_PLANNED}${ids}: ${res.content?.slice(0, 160) ?? ""}` });
+        }
         return await finish({ communityId, outcome: "no_action", detail: res.content?.slice(0, 200) ?? undefined });
       }
 
@@ -544,7 +548,30 @@ async function mentionFallback(communityId: string, runId: string) {
   await insertAction({ run_id: runId, community_id: communityId, tool: "post_message", reason: "Someone asked the host directly, so it always answers.", status: "executed", args: {}, result: { message_id: msg.id, fallback: true } });
 }
 
-/** The host was given a promoted idea twice and wouldn't propose it: close it, on the record. */
+/**
+ * A promoted idea the host won't propose on this many separate turns is set aside. One turn isn't
+ * enough: a model that fumbles its tool call once must not drop an idea members voted for.
+ */
+const IDEA_STRIKES = 3;
+const IDEA_NOT_PLANNED = "idea not planned: ";
+
+/** Earlier turns (last 24 hours) that were given these promoted ideas and didn't propose them. */
+async function ideaStrikes(communityId: string, ids: string): Promise<number> {
+  const db = await getDb();
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(agent_runs)
+    .where(
+      and(
+        eq(agent_runs.community_id, communityId),
+        gte(agent_runs.started_at, new Date(Date.now() - 24 * 3600_000).toISOString()),
+        like(agent_runs.detail, `${IDEA_NOT_PLANNED}${ids}:%`),
+      ),
+    );
+  return n;
+}
+
+/** The host was given a promoted idea on several turns and wouldn't propose it: close it, on the record. */
 async function setAsideIdeas(communityId: string, runId: string, ideas: { id: string; title: string }[]) {
   await setAsidePromotions(communityId, ideas.map((i) => i.id));
   await insertAction({
