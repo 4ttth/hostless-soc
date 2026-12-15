@@ -50,6 +50,24 @@
         ],
         "createdAt": "2026-12-14T22:30:09.539Z",
         "reason": "Claude: A4 print one-pager at 96dpi; 11-12px is 8.5-9pt print body, same scale as the other print templates"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "brand/templates/print/02-web-application.html"
+        ],
+        "createdAt": "2026-12-14T23:41:11.959Z",
+        "reason": "Claude: A4 print document at 96dpi; 10.5-12px is 8-9pt print text, same scale as the system summary template"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "brand/templates/print/03-source-code.html"
+        ],
+        "createdAt": "2026-12-14T23:41:12.555Z",
+        "reason": "Claude: A4 print document at 96dpi; 10.5-12px is 8-9pt print text, same scale as the system summary template"
       }
     ]
   }

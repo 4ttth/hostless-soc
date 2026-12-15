@@ -1,0 +1,190 @@
+<!doctype html>
+<!-- Submission document 02: Web application. Two A4 pages. Export: brand/exports/print/02_Web_Application.pdf -->
+<html lang="en"><head><meta charset="utf-8">
+<title>02 Web Application · Hostless</title>
+<link rel="stylesheet" href="../../assets/brand.css">
+<link rel="stylesheet" href="submission.css">
+<style>
+  .stage.hero { height: 340px; display: grid; grid-template-columns: 1fr 214px; gap: 28px; padding: 30px 30px 26px 32px; }
+  .hero .left { position: relative; display: flex; flex-direction: column; min-width: 0; }
+  .hero .url { margin-top: 10px; font-size: 32px; white-space: nowrap; }
+  .hero .actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .hero .facts { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--seam-dark); }
+  .hero .facts div { padding: 12px 12px 0 0; }
+  .hero .facts div + div { padding-left: 12px; border-left: 1px solid var(--seam-dark); }
+  .hero .facts b { display: block; font-size: 12px; font-weight: 600; color: var(--ink-dark); }
+  .hero .facts span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.45; color: var(--ink-2-dark); }
+  .hero .right { position: relative; display: flex; flex-direction: column; justify-content: center; }
+  .hero .qr .code-wrap > img.q { width: 186px; height: 186px; }
+
+  .see { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 4px; }
+  .see > div { padding: 14px 14px 0 0; }
+  .see > div + div { padding-left: 14px; border-left: 1px solid var(--seam); }
+  .see img { width: 34px; height: 34px; display: block; }
+  .see b { display: block; margin-top: 10px; font-size: 12.5px; font-weight: 600; letter-spacing: -0.015em; }
+  .see span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.45; color: var(--ink-2); }
+
+  .need { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--seam); border-bottom: 1px solid var(--seam); }
+  .need > div { padding: 12px 14px 12px 0; }
+  .need > div + div { padding-left: 14px; border-left: 1px solid var(--seam); }
+  .need b { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: -0.015em; }
+  .need span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.45; color: var(--ink-2); }
+  .two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; margin-top: 22px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+</style></head>
+<body>
+
+<!-- ============ PAGE 1: the live app ============ -->
+<div class="page">
+  <header>
+    <img class="logo" src="../../assets/partner/ssecka-horizontal-full-colour.svg" alt="ssecka">
+    <div class="meta">
+      <b>Document</b><span class="mono">02 of 03</span>
+      <b>Version</b><span class="mono">1.0</span>
+      <b>Date</b><span class="mono">15 Dec 2026</span>
+    </div>
+  </header>
+
+  <section class="title">
+    <span class="eyebrow"><span class="dot"></span>Mindcraft: Human by Design Hackathon · Hostless</span>
+    <h1>Web application</h1>
+    <p class="lede">Hostless is live on the web. Open it on a phone or a computer, tap <span class="strong">Try the demo</span>, and watch an AI host run a small local community from the first hello to a planned meetup.</p>
+  </section>
+
+  <section class="stage hero">
+    <span class="halo" style="width:760px;height:760px;left:300px;top:-260px"></span>
+    <span class="ripple" style="width:420px;height:420px;left:470px;top:-90px;opacity:.22"></span>
+    <span class="ripple" style="width:560px;height:560px;left:400px;top:-160px;opacity:.1"></span>
+    <img class="big-orb" src="../../logo/svg/hostless-mark.svg" alt="" style="width:300px;height:300px;left:530px;top:-30px;opacity:.95">
+
+    <div class="left">
+      <span class="label"><span class="dot"></span>Live now at</span>
+      <a class="url" href="https://hostless.ssecka.tech">hostless.ssecka.tech</a>
+      <span class="note" style="margin-top:6px">Secure link: <span class="code">https://hostless.ssecka.tech</span></span>
+      <div class="actions">
+        <a class="btn" href="https://hostless.ssecka.tech">Open Hostless
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        <span class="note" style="align-self:center">No account needed for the demo.</span>
+      </div>
+      <div class="facts">
+        <div><b>Phone first</b><span>Every screen works on a phone.</span></div>
+        <div><b>Light and dark</b><span>Follows your device setting.</span></div>
+        <div><b>Always labelled</b><span>Simulated members say so.</span></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <a class="qr" href="https://hostless.ssecka.tech">
+        <span class="code-wrap"><img class="q" src="qr/qr-app.svg" alt="QR code for https://hostless.ssecka.tech"><img class="mark" src="../../logo/svg/hostless-mark.svg" alt=""></span>
+        <span class="cap">Scan with your phone camera</span>
+      </a>
+    </div>
+  </section>
+
+  <section style="margin-top:24px">
+    <h2><span class="tile">1</span>Try it in five steps<span class="aside">About <span class="mono">3</span> minutes</span></h2>
+    <div class="steps" style="grid-template-columns:repeat(5,1fr);border-top:0">
+      <div><span class="n">01</span><b>Try the demo</b><span>Tap <span class="strong">Try the demo</span> on the landing page. No sign-up.</span></div>
+      <div><span class="n">02</span><b>Tell it about you</b><span>Name, city, interests, usual free times and photo choice.</span></div>
+      <div><span class="n">03</span><b>Meet your group</b><span>You are matched into a small local group and welcomed.</span></div>
+      <div><span class="n">04</span><b>Watch it plan</b><span>The host runs a time poll, picks a verified venue and sends invites.</span></div>
+      <div><span class="n">05</span><b>Test the guard</b><span>Use <span class="strong">Send in a scammer</span> and <span class="strong">Share a sample photo</span>.</span></div>
+    </div>
+  </section>
+
+  <section style="margin-top:24px">
+    <h2><span class="tile">2</span>What you will see the host do</h2>
+    <div class="see">
+      <div><img src="../../logo/svg/states/orb-welcoming.svg" alt=""><b>Welcoming</b><span>Greets new members and starts a conversation they can join.</span></div>
+      <div><img src="../../logo/svg/states/orb-planning.svg" alt=""><b>Planning a meetup</b><span>Poll, public venue, invite art, RSVPs with a waitlist, reminders.</span></div>
+      <div><img src="../../logo/svg/states/orb-guarding.svg" alt=""><b>Holding a scam</b><span>The message is held before anyone sees it, then removed.</span></div>
+      <div><img src="../../logo/svg/states/orb-privacy.svg" alt=""><b>Blurring faces</b><span>Members who opted out of photos are blurred automatically.</span></div>
+    </div>
+    <p class="txt" style="margin-top:14px">Every action appears in the <strong>host's activity feed</strong> with an icon, a short label and the reason it was taken. On a phone, tap the orb strip under the header to open it.</p>
+  </section>
+
+  <footer>
+    <span class="by"><img src="../../assets/partner/ssecka-symbol-full-colour.svg" alt="">Prepared by: ssecka.tech - Fourth, Kyle, Micah</span>
+    <a href="https://hostless.ssecka.tech">hostless.ssecka.tech</a>
+    <span class="mono">1 / 2</span>
+  </footer>
+</div>
+
+<!-- ============ PAGE 2: run it locally ============ -->
+<div class="page">
+  <header>
+    <img class="logo" src="../../assets/partner/ssecka-horizontal-full-colour.svg" alt="ssecka">
+    <div class="meta">
+      <b>Document</b><span class="mono">02 of 03</span>
+      <b>Version</b><span class="mono">1.0</span>
+      <b>Date</b><span class="mono">15 Dec 2026</span>
+    </div>
+  </header>
+
+  <section class="title" style="padding:22px 0 16px">
+    <span class="eyebrow"><span class="dot"></span>Web application · continued</span>
+    <h1>Run it on your own computer</h1>
+    <p class="lede">The same app runs locally in a few commands. With mock mode on, it works fully offline, so no model key is needed to look around.</p>
+  </section>
+
+  <section>
+    <h2><span class="tile">3</span>You will need</h2>
+    <div class="need" style="border-top:0">
+      <div><b>Node.js <span class="mono">22.24.0</span></b><span>The version pinned in <code>.nvmrc</code>, with npm.</span></div>
+      <div><b>PostgreSQL</b><span>A local database or Amazon RDS.</span></div>
+      <div><b>Amazon S3 bucket</b><span>For banners, invites and photos.</span></div>
+      <div><b>Meta Model API key</b><span>Optional: mock mode runs without one.</span></div>
+    </div>
+  </section>
+
+  <section style="margin-top:22px">
+    <h2><span class="tile">4</span>Set up and start</h2>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>Terminal · any folder</span></div>
+      <ol>
+        <li><span class="k">01</span><span class="c"><span class="p">$</span>git clone https://github.com/4ttth/hostless-soc.git</span><span class="why">Get the code</span></li>
+        <li><span class="k">02</span><span class="c"><span class="p">$</span>cd hostless-soc</span><span class="why">Open the folder</span></li>
+        <li><span class="k">03</span><span class="c"><span class="p">$</span>npm install</span><span class="why">Install packages</span></li>
+        <li><span class="k">04</span><span class="c"><span class="p">$</span>cp .env.example .env.local</span><span class="why">Create your settings (Windows: <span class="code">copy</span>)</span></li>
+        <li><span class="k">05</span><span class="c"><span class="p">$</span>npm run db:migrate</span><span class="why">Create the database schema</span></li>
+        <li><span class="k">06</span><span class="c"><span class="p">$</span>npm run seed:personas -- --avatars</span><span class="why">Add simulated members</span></li>
+        <li><span class="k">07</span><span class="c"><span class="p">$</span>npm run demo:photos</span><span class="why">Synthetic photos for the privacy demo</span></li>
+        <li><span class="k">08</span><span class="c"><span class="p">$</span>npm run dev</span><span class="why">Start at localhost:<span class="mono">3000</span></span></li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="two">
+    <section>
+      <h2><span class="tile">5</span>Settings in <code>.env.local</code></h2>
+      <dl class="kv">
+        <dt><code>BETTER_AUTH_SECRET</code></dt><dd>Signs sign-in cookies <span class="tag req">Required</span></dd>
+        <dt><code>MODEL_API_KEY</code></dt><dd>Meta Model API key <span class="tag req">Live mode</span></dd>
+        <dt><code>MODELS_MODE</code></dt><dd><span class="code">live</span>, or <span class="code">mock</span> offline</dd>
+        <dt><code>ADMIN_EMAILS</code></dt><dd>Who may open the admin <span class="tag">Optional</span></dd>
+        <dt><code>FAST_MODEL_API_KEY</code></dt><dd>Faster replies <span class="tag">Optional</span></dd>
+              </dl>
+      <p class="txt" style="margin-top:12px">Every setting is listed in <code>.env.example</code>, each with a one-line comment. Secrets stay in <code>.env.local</code>, which is never committed.</p>
+    </section>
+
+    <section class="stack">
+      <h2><span class="tile">6</span>Check it works</h2>
+      <div class="tip">
+        <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span>
+        <div><b>No model key yet?</b><p>Set <code>MODELS_MODE=mock</code> and the whole app runs offline with canned model replies.</p></div>
+      </div>
+      <div class="rows">
+        <div class="row"><b>Open the app</b><span>Go to <code>http://localhost:3000</code> and tap <span class="strong">Try the demo</span>.</span></div>
+        <div class="row"><b>Run the tests</b><span><code>npm test</code> for unit tests, <code>npm run test:e2e</code> for the browser flows.</span></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span class="by"><img src="../../assets/partner/ssecka-symbol-full-colour.svg" alt="">Prepared by: ssecka.tech - Fourth, Kyle, Micah</span>
+    <a href="https://github.com/4ttth/hostless-soc">github.com/4ttth/hostless-soc</a>
+    <span class="mono">2 / 2</span>
+  </footer>
+</div>
+
+</body></html>
