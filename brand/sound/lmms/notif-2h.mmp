@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!DOCTYPE lmms-project>
+<lmms-project version="1.0" creator="LMMS" creatorversion="1.2.2" type="song">
+  <head timesig_numerator="4" timesig_denominator="4" bpm="120" mastervol="100" masterpitch="0" />
+  <song>
+    <trackcontainer type="song" visible="1" width="600" height="300" x="5" y="5" maximized="0" minimized="0">
+      <track muted="0" type="0" name="t0" solo="0">
+        <instrumenttrack pan="0" mixch="0" usemasterpitch="1" pitchrange="1" pitch="0" basenote="57" vol="100">
+          <instrument name="sf2player">
+            <sf2player src="C:/Users/fourt/Downloads/soundfonts/GeneralUser-GS/GeneralUser-GS.sf2" bank="0" patch="108" gain="1" reverbOn="0" chorusOn="0" />
+          </instrument>
+          <eldata fres="0.5" ftype="0" fcut="14000" fwet="0">
+            <elvol pdel="0" att="0" hold="0" dec="0.5" sustain="0.5" rel="0.1" amt="0" />
+            <elcut pdel="0" att="0" hold="0" dec="0.5" sustain="0.5" rel="0.1" amt="0" />
+            <elres pdel="0" att="0" hold="0" dec="0.5" sustain="0.5" rel="0.1" amt="0" />
+          </eldata>
+          <chordcreator chord="0" chordrange="1" chord-enabled="0" />
+          <arpeggiator arp="0" arp-enabled="0" arpcenter="0" arpdir="0" arprange="1" arpspeed="4" arpType="0" />
+          <fxchain numofeffects="1" enabled="1">
+            <effect on="1" wet="0.25" autoquit="1" autoquit_denominator="4" autoquit_numerator="4" syncmode="0" name="reverbsc">
+              <ReverbSCControls />
+            </effect>
+          </fxchain>
+        </instrumenttrack>
+        <pattern len="384" muted="0" name="t0" steps="16" pos="0" type="1">
+          <note len="6" key="74" vol="72" pos="0" pan="0" />
+          <note len="10" key="81" vol="76" pos="5" pan="0" />
+          <note len="6" key="74" vol="72" pos="17" pan="0" />
+          <note len="20" key="81" vol="80" pos="22" pan="0" />
+        </pattern>
+      </track>
+    </trackcontainer>
+    <mixer visible="1" width="561" height="332" x="5" y="310" maximized="0" minimized="0">
+      <mixerchannel num="0" muted="0" volume="1" name="Master" soloed="0">
+        <fxchain numofeffects="0" enabled="0" />
+      </mixerchannel>
+    </mixer>
+    <timeline lp0pos="0" lp1pos="384" lpstate="0" />
+    <controllers />
+  </song>
+</lmms-project>

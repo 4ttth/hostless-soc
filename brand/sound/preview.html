@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hostless sounds</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #1b1f1d; background: #f4f6f4; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #6a716d; margin: 28px 0 8px; }
+  p { color: #4a514d; margin: 0 0 16px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #fff; border: 1px solid #dfe4e0; border-radius: 12px; margin-bottom: 6px; }
+  button { font: inherit; border: 0; border-radius: 999px; padding: 6px 14px; background: #1b1f1d; color: #fff; cursor: pointer; }
+  .name { font-weight: 600; min-width: 150px; }
+  .what { color: #6a716d; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Hostless sounds</h1>
+<p>Built in LMMS from the GeneralUser GS soundfont (brand/sound/build.py), all in D major pentatonic. The globe loops play here as-is; in the app they swell, breathe and follow the spin.</p>
+<div id="list"></div>
+<script>
+const groups = {
+  "Chat": [["send", "You send a message: a breath of air"], ["receive", "Someone else's message"], ["typing", "Someone starts typing"], ["plan", "The AI host proposes a plan"]],
+  "Choices": [["pick-1", "Pick an interest (1st)"], ["pick-2", "2nd"], ["pick-3", "3rd"], ["pick-4", "4th"], ["pick-5", "5th, then it climbs again"], ["unpick", "Un-pick an interest"], ["vote", "Vote in a poll"], ["rsvp", "RSVP Going"], ["join", "Join or start a group"]],
+  "Meetup notifications": [["notif-confirmed", "Meetup confirmed"], ["notif-day-before", "The day before"], ["notif-2h", "2 hours before"], ["notif-changed", "Time or place changed"], ["notif-cancelled", "Cancelled"], ["notif-digest", "Weekly digest"]],
+  "Interest globe": [["globe-tick", "A bubble passes the front while spinning"], ["globe-pad", "Holding the globe (loop)"], ["globe-air", "Spinning air (loop)"]],
+};
+const list = document.getElementById("list");
+let current;
+for (const [title, items] of Object.entries(groups)) {
+  list.insertAdjacentHTML("beforeend", `<h2>${title}</h2>`);
+  for (const [name, what] of items) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<button type="button">Play</button><span class="name">${name}</span><span class="what">${what}</span>`;
+    row.querySelector("button").onclick = () => {
+      current?.pause();
+      current = new Audio(`../../public/sounds/${name}.mp3`);
+      current.play();
+    };
+    list.append(row);
+  }
+}
+</script>
+</body>
+</html>

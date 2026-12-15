@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HostOrb } from "@/components/orb";
 import { splitMentions, type MentionMember } from "@/lib/chat/mentions";
+import { play } from "@/lib/sound/engine";
 import { useLiveEvents } from "./live";
 
 /** A message body with @mentions highlighted (yours stands out more). */
@@ -74,10 +75,16 @@ const TYPING_TTL_MS = 6000;
 /** "Ana is typing…" / "AI host is thinking…" from the live room. */
 export function TypingBar({ names, viewerId }: { names: Map<string, string>; viewerId: string }) {
   const [typing, setTyping] = useState<Map<string, number>>(() => new Map());
+  const typingRef = useRef(typing);
+  useEffect(() => {
+    typingRef.current = typing;
+  });
 
   useLiveEvents((event) => {
     if (event.type === "typing") {
       if (event.userId === viewerId) return;
+      // Someone starts typing: a light rattle (not on every keystroke update, and not too often).
+      if (event.active && !typingRef.current.has(event.userId)) play("typing", { gapMs: 4000 });
       setTyping((cur) => {
         const next = new Map(cur);
         if (event.active) next.set(event.userId, Date.now() + TYPING_TTL_MS);

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/components/motion/provider";
 import { PwaRegister } from "@/components/pwa-register";
+import { SoundBoot } from "@/components/sound-boot";
 import { Toaster } from "@/components/ui/sonner";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>{children}</MotionProvider>
         <Toaster />
         <PwaRegister />
+        <SoundBoot />
       </body>
     </html>
   );

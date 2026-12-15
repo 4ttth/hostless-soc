@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { castVote, fetchPoll } from "@/app/actions/chat";
 import { useLiveEvents } from "./live";
 import { usePreloadedCards, type PollData, type PollVote } from "./card-data";
+import { play } from "@/lib/sound/engine";
 
 type Poll = PollData;
 type VoteRow = PollVote;
@@ -47,6 +48,7 @@ export function PollCard({ pollId, viewerId }: { pollId: string; viewerId: strin
 
   async function vote(index: number) {
     setError(null);
+    if (index !== mine) play("vote");
     setVotes((cur) => [...cur.filter((v) => v.user_id !== viewerId), { user_id: viewerId, option_index: index }]);
     const res = await castVote(pollId, index);
     if (!res.ok) {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getPrefs } from "@/lib/notify/prefs";
 import { requireOnboardedUserId } from "@/lib/session";
 import { PrefSwitch } from "./pref-switch";
+import { SoundSwitch } from "./sound-switch";
 
 const ROWS = [
   { key: "email_confirmed", title: "Meetup confirmed", body: "With a calendar file so it lands in your calendar." },
@@ -35,6 +36,19 @@ export default async function NotificationsPage() {
             <PrefSwitch prefKey={r.key} label={r.title} on={prefs[r.key]} />
           </li>
         ))}
+      </ul>
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight">On this device</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Saved in this browser, so set it on each device you use.</p>
+      </div>
+      <ul className="rounded-2xl border border-border bg-card px-4">
+        <li className="flex items-center gap-4 py-4">
+          <div className="flex-1">
+            <p className="font-semibold">Sounds</p>
+            <p className="text-sm text-muted-foreground">Soft sounds for messages, picks, votes and meetup updates.</p>
+          </div>
+          <SoundSwitch />
+        </li>
       </ul>
     </main>
   );

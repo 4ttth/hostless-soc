@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Globe2, LoaderCircle, Lock, MapPin, Pencil, PenLine, Sparkles, UsersRound } from "lucide-react";
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createGroupAction } from "@/app/actions/groups";
 import { addCustomInterest } from "@/app/actions/profile";
 import { SoundToggle, useHostAudio, useNavigateAfterLine } from "@/components/onboarding/host-audio";
@@ -11,6 +11,7 @@ import { OnboardingScene, type Phase } from "@/components/onboarding/scene";
 import { GROUP_VOICE } from "@/lib/onboarding/host-voice";
 import { hueFor } from "@/lib/ui/hue";
 import { CITIES, INTERESTS, isCanonicalInterest } from "@/lib/taxonomy";
+import { play } from "@/lib/sound/engine";
 
 // "Start a group" walks through the same animated steps as sign-up: you describe the group, and the
 // host orb gathers its interests, pulses over its city, and raises a shield if it's private. The host
@@ -66,6 +67,9 @@ export function NewGroupFlow({ defaultCity, suggested }: { defaultCity: string; 
   const { step, go, index, error, last } = flow;
   const sound = useHostAudio(GROUP_VOICE, pending ? "setup" : step);
   useNavigateAfterLine(state?.redirectTo, sound.lineDone);
+  useEffect(() => {
+    if (state?.redirectTo) play("join");
+  }, [state?.redirectTo]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const full = draft.interests.length >= MAX;

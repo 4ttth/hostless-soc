@@ -22,6 +22,8 @@ import { RemindRow } from "./remind-row";
 import { safeMapsUrl } from "@/lib/venues/checks";
 import { usePreloadedCards, type EventData, type EventRsvp } from "./card-data";
 import { useLiveEvents } from "./live";
+import { useMeetupSounds } from "./meetup-sounds";
+import { play } from "@/lib/sound/engine";
 
 type EventRow = EventData;
 type Rsvp = EventRsvp;
@@ -71,9 +73,11 @@ export function EventCard({ eventId, viewerId }: { eventId: string; viewerId: st
     if ((event.type === "event" && event.eventId === eventId) || event.type === "resync") void load();
   });
 
+  const mine = rsvps.find((r) => r.user_id === viewerId)?.status;
+  useMeetupSounds(event, mine);
+
   if (!event) return <div className="mt-3 h-48 animate-pulse rounded-2xl border border-seam" />;
 
-  const mine = rsvps.find((r) => r.user_id === viewerId)?.status;
   const going = rsvps.filter((r) => r.status === "going").length;
   const waitlist = rsvps.filter((r) => r.status === "waitlist").length;
   const open = event.status === "scheduled";
@@ -81,6 +85,7 @@ export function EventCard({ eventId, viewerId }: { eventId: string; viewerId: st
 
   async function rsvp(status: string) {
     setError(null);
+    if (status === "going" && mine !== "going") play("rsvp");
     // The server checks membership and applies capacity (it may answer "waitlist").
     const res = await sendRsvp(eventId, status);
     if (!res.status) setError("RSVP not saved. Try again.");

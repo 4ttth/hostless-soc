@@ -5,11 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { pop } from "@/components/onboarding/kit";
 import { radii, surfaceAngle } from "@/lib/ui/globe";
 import { hueFor } from "@/lib/ui/hue";
+import { play, playPick } from "@/lib/sound/engine";
+import { GlobeSound } from "@/lib/sound/globe";
 
 // Interests as bubbles riding the bands of a slowly turning globe. Each band of latitude drifts at
 // its own pace, alternating direction, so the globe seems to swirl. Drag sideways to spin it, up or
 // down to tilt it; hover slows it so a mouse can aim; tap a bubble to pick it. A search field above
-// finds one by name or adds your own.
+// finds one by name or adds your own. Holding, spinning and picking all have sound (lib/sound/globe.ts).
 //
 // Kept light for phones: one rAF loop, no blur, styles written only when they change, and the loop
 // sleeps while the globe is off screen or the tab is hidden.
@@ -82,6 +84,8 @@ export function InterestSphere({
     focus: -1,
   });
   const swiped = useRef(false);
+  const [sound] = useState(() => new GlobeSound());
+  useEffect(() => () => sound.dispose(), [sound]);
   const [typed, setTyped] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -99,6 +103,8 @@ export function InterestSphere({
 
     let raf = 0;
     let last = performance.now();
+    let lastSpin = m.spin;
+    let speed = 0; // how fast the globe is actually turning (rad/s), smoothed
     let visible = true;
     let pace = 1; // eases toward 0.15 under the mouse, so bubbles hold still enough to click
 
@@ -112,6 +118,9 @@ export function InterestSphere({
         m.spinVel *= Math.pow(0.08, dt); // a fling coasts, then settles
         m.tilt += (TILT - m.tilt) * Math.min(1, dt * 2.5); // and the tilt springs back
       }
+      speed += ((m.spin - lastSpin) / Math.max(dt, 1e-3) - speed) * Math.min(1, dt * 12);
+      lastSpin = m.spin;
+      sound.frame(m.spin, speed);
       if (m.focus >= 0) {
         // Keyboard focus: turn the focused bubble's band so it faces you.
         const f = bubbles[m.focus];
@@ -151,6 +160,11 @@ export function InterestSphere({
       raf = visible && !document.hidden ? requestAnimationFrame(frame) : 0;
     };
     const wake = () => {
+      // The loop is about to sleep (off screen, tab hidden): let the sound settle with it.
+      if (!visible || document.hidden) {
+        sound.frame(m.spin, 0);
+        sound.release();
+      }
       if (!raf && visible && !document.hidden) {
         last = performance.now();
         raf = requestAnimationFrame(frame);
@@ -169,7 +183,7 @@ export function InterestSphere({
       io.disconnect();
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [bubbles]);
+  }, [bubbles, sound]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -177,6 +191,7 @@ export function InterestSphere({
     m.drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, moved: false };
     m.spinVel = 0;
     swiped.current = false;
+    sound.hold();
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const m = motion.current;
@@ -210,10 +225,18 @@ export function InterestSphere({
     const m = motion.current;
     if (!m.drag || m.drag.id !== e.pointerId) return;
     m.drag = null;
+    sound.release();
     m.spinVel = Math.max(-6, Math.min(6, m.spinVel));
     if (stage.current?.hasPointerCapture(e.pointerId)) stage.current.releasePointerCapture(e.pointerId);
     // The click that ends a swipe has fired by now; let the next tap (or Enter) through.
     setTimeout(() => (swiped.current = false), 0);
+  };
+
+  // Every pick and un-pick goes through here, so each has its sound (picks climb the scale).
+  const toggle = (tag: string, rect: DOMRect) => {
+    if (selected.includes(tag)) play("unpick");
+    else playPick(selected.length);
+    onToggle(tag, rect);
   };
 
   const pick = (tag: string, el: HTMLElement) => {
@@ -224,7 +247,7 @@ export function InterestSphere({
     }
     setNote(null);
     if (!selected.includes(tag) && el.firstElementChild instanceof HTMLElement) pop(el.firstElementChild);
-    onToggle(tag, el.getBoundingClientRect());
+    toggle(tag, el.getBoundingClientRect());
   };
 
   // Search: finds listed interests by name, or adds your own.
@@ -249,6 +272,7 @@ export function InterestSphere({
     const res = await onAddCustom(typed.trim());
     setChecking(false);
     if (!res.ok) return setNote(res.reason);
+    playPick(selected.length);
     setTyped("");
   }
 
@@ -269,7 +293,7 @@ export function InterestSphere({
                 if (exactTag && selected.includes(exactTag)) {
                   setTyped(""); // already one of your picks
                 } else if (matches[0] && (exact || !onAddCustom)) {
-                  onToggle(matches[0], e.currentTarget.getBoundingClientRect());
+                  toggle(matches[0], e.currentTarget.getBoundingClientRect());
                   setTyped("");
                 } else void addTyped();
               }
@@ -292,7 +316,7 @@ export function InterestSphere({
                 type="button"
                 disabled={full}
                 onClick={(e) => {
-                  onToggle(m, e.currentTarget.getBoundingClientRect());
+                  toggle(m, e.currentTarget.getBoundingClientRect());
                   setTyped("");
                 }}
                 className="rounded-full border border-seam bg-raised/80 px-3 py-1.5 text-sm hover:border-seam-strong disabled:opacity-40"
@@ -387,7 +411,7 @@ export function InterestSphere({
               <button
                 key={tag}
                 type="button"
-                onClick={(e) => onToggle(tag, e.currentTarget.getBoundingClientRect())}
+                onClick={(e) => toggle(tag, e.currentTarget.getBoundingClientRect())}
                 className="flex items-center gap-1 rounded-full py-1 pr-2 pl-3 text-sm font-medium text-[#0d1a05]"
                 style={{ background: hueFor(tag) }}
                 aria-label={`Remove ${tag}`}

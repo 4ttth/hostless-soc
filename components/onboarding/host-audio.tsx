@@ -4,6 +4,7 @@ import { Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MUSIC_SRC, recordedTakes, voiceClip, type VoiceScript } from "@/lib/onboarding/host-voice";
+import { readSoundMuted, setSoundMuted, subscribeSoundPref } from "@/lib/sound/prefs";
 
 // Onboarding sound: a quiet ambient loop under everything, and the host speaking one of three
 // pre-recorded lines when each step opens (sign-up and "Start a group" each have their own script). Browsers block audio until the person interacts, so
@@ -17,7 +18,6 @@ const VOICE_VOLUME = 1;
 const VOICE_DELAY_MS = 450;
 /** The longest a submit waits for the host to finish its line before moving on. */
 const LINE_WAIT_CAP_MS = 7000;
-const STORAGE_KEY = "hostless:onboarding-sound";
 
 // The latest fade per element wins, so a duck and a lift never fight over the volume.
 const fades = new WeakMap<HTMLAudioElement, number>();
@@ -37,24 +37,13 @@ function fade(el: HTMLAudioElement, to: number, ms = 600) {
   requestAnimationFrame(tick);
 }
 
-// The saved on/off choice, read as an external store (localStorage isn't there during server render).
-const CHANGE_EVENT = "hostless:onboarding-sound-change";
-const subscribeMuted = (cb: () => void) => {
-  window.addEventListener("storage", cb);
-  window.addEventListener(CHANGE_EVENT, cb);
-  return () => {
-    window.removeEventListener("storage", cb);
-    window.removeEventListener(CHANGE_EVENT, cb);
-  };
-};
-const readMuted = () => localStorage.getItem(STORAGE_KEY) === "off";
 
 /**
  * Plays the music and the step's voice line from `script`; returns the mute state, a toggle, and
  * `lineDone()`, which resolves once the current line has finished (at once if nothing is speaking).
  */
 export function useHostAudio(script: VoiceScript, step: string | null) {
-  const muted = useSyncExternalStore(subscribeMuted, readMuted, () => false);
+  const muted = useSyncExternalStore(subscribeSoundPref, readSoundMuted, () => false);
   const [unlocked, setUnlocked] = useState(false);
   const music = useRef<HTMLAudioElement | null>(null);
   const voice = useRef<HTMLAudioElement | null>(null);
@@ -206,8 +195,7 @@ export function useHostAudio(script: VoiceScript, step: string | null) {
   );
 
   const toggle = useCallback(() => {
-    localStorage.setItem(STORAGE_KEY, readMuted() ? "on" : "off");
-    window.dispatchEvent(new Event(CHANGE_EVENT));
+    setSoundMuted(!readSoundMuted());
     setUnlocked(true);
   }, []);
 
