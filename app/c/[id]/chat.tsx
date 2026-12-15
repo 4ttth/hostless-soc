@@ -250,7 +250,7 @@ export function Chat({
 
   return (
     <section aria-label="Group chat" className="relative flex min-w-0 flex-1 flex-col">
-      <div className="flex-1 overflow-y-auto px-4 pt-6 pb-4 sm:px-8">
+      <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 pt-6 pb-4 sm:px-8">
         <div className="mx-auto w-full max-w-[680px]">
           {intro}
           <ol className="flex flex-col gap-5">

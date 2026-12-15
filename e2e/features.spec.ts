@@ -35,15 +35,20 @@ test("F5/F2/F9 plan page: going queues reminders, check-in works", async ({ brow
   await expectAccessible(page, "main");
 });
 
-test("F7 icebreaker: answer today's question", async ({ browser }, testInfo) => {
+test("F7 icebreaker: answering closes the card, and the host rounds up the answers", async ({ browser }, testInfo) => {
   const w = world();
   fixture("icebreaker", { groupId: w.groups.film.id });
   const page = await pageAs(browser, "paolo", testInfo);
   await open(page, `/c/${w.groups.film.id}`);
-  await expect(page.getByText("What song is stuck in your head lately?")).toBeVisible();
+  const card = page.locator("section[aria-labelledby=ice-title]");
+  await expect(card.getByText("What song is stuck in your head lately?")).toBeVisible();
   await page.getByRole("textbox", { name: "Your answer" }).fill("Golden Hour by JVKE");
-  await page.getByRole("button", { name: /^(Answer|Update)$/ }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Golden Hour by JVKE" })).toBeVisible();
+  await page.getByRole("button", { name: "Answer", exact: true }).click();
+  await expect(card).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Your answer" })).toBeHidden();
+  fixture("roundup", { groupId: w.groups.film.id });
+  await expect(page.getByText(/Roundup.*Golden Hour by JVKE/)).toBeVisible();
   await shot(page, "icebreaker", testInfo);
 });
 

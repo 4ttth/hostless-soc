@@ -71,16 +71,18 @@ test("icebreakers: a photo answer, and three who say hiking put it on Week ahead
   const page = await pageAs(browser, "kyle", testInfo);
   await open(page, `/c/${group.id}`);
   await page.getByRole("textbox", { name: "Your answer" }).fill("Hiking for me too");
-  await page.getByRole("button", { name: /^(Answer|Update)$/ }).click();
+  await page.getByRole("button", { name: "Answer", exact: true }).click();
   await expect(page.getByText(/of you mentioned hiking/)).toBeVisible();
 
+  // A photo answer, from someone who hasn't answered yet, closes their card too.
+  fixture("icebreaker", { groupId: group.id });
+  await page.reload();
   await page.getByRole("button", { name: "Answer with a photo" }).click();
   const dialog = page.getByRole("dialog", { name: "Share a photo" });
   await dialog.locator("input[type=file]").setInputFiles("public/icons/icon-512.png");
   await dialog.getByRole("button", { name: /& share|Share with the group/ }).click();
   await expect(dialog).toBeHidden();
-  const card = page.locator("section[aria-labelledby=ice-title]");
-  await expect(card.getByRole("img").first()).toBeVisible();
+  await expect(page.locator("section[aria-labelledby=ice-title]")).toBeHidden();
   await shot(page, "icebreaker-photo", testInfo);
 });
 

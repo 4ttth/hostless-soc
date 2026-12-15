@@ -36,7 +36,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const when = at ? dayAndTime(at) : "Time not set yet";
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 sm:px-8">
+    <main className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-4 sm:px-8">
       <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5">
         <Link href={`/c/${id}/plans`} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden /> Week ahead

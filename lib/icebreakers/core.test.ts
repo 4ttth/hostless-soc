@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropDeadKinds, icebreakerContext, postHourFrom } from "./core";
+import { dropDeadKinds, fallbackRoundup, icebreakerContext, nameList, pollRoundup, postHourFrom, roundupState } from "./core";
 
 describe("postHourFrom", () => {
   it("defaults to 9 without enough history", () => {
@@ -25,5 +25,42 @@ describe("icebreakerContext", () => {
     expect(c.recent_topics[0]).toBe("hello there");
     expect(c.recent_topics).toHaveLength(20);
     expect(c.already_asked).toHaveLength(14);
+  });
+});
+
+describe("roundupState", () => {
+  const H = 3_600_000;
+  it("waits until answers have had their time, and only posts in waking hours", () => {
+    expect(roundupState(0, 2 * H, 12)).toBe("wait");
+    expect(roundupState(0, 6 * H, 15)).toBe("due");
+    expect(roundupState(0, 8 * H, 23)).toBe("wait");
+    expect(roundupState(0, 20 * H, 9)).toBe("due");
+  });
+  it("closes a question that is too old to round up", () => {
+    expect(roundupState(0, 31 * H, 12)).toBe("stale");
+  });
+});
+
+describe("roundup text", () => {
+  it("lists names like a person would", () => {
+    expect(nameList(["Ana"])).toBe("Ana");
+    expect(nameList(["Ana", "Ben", "Cy"])).toBe("Ana, Ben and Cy");
+    expect(nameList(["Ana", "Ben", "Cy", "Di", "Ed"])).toBe("Ana, Ben and 3 others");
+  });
+  it("calls a poll, ties included", () => {
+    expect(pollRoundup("Beach or hills?", ["Beach", "Hills"], [0, 0, 1])).toContain("Beach takes it with 2 of 3 votes");
+    expect(pollRoundup("Beach or hills?", ["Beach", "Hills"], [0, 1])).toContain("a tie between Beach and Hills");
+    expect(pollRoundup("Beach or hills?", ["Beach", "Hills"], [])).toBeNull();
+  });
+  it("quotes a few answers and counts the rest and the photos", () => {
+    const text = fallbackRoundup("Song?", [
+      { name: "Ana", body: "Golden Hour" },
+      { name: "Ben", body: null },
+      ...["Cy", "Di", "Ed", "Fe"].map((name) => ({ name, body: "x" })),
+    ]);
+    expect(text).toContain('Ana: "Golden Hour"');
+    expect(text).toContain("Ben answered with a photo");
+    expect(text).toContain("plus 1 more");
+    expect(fallbackRoundup("Song?", [])).toBeNull();
   });
 });

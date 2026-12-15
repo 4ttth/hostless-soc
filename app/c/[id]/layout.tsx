@@ -25,7 +25,7 @@ export default async function GroupLayout({ children, params }: { children: Reac
       <HostPulseProvider communityId={community.id} initialActions={g.actions} memberIds={g.members.map((m) => m.id)}>
         <LiveRefresh />
         <AppGate vapidKey={process.env.VAPID_PUBLIC_KEY ?? null} />
-        <div className="flex h-app flex-col">
+        <div className="app-shell flex h-app flex-col">
           <header className="flex h-16 shrink-0 items-center gap-3 border-b border-seam px-4 sm:px-6">
             <Link href="/home" aria-label="My groups" className="shrink-0">
               <HostOrb size={24} halo={false} still />

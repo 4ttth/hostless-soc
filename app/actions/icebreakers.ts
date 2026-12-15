@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { answer, IcebreakerError, setMuted, toggleHeart } from "@/lib/icebreakers/data";
+import { answer, IcebreakerError, setMuted } from "@/lib/icebreakers/data";
 import { requireOnboardedUserId } from "@/lib/session";
 
 export type IceResult = { ok?: true; error?: string };
@@ -22,12 +22,6 @@ export async function answerIcebreaker(id: string, body: string | null, optionIn
   const p = z.object({ id: z.string().uuid(), body: z.string().max(280).nullable(), optionIndex: z.number().int().nullable() }).safeParse({ id, body, optionIndex });
   if (!p.success) return { error: "Keep it under 280 characters." };
   return guard(() => answer(userId, p.data.id, p.data.body, p.data.optionIndex));
-}
-
-export async function heartAnswer(id: string, authorId: string): Promise<IceResult> {
-  const userId = await requireOnboardedUserId();
-  if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(authorId).success) return { error: "Bad request." };
-  return guard(() => toggleHeart(userId, id, authorId));
 }
 
 export async function answerWithPhoto(id: string, photoId: string): Promise<IceResult> {

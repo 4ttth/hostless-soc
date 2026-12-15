@@ -878,6 +878,8 @@ export const icebreakers = sqliteTable(
     options: json<string[]>("options").notNull().default([]),
     /** Null while the question is only scheduled for a later day. */
     posted_at: text("posted_at"),
+    /** When the host posted its roundup of the answers (or decided there was nothing to round up). */
+    roundup_at: text("roundup_at"),
     created_at: createdAt(),
   },
   (t) => [uniqueIndex("icebreakers_one_per_day").on(t.community_id, t.day)],

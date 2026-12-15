@@ -33,7 +33,7 @@ export default async function WeekAheadPage({ params }: { params: Promise<{ id: 
   const decision = openDecision(upcoming, ideas, g.userId, currentTime());
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 sm:px-8">
+    <main className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-6 sm:px-8">
       <div className="mx-auto flex min-h-full w-full max-w-[680px] flex-col gap-6">
         <section className="flex flex-col gap-3">
           <SectionLabel>This week</SectionLabel>

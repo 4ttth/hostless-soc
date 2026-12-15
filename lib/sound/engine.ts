@@ -47,9 +47,11 @@ function audio(): AudioContext | null {
   if (ctx) return ctx;
   const AC = typeof window === "undefined" ? undefined : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
   if (!AC) return null;
-  // iOS: "ambient" mixes with the person's own music instead of pausing it, and follows the silent switch.
+  // iOS: Web Audio follows the ringer switch by default, so on silent the app made no sound at all.
+  // "playback" plays through the switch (the in-app sound toggle still mutes everything); the cost
+  // is that iOS pauses the person's own music when a sound plays.
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-  if (session && session.type === "auto") session.type = "ambient";
+  if (session && session.type !== "playback") session.type = "playback";
   ctx = new AC({ latencyHint: "interactive" });
   master = ctx.createGain();
   master.gain.value = MASTER;

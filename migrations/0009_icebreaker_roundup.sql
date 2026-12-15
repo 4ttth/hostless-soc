@@ -1,0 +1,1 @@
+ALTER TABLE `icebreakers` ADD `roundup_at` text;

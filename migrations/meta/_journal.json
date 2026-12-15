@@ -57,6 +57,13 @@
       "when": 1797297725043,
       "tag": "0008_demo_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797302542597,
+      "tag": "0009_icebreaker_roundup",
+      "breakpoints": true
     }
   ]
 }
