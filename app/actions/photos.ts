@@ -3,7 +3,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { memberships, nowIso, photos, profiles } from "@/db/schema";
-import { ownsSandbox } from "@/lib/authz";
+import { canDirectDemo } from "@/lib/demo/director";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { finalizePhoto, PhotoError, uploadPhoto, type UploadResult } from "@/lib/photos/pipeline";
@@ -35,7 +35,7 @@ export async function sharePhoto(
 export async function demoSamplePhoto(communityId: string): Promise<UploadResult | { error: string }> {
   const userId = await requireUserId();
   if (!(await demoModeOn())) return { error: "Demo mode is off." };
-  if (!(await ownsSandbox(userId, communityId))) return { error: "Demo controls only work in your own demo community." };
+  if (!(await canDirectDemo(userId, communityId))) return { error: "Only the presenter can use the demo controls here." };
   const db = await getDb();
 
   // The demo needs someone who prefers not to be photographed; add one if the sandbox has none.

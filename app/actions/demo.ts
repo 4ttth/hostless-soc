@@ -4,7 +4,8 @@ import { and, count, eq } from "drizzle-orm";
 import { after } from "next/server";
 import { memberships, messages, nowIso, profiles } from "@/db/schema";
 import { runHostTick } from "@/lib/agent/tick";
-import { ownsSandbox } from "@/lib/authz";
+import { canDirectDemo } from "@/lib/demo/director";
+import { ensurePersonas } from "@/lib/personas/ensure";
 import { insertMessage } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { demoModeOn } from "@/lib/config";
@@ -23,7 +24,8 @@ const SCAM_SCRIPTS = [
 export async function sendInScammer(communityId: string): Promise<{ error?: string }> {
   const userId = await requireUserId();
   if (!(await demoModeOn())) return { error: "Demo mode is off." };
-  if (!(await ownsSandbox(userId, communityId))) return { error: "Demo controls only work in your own demo community." };
+  if (!(await canDirectDemo(userId, communityId))) return { error: "Only the presenter can use the demo controls here." };
+  await ensurePersonas(); // the scammer is a simulated member: create it if this database has none yet
   const db = await getDb();
   const [kyle] = await db
     .select({ id: profiles.id })

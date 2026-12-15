@@ -16,6 +16,7 @@ import { getDb } from "@/lib/db";
 import { insertMessage } from "@/lib/data/messages";
 import { holdReason } from "@/lib/safety/heuristics";
 import { runLater } from "@/lib/defer";
+import { pickDemoPersonas } from "@/lib/personas/ensure";
 import { notifyInvite } from "@/lib/push/notify";
 import { CITIES, type City } from "@/lib/taxonomy";
 
@@ -26,6 +27,8 @@ import { CITIES, type City } from "@/lib/taxonomy";
 /** Soft cap on a group's size (the host plans meetups for 6-12 of them at a time). */
 export const GROUP_CAP = 30;
 const CREATE_PER_DAY = 3;
+/** Simulated members in a group a demo account starts. */
+const DEMO_GROUP_PERSONAS = 3;
 const INVITES_PER_DAY = 20;
 const REQUESTS_PER_DAY = 10;
 
@@ -215,8 +218,11 @@ export async function createGroup(viewerId: string, input: NewGroup): Promise<{ 
   const db = await getDb();
   const [me] = await db.select({ onboarded: profiles.onboarded_at }).from(profiles).where(eq(profiles.id, viewerId));
   if (!me?.onboarded) throw new GroupError("Finish your profile first.");
-  const [anon] = await db.select({ isAnonymous: user.isAnonymous }).from(user).where(eq(user.id, viewerId));
-  if (anon?.isAnonymous) throw new GroupError("Create an account to start a group.");
+  const [account] = await db.select({ isAnonymous: user.isAnonymous, isDemo: user.isDemo }).from(user).where(eq(user.id, viewerId));
+  if (account?.isAnonymous) throw new GroupError("Create an account to start a group.");
+  // A demo account's group is a demo group too: shareable like any other, with a few simulated
+  // members so it isn't empty while friends arrive.
+  const demo = !!account?.isDemo;
 
   const [{ n: recent }] = await db
     .select({ n: count() })
@@ -237,10 +243,17 @@ export async function createGroup(viewerId: string, input: NewGroup): Promise<{ 
       visibility: input.visibility,
       origin: "created",
       created_by: viewerId,
+      is_demo: demo,
     })
     .returning({ id: communities.id });
   const now = nowIso();
   await db.insert(memberships).values({ community_id: community.id, user_id: viewerId, joined_at: now, welcomed_at: now, role: "owner" });
+  if (demo) {
+    const personas = await pickDemoPersonas({ city: input.city as City, interests: input.interests }, DEMO_GROUP_PERSONAS);
+    if (personas.length) {
+      await db.insert(memberships).values(personas.map((user_id) => ({ community_id: community.id, user_id, joined_at: now, welcomed_at: now })));
+    }
+  }
   await db.insert(community_memory).values({ community_id: community.id });
   await insertMessage({
     community_id: community.id,

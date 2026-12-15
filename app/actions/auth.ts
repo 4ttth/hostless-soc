@@ -14,17 +14,13 @@ const credentials = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(72),
 });
 
-/** One-click demo: an anonymous session that goes through normal onboarding. */
+/**
+ * "Try the demo": a real email-and-password account marked as demo (so it can sign in again from
+ * the Home Screen app), then the normal onboarding, then the shared Mindcraft group.
+ */
 export async function startDemo() {
   if (!(await demoModeOn())) redirect(`/login?error=${encodeURIComponent("The demo is closed. Create an account to join.")}`);
-  const auth = await getAuth();
-  try {
-    await auth.api.signInAnonymous({ headers: await headers() });
-  } catch (err) {
-    console.error("demo sign-in failed", err);
-    redirect(`/login?error=${encodeURIComponent("Demo sign-in is unavailable right now")}`);
-  }
-  redirect("/onboarding");
+  redirect("/login?demo=1");
 }
 
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
@@ -46,10 +42,12 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   const parsed = credentials.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
 
+  // From "Try the demo": a demo account (only while demo mode is on; lib/auth.ts checks it again).
+  const isDemo = form.get("demo") === "1" && (await demoModeOn());
   const auth = await getAuth();
   try {
     await auth.api.signUpEmail({
-      body: { ...parsed.data, name: parsed.data.email.split("@")[0].slice(0, 40) },
+      body: { ...parsed.data, name: parsed.data.email.split("@")[0].slice(0, 40), isDemo },
       headers: await headers(),
     });
   } catch (err) {

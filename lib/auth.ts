@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { anonymous } from "better-auth/plugins";
 import { profiles } from "@/db/schema";
+import { demoModeOn } from "@/lib/config";
 import { getDb, schema, type Db } from "@/lib/db";
 
 // Sign-in for Hostless: email + password, and anonymous "Try the demo" sessions.
@@ -19,6 +20,11 @@ function createAuth(db: Db) {
       schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
     }),
     emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 72, autoSignIn: true },
+    user: {
+      // "Try the demo" accounts (lib/demo/mindcraft.ts). Set once at sign-up, never changed after;
+      // the create hook below drops it unless demo mode is on. On the session, so reading it is free.
+      additionalFields: { isDemo: { type: "boolean", required: false, defaultValue: false, input: true } },
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
@@ -38,6 +44,10 @@ function createAuth(db: Db) {
     databaseHooks: {
       user: {
         create: {
+          before: async (data) => {
+            if (data.isDemo && !(await demoModeOn())) return { data: { ...data, isDemo: false } };
+            return { data };
+          },
           // Every account gets a profile; onboarding fills it in.
           after: async (user) => {
             const guest = `Guest ${user.id.replace(/[^a-z0-9]/gi, "").slice(0, 4).toUpperCase()}`;

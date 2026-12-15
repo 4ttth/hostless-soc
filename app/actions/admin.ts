@@ -3,7 +3,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { app_config, communities, nowIso, safety_flags } from "@/db/schema";
+import { app_config, communities, nowIso, profiles, safety_flags } from "@/db/schema";
 import { runHostTick } from "@/lib/agent/tick";
 import { audit, requireAdmin } from "@/lib/admin/auth";
 import {
@@ -19,6 +19,7 @@ import { UUID } from "@/lib/authz";
 import { isSettingKey, validSetting } from "@/lib/config";
 import { getDb } from "@/lib/db";
 import { decide } from "@/lib/groups/review";
+import { joinHub, resetHub } from "@/lib/demo/mindcraft";
 
 // Admin console API. Every action re-checks the admin on the server, validates its input, and
 // writes an audit record. Errors come back as messages; nothing here trusts the client.
@@ -151,6 +152,36 @@ export async function adminCleanup(
     await audit(admin, `cleanup.${what}`, null, detail);
     revalidatePath("/admin", "layout");
     return { ok: `Done: ${Object.entries(detail).map(([k, v]) => `${v} ${k}`).join(", ")}.` };
+  } catch (err) {
+    return failed(err);
+  }
+}
+
+// ---------------------------------------------------------------- Mindcraft (shared demo group)
+
+/** The presenter joins Mindcraft (created if needed) so they can open it and use the demo controls. */
+export async function adminJoinHub(): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  try {
+    const db = await getDb();
+    const [me] = await db.select({ name: profiles.display_name }).from(profiles).where(eq(profiles.id, admin.id));
+    const id = await joinHub(admin.id, me?.name ?? "The presenter");
+    await audit(admin, "demo.join_hub", id);
+    revalidatePath("/admin/demo");
+    return { ok: "You're in Mindcraft. Open it from this page." };
+  } catch (err) {
+    return failed(err);
+  }
+}
+
+/** A fresh Mindcraft for the next session; the current one is kept, renamed. */
+export async function adminResetHub(): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  try {
+    const id = await resetHub();
+    await audit(admin, "demo.reset_hub", id);
+    revalidatePath("/admin/demo");
+    return { ok: "A fresh Mindcraft is ready. Join it as presenter again." };
   } catch (err) {
     return failed(err);
   }

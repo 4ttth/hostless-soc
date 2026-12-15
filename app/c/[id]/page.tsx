@@ -10,6 +10,7 @@ import { pendingFeedback } from "@/lib/checkin/data";
 import { suggestionsFor } from "@/lib/plans/data";
 import { Chat } from "./chat";
 import { DemoControls } from "./demo-controls";
+import { canDirectDemo } from "@/lib/demo/director";
 import { loadGroup } from "./group-data";
 import { HostPanel, MobileHostButton, type PanelMember } from "./host-panel";
 import { AccountLinks } from "./account-links";
@@ -21,6 +22,7 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
   const { community, members, userId } = g;
   const [suggestions, feedback, question] = await Promise.all([suggestionsFor(id, userId), pendingFeedback(userId, id), todaysQuestion(id, userId)]);
   const ratings = await myRatings(userId, id);
+  const director = g.demo && (await canDirectDemo(userId, id));
   const names = Object.fromEntries(members.map((m) => [m.id, m.name]));
   const person = (uid: string) => {
     const m = members.find((x) => x.id === uid);
@@ -50,7 +52,7 @@ export default async function GroupChatPage({ params }: { params: Promise<{ id: 
                 <FormingCard communityId={community.id} groupName={community.name} here={g.forming.here} threshold={g.forming.threshold} widenStep={g.forming.widenStep} />
               )}
               {community.host_state === "resting" && <HostRestingCard untilTomorrow={!!community.host_resting_until} />}
-              {g.demo && community.sandbox_owner === userId && (
+              {director && (
                 <DemoControls
                   communityId={community.id}
                   simulationEnabled={community.simulation_enabled}
