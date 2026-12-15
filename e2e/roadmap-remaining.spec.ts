@@ -76,7 +76,8 @@ test("icebreakers: a photo answer, and three who say hiking put it on Week ahead
 
   // A photo answer, from someone who hasn't answered yet, closes their card too.
   fixture("icebreaker", { groupId: group.id });
-  await page.reload();
+  // open() waits for hydration; a bare reload let the click land before the button had a handler.
+  await open(page, `/c/${group.id}`);
   await page.getByRole("button", { name: "Answer with a photo" }).click();
   const dialog = page.getByRole("dialog", { name: "Share a photo" });
   await dialog.locator("input[type=file]").setInputFiles("public/icons/icon-512.png");

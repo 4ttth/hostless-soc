@@ -45,9 +45,11 @@ test("F7 icebreaker: answering closes the card, and the host rounds up the answe
   await page.getByRole("textbox", { name: "Your answer" }).fill("Golden Hour by JVKE");
   await page.getByRole("button", { name: "Answer", exact: true }).click();
   await expect(card).toBeHidden();
-  await page.reload();
+  await open(page, `/c/${w.groups.film.id}`);
   await expect(page.getByRole("textbox", { name: "Your answer" })).toBeHidden();
+  // The roundup is posted from the fixture's own process, so the live refresh never reaches this page.
   fixture("roundup", { groupId: w.groups.film.id });
+  await open(page, `/c/${w.groups.film.id}`);
   await expect(page.getByText(/Roundup.*Golden Hour by JVKE/)).toBeVisible();
   await shot(page, "icebreaker", testInfo);
 });
