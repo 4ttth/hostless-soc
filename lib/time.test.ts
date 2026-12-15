@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayChip, manilaAt, manilaDate, manilaWeekStart, minutesPhrase, namesPhrase, relativeDay } from "./time";
+import { dayChip, manilaAt, manilaDate, manilaWeekStart, minutesPhrase, namesPhrase, relativeDay, slotAt } from "./time";
 
 // 2026-12-17 is a Thursday. 10:00 Manila = 02:00 UTC.
 const thu10 = Date.parse("2026-12-17T02:00:00Z");
@@ -39,5 +39,16 @@ describe("time words", () => {
     expect(namesPhrase(["Ana", "Paolo"])).toBe("Ana and Paolo");
     expect(namesPhrase(["Ana", "Paolo", "Mika"], 5)).toBe("Ana, Paolo and 3 others");
     expect(namesPhrase(["Ana", "Paolo"], 3)).toBe("Ana, Paolo and 1 other");
+  });
+});
+
+describe("slotAt", () => {
+  it("names the onboarding free-time tile for a Manila time", () => {
+    // 2026-12-16 is a Wednesday, 2026-12-19 a Saturday (Manila, UTC+8).
+    expect(slotAt(Date.parse("2026-12-16T09:00:00+08:00"))).toBe("weekday_mornings");
+    expect(slotAt(Date.parse("2026-12-16T12:00:00+08:00"))).toBe("weekday_afternoons");
+    expect(slotAt(Date.parse("2026-12-16T18:30:00+08:00"))).toBe("weekday_evenings");
+    expect(slotAt(Date.parse("2026-12-19T16:59:00+08:00"))).toBe("weekend_afternoons");
+    expect(slotAt(Date.parse("2026-12-20T17:00:00+08:00"))).toBe("weekend_evenings");
   });
 });

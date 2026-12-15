@@ -20,7 +20,7 @@ import { HOST_MENTION } from "@/lib/chat/mentions";
 import { demoModeOn, getSetting } from "@/lib/config";
 import { AVAILABILITY, type AvailabilitySlot } from "@/lib/taxonomy";
 import { HOST_CHAT_LANE_NOTE, HOST_SYSTEM_PROMPT, hostUserTurn, type HostContext } from "./prompts";
-import { computeSignals, hostLane, worthATurn, type LastEvent } from "./signals";
+import { computeSignals, freeForEveryone, hostLane, worthATurn, type LastEvent } from "./signals";
 import { EVENT_LENGTH_MS } from "@/lib/events/decide";
 import {
   CHAT_LANE_TOOL_DEFINITIONS,
@@ -315,6 +315,9 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
       if (label) availabilityCounts[label] = (availabilityCounts[label] ?? 0) + 1;
     }
 
+    // Times every real member is free: the host plans there, so everyone can make it.
+    const everyoneFree = freeForEveryone(members.map((m) => ({ availability: m.availability, isPersona: m.is_persona })));
+
     const unwelcomed = new Set(signals.unwelcomedHumans);
     const context: HostContext = {
       now_manila: manilaTime.format(now),
@@ -336,6 +339,7 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
         availability: m.availability.map((s) => AVAILABILITY[s as AvailabilitySlot] ?? s),
       })),
       availability_counts: availabilityCounts,
+      free_for_everyone: everyoneFree.map((s) => AVAILABILITY[s as AvailabilitySlot] ?? s),
       new_members: members
         .filter((m) => unwelcomed.has(m.user_id))
         .map((m) => ({ id: m.user_id, name: m.display_name, interests: m.interests })),
@@ -387,6 +391,7 @@ async function hostTick(communityId: string, defer: Defer | undefined, opts: Hos
         activeEvent?.status === "scheduled" ? { id: activeEvent.id, title: activeEvent.title } : null,
       city: community.city,
       memberCount: members.length,
+      everyoneFree,
       isFirstMeetup: !lastDone,
       extraTokens: 0,
       recentBodies: transcript.map((m) => m.body),

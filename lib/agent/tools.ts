@@ -8,6 +8,7 @@ import { community_memory, events, memberships, messages, polls, safety_flags } 
 import { insertMessage, setMessageStatus } from "@/lib/data/messages";
 import { getDb } from "@/lib/db";
 import { assessEventRisk } from "@/lib/safety/heuristics";
+import { slotAt } from "@/lib/time";
 import { findVenues } from "@/lib/venues/find";
 
 // Every tool: one zod schema (source of truth for the model's JSON Schema AND server-side
@@ -31,6 +32,8 @@ export type ToolContext = {
   scheduledEvent: { id: string; title: string } | null;
   city: string;
   memberCount: number;
+  /** Free-time slots every real member picked (lib/agent/signals freeForEveryone); options must fit one. */
+  everyoneFree?: string[];
   isFirstMeetup: boolean;
   /** Tokens spent inside tools (e.g. venue web search), added to the run's budget. */
   extraTokens: number;
@@ -244,6 +247,10 @@ export async function executeTool(name: ToolName, rawArgs: unknown, ctx: ToolCon
         }
         if (times.some((t) => manilaHour(t) < 6 || manilaHour(t) >= 21)) {
           return { ok: false, error: "meetups start between 6 AM and 9 PM Manila time" };
+        }
+        const everyone = ctx.everyoneFree ?? [];
+        if (everyone.length && times.some((t) => !everyone.includes(slotAt(t)))) {
+          return { ok: false, error: `every option must fall in a time everyone is free: ${everyone.map((s) => s.replace("_", " ")).join(", ")}` };
         }
 
         // Real venues, verified server-side. Each poll option pairs a time with a venue.

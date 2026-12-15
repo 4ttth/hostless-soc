@@ -148,7 +148,10 @@ export function planningDue(input: SignalInput): boolean {
   const { now } = input;
   if (input.lastProposalFailedAt !== null && now - input.lastProposalFailedAt < c.retryAfterFailure) return false;
   if (input.planRequested || eventRequested(input.messages, now, input.lastAnswerAt)) return true;
-  if (!input.lastEvent) return now - input.communityCreatedAt >= c.firstAfter;
+  // A new group waits before its first unasked proposal, even with seeded history (Mindcraft's last
+  // meetup), so the people joining are in before the host picks times everyone is free.
+  if (now - input.communityCreatedAt < c.firstAfter) return false;
+  if (!input.lastEvent) return true;
   const wait = input.lastEvent.status === "done" ? c.afterDone : c.afterCancelled;
   return now - input.lastEvent.endedAt >= wait;
 }
@@ -183,4 +186,16 @@ export function hostLane(
   if (opts.hasOpenSafetyFlags || opts.pendingPromotions > 0 || opts.planRequested) return "full";
   if (s.hostMentioned) return "chat";
   return s.eventPlanningDue ? "full" : "chat";
+}
+
+/**
+ * Free times every real member picked, so a meetup there fits everyone. Simulated members fit in
+ * anywhere, so they only count in a group with no real members yet. Someone who picked no times
+ * doesn't narrow it. Empty when the members share no time.
+ */
+export function freeForEveryone(members: { availability: string[]; isPersona: boolean }[]): string[] {
+  const real = members.filter((m) => !m.isPersona && m.availability.length);
+  const counted = real.length ? real : members.filter((m) => m.availability.length);
+  if (!counted.length) return [];
+  return counted.reduce<string[]>((shared, m) => shared.filter((s) => m.availability.includes(s)), [...counted[0].availability]);
 }

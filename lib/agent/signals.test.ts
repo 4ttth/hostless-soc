@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSignals, hostLane, worthATurn, type SignalInput, type SignalMessage } from "./signals";
+import { computeSignals, freeForEveryone, hostLane, worthATurn, type SignalInput, type SignalMessage } from "./signals";
 
 const MIN = 60_000;
 const now = Date.parse("2026-10-30T10:00:00Z");
@@ -101,6 +101,15 @@ describe("computeSignals", () => {
     expect(computeSignals(done(2)).eventPlanningDue).toBe(false);
     expect(computeSignals(cancelled(4)).eventPlanningDue).toBe(true);
     expect(computeSignals(cancelled(1)).eventPlanningDue).toBe(false);
+  });
+
+  it("lets a new demo group fill up before its first proposal, even with a seeded past meetup", () => {
+    const seeded = { members: trio, lastEvent: { endedAt: now - 7 * DAY, status: "done" as const } };
+    expect(computeSignals(input({ ...seeded, communityCreatedAt: now - MIN })).eventPlanningDue).toBe(false);
+    expect(computeSignals(input({ ...seeded, communityCreatedAt: now - 4 * MIN })).eventPlanningDue).toBe(true);
+    // Asking the host still plans right away.
+    const ask = [msg(1, 0, { isPersona: false, body: "@Host plan a meetup" })];
+    expect(computeSignals(input({ ...seeded, communityCreatedAt: now - MIN, messages: ask })).eventPlanningDue).toBe(true);
   });
 
   it("backs off after a rejected proposal", () => {
@@ -206,5 +215,22 @@ describe("hostLane", () => {
   it("keeps safety work on the full lane, @Host or not", () => {
     expect(hostLane(quiet, { ...none, hasOpenSafetyFlags: true })).toBe("full");
     expect(hostLane({ ...quiet, hostMentioned: true }, { ...none, hasOpenSafetyFlags: true })).toBe("full");
+  });
+});
+
+describe("freeForEveryone", () => {
+  const real = (...availability: string[]) => ({ availability, isPersona: false });
+  const persona = (...availability: string[]) => ({ availability, isPersona: true });
+
+  it("keeps only the times every real member picked", () => {
+    expect(freeForEveryone([real("weekday_evenings", "weekend_mornings"), real("weekend_mornings", "weekday_evenings"), real("weekday_evenings")])).toEqual(["weekday_evenings"]);
+    expect(freeForEveryone([real("weekday_mornings"), real("weekend_evenings")])).toEqual([]);
+  });
+
+  it("lets simulated members fit in anywhere, and skips people who picked no times", () => {
+    expect(freeForEveryone([real("weekday_afternoons"), persona("weekend_mornings"), real()])).toEqual(["weekday_afternoons"]);
+    // With no real members yet, the simulated ones decide.
+    expect(freeForEveryone([persona("weekday_evenings", "weekend_mornings"), persona("weekday_evenings")])).toEqual(["weekday_evenings"]);
+    expect(freeForEveryone([])).toEqual([]);
   });
 });
